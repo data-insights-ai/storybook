@@ -4,6 +4,8 @@ Each release, newest first: what changed and what a product has to do to take it
 
 ## 0.45.0
 
+- `TabNav` takes `orientation="vertical"`: a column of rows, the current one in the selection tint with the navy edge at its start, a long label on a second line. New `TabNavGroup` names a run of its links ("Account", "AI"), a `group` named by its mono caption. New story: `Navigation/TabNav` → Vertical.
+- New `PageSections` (`PageSectionsNav`, `PageSectionsMain`, `PageSectionsBack`): a page of many sections, each its own route. From a page width of 720px the vertical `TabNav` stands in a column at the start and stays in view; narrower, `view="nav"` shows the navigation alone and `view="section"` the open section under its way back. New stories: `Layout/Page/PageSections` → Default, On A Phone.
 - `SidebarGroup` collapses: with `collapsed` and `onCollapsedChange` its `SidebarGroupLabel` is a button with `aria-expanded` that opens and collapses it; the caller renders what stays shown while it is collapsed. In the collapsed rail the label stays the group's name only, never a button the keyboard stops on.
 - New `SidebarGroupAction`: the group's action, a `Button` or a `Menu`, at the end of its heading; hidden in the collapsed rail.
 - `SidebarGroup` takes a drop: `dropTypes` names the drag data types it accepts, in any case, `onDrop` gets the drag's data, and the focus ring marks the group while a drag is over it, also while it passes over the group's items. `SidebarGroupLabel`'s `dragType` and `dragValue` make the heading draggable. New story: `Navigation/Sidebar` → Arranged Groups.
@@ -22,6 +24,8 @@ Each release, newest first: what changed and what a product has to do to take it
   <Button iconOnly aria-label="Notifications" badge={unread} badgeUnit="unread">
   <FilterBar countUnit="set" … />
   ```
+
+  A settings page whose horizontal `TabNav` scrolled most of its sections out of sight can put them in `PageSections` with `TabNav orientation="vertical"` and `TabNavGroup`s.
 
   A record that put its labelled actions in a `Toolbar` inside `RecordActions` to make them wrap can drop the `Toolbar`. A framed `InfiniteTable` or `CursorTable` left without `maxRows` to keep it from loading every page can take `maxRows` again. A search that cut its typed text in the change handler to the length the server takes can pass `maxLength` instead.
 

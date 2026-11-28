@@ -186,6 +186,13 @@ export { StaleNotice } from "./components/feedback/recovery/StaleNotice";
 export type { NoticeTone, NoticeVariant } from "./components/feedback/Notice";
 export { EmptyState, EmptyStateAction, EmptyStateIcon } from "./components/feedback/EmptyState";
 export { Page, PageAside } from "./components/layout/page/Page";
+export {
+  PageSections,
+  PageSectionsBack,
+  PageSectionsMain,
+  PageSectionsNav,
+} from "./components/layout/page/PageSections";
+export type { PageSectionsBackProps } from "./components/layout/page/PageSections";
 export { Section } from "./components/layout/page/Section";
 export { Pagination } from "./components/navigation/Pagination";
 export {
@@ -285,7 +292,7 @@ export { Step, StepFooter, StepIcon, Steps } from "./components/navigation/Steps
 export type { StepState, StepStateLabels, StepsVariant, StepTone } from "./components/navigation/Steps";
 export { Switch } from "./components/forms/choice/Switch";
 export { TabPanel, Tabs } from "./components/navigation/Tabs";
-export { TabNav, TabNavLink } from "./components/navigation/TabNav";
+export { TabNav, TabNavGroup, TabNavLink } from "./components/navigation/TabNav";
 export type { TabNavLinkProps } from "./components/navigation/TabNav";
 export { TextArea } from "./components/forms/text/TextArea";
 export { TextField } from "./components/forms/text/TextField";

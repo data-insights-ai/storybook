@@ -3,7 +3,7 @@ import { useState, type AnchorHTMLAttributes, type MouseEvent } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import { Page } from "../../layout/page/Page";
 import { PageHeader, PageHeaderTitle } from "../../layout/page/PageHeader";
-import { TabNav, TabNavLink } from "./TabNav";
+import { TabNav, TabNavGroup, TabNavLink } from "./TabNav";
 
 const meta = {
   title: "Navigation/TabNav",
@@ -103,5 +103,38 @@ export const LongLabelsOnAPhone: Story = {
     await expect(current.left).toBeGreaterThanOrEqual(strip.left - 1);
     await expect(current.right).toBeLessThanOrEqual(strip.right + 1);
     await expect(canvasElement.ownerDocument.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+  },
+};
+
+/** Many sections in a column, in named groups; a long German label takes a second line. */
+export const Vertical: Story = {
+  args: { label: "Einstellungen", orientation: "vertical" },
+  render: (args) => (
+    <div style={{ maxWidth: 240 }}>
+      <TabNav label={args.label} orientation="vertical">
+        <TabNavGroup label="Konto">
+          <TabNavLink href="#/settings/profile">Profil</TabNavLink>
+          <TabNavLink href="#/settings/notifications" badge="3">
+            Benachrichtigungen
+          </TabNavLink>
+        </TabNavGroup>
+        <TabNavGroup label="Daten">
+          <TabNavLink href="#/settings/retention" active>
+            Aufbewahrungsrichtlinien für Unterhaltungen
+          </TabNavLink>
+          <TabNavLink href="#/settings/export">Export</TabNavLink>
+        </TabNavGroup>
+      </TabNav>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nav = canvas.getByRole("navigation", { name: "Einstellungen" });
+    const group = within(nav).getByRole("group", { name: "Daten" });
+    const current = within(group).getByRole("link", { name: /Aufbewahrungsrichtlinien/ });
+    await expect(current).toHaveAttribute("aria-current", "page");
+    await expect(current.getBoundingClientRect().right).toBeLessThanOrEqual(nav.getBoundingClientRect().right + 1);
+    await userEvent.tab();
+    await expect(within(nav).getByRole("link", { name: "Profil" })).toHaveFocus();
   },
 };

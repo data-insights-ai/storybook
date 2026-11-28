@@ -48,7 +48,7 @@ Meta lines (`MetaLine`) break between items, never inside one, and no line start
 
 ## Detail pages and tabs
 
-- A record's detail page with heavy sub-lists or more than about three sections is split into tabs (`TabNav`), each tab its own URL. The record's settings tab holds its sections and, last, its danger zone (`Panel tone="danger"` with `DangerAction` rows).
+- A record's detail page with heavy sub-lists or more than about three sections is split into tabs (`TabNav`), each tab its own URL. A settings page of many sections (ten, in a few groups) is `PageSections` with a vertical `TabNav` in `TabNavGroup`s instead: a strip of ten scrolls most of them out of sight on a phone. The record's settings tab holds its sections and, last, its danger zone (`Panel tone="danger"` with `DangerAction` rows).
 - A tabbed page's header never holds a tab's action. Every tab panel starts with the same list toolbar (`Toolbar role="search"`): the search on the left, the tab's one primary action in `ToolbarEnd` with its `n` key, an optional `ToolbarNote` under it; no heading of its own.
 - When a page has more than one tab strip, give each `Tabs` and its `TabPanel` the same unique `idPrefix`.
 - `Dialog` is a native modal dialog (placement side, center or bottom), except an `md` side dialog inside a `list` or `detail` `Page` wide enough for its side column: it docks there and the page beside it stays usable. Focus moves in, Escape closes it and focus returns to the opener.

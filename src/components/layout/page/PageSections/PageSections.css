@@ -1,0 +1,68 @@
+@layer components {
+  /* The page's own width decides: a container, so an open sidebar counts. */
+  .di-page-sections {
+    container-type: inline-size;
+    min-width: 0;
+  }
+
+  .di-page-sections-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--di-rhythm-section);
+    min-width: 0;
+  }
+
+  /* The way back reads as a link: ink, underlined in the selection navy, as `TextLink`. */
+  .di-page-sections-back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: var(--di-gap-4);
+    min-height: var(--di-target-min);
+    color: var(--di-text);
+    font-family: var(--di-font-ui);
+    font-size: var(--di-font-size-400);
+    font-weight: var(--di-weight-medium);
+    text-decoration: underline;
+    text-decoration-color: var(--di-select);
+    text-underline-offset: 3px;
+  }
+
+  .di-page-sections-back:hover {
+    color: var(--di-text-press);
+    text-decoration-color: var(--di-text);
+  }
+
+  .di-page-sections-back svg {
+    flex: none;
+    width: var(--di-icon-md);
+    height: var(--di-icon-md);
+  }
+
+  /* Narrow: one of the two. */
+  @container (width < 720px) {
+    .di-page-sections[data-view="nav"] .di-page-sections-main,
+    .di-page-sections[data-view="section"] .di-page-sections-nav {
+      display: none;
+    }
+  }
+
+  /* Wide: the navigation in a column at the start, in view while the section scrolls. */
+  @container (width >= 720px) {
+    .di-page-sections-grid {
+      display: grid;
+      grid-template-columns: minmax(var(--di-page-sections-nav-min), var(--di-page-sections-nav-max)) minmax(0, 1fr);
+      align-items: start;
+      gap: var(--di-space-32);
+    }
+
+    .di-page-sections-nav {
+      position: sticky;
+      top: var(--di-space-16);
+    }
+
+    .di-page-sections-back {
+      display: none;
+    }
+  }
+}

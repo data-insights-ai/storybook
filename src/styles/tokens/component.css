@@ -210,6 +210,9 @@
     --di-stage-min-height: 168px;
     --di-list-detail-list-min: 300px;
     --di-list-detail-list-max: 380px;
+    /* The column of a page of sections beside the open one. */
+    --di-page-sections-nav-min: 180px;
+    --di-page-sections-nav-max: 232px;
     --di-split-preview-min: 360px;
     --di-flyout-width: 440px;
     --di-flyout-max-height: 640px;

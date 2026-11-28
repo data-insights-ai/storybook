@@ -56,8 +56,8 @@ The Storybook sidebar is grouped by the question a developer asks, one group per
 - `Feedback/`: what happened or is happening: `Notice` (`variant` banner, line), `EmptyState`, `Toast` (`toast()` and `Toasts` show receipts from anywhere), `Loading` (`shape` inline, app, list, detail, form, table), `Progress`, `RouteProgress`, `Delayed`, and the ways back: `LoadError` (a list or page that could not be read, with try again and a reference), `RouteBoundary` with `PageFailure`, `StaleNotice` (a list behind the server).
 - `Charts/`: data on a scale: `Chart`, `TrendChart`, `Seismograph`, `Distribution`, `CoverageMatrix`; a dashboard figure is a `Panel` with a `Figure` and the chart, in a `Grid`.
 - `Timelines/`: events and periods over time: `EventTimeline`, `TimelineSummary`, `ChainTimeline`, `PeriodTimeline`. `EventTimeline` folds a long quiet stretch into a break on its axis (`axis="broken"`, the default); `continuous` keeps time at one rate.
-- `Layout/`: how a page is arranged: `Page`, `PageHeader` (`level={2}` for a section), `Panel` (`surface="hero"`, `tone="danger"`), `DetailSection`, `Section` (a titled part of a surface, no frame), and `Stack`, `Grid`, `Split`, `Disclosure`, `EntryList` (a short list on ruled rows: what each entry is, what qualifies it at the end).
-- `Navigation/`: how a person moves: `Sidebar`, `Breadcrumb`, `Tabs`, `TabNav`, `Pagination`, `Steps`, `CommandBar`.
+- `Layout/`: how a page is arranged: `Page`, `PageHeader` (`level={2}` for a section), `Panel` (`surface="hero"`, `tone="danger"`), `DetailSection`, `Section` (a titled part of a surface, no frame), `PageSections` (a vertical `TabNav` beside the open section, for a page of many sections), and `Stack`, `Grid`, `Split`, `Disclosure`, `EntryList` (a short list on ruled rows: what each entry is, what qualifies it at the end).
+- `Navigation/`: how a person moves: `Sidebar`, `Breadcrumb`, `Tabs`, `TabNav` (`orientation="vertical"` with `TabNavGroup`s for many sections), `Pagination`, `Steps`, `CommandBar`.
 - `Overlays/`: what opens over the page: `Dialog` (`placement` side, center, bottom), `ConfirmDialog`, `ShortcutHelp`, `Flyout`, `Tooltip`.
 - `Shell/`: the frame of the app: `AppShellBar`, `AppShellContent` (with `AppShellFooter`, what closes every page), `SignIn`, `SkipLink`, `ThemeProvider`, `DensityProvider`.
 - `Patterns/`: whole screens composed from the above, as examples. Not in this bundle.
@@ -83,6 +83,7 @@ Every example shows a component where it lives: content (a fact list, a figure, 
 | An irreversible action | `ConfirmDialog` | a modal for anything reversible |
 | A panel dropping from a topbar control | `Flyout` | |
 | Views of one record | `Tabs` | `TabNav`, whose tabs are places with their own URL |
+| A settings page of many sections, each its own URL | `PageSections` with a vertical `TabNav` in `TabNavGroup`s | a horizontal strip that scrolls most sections out of sight |
 | The search and filters above a list or a chart | `FilterBar`: `FilterBarItem`s that fold into the Filters sheet as the bar narrows, the sheet holding every filter | a `Toolbar` that wraps onto a second row |
 | A row's actions | `Menu` or `Toolbar variant="row"` | buttons repeated in every row |
 | A list's own actions beside its search (create, export) | `ToolbarAction` in `ToolbarEnd`, a link with `href` or `render` when it opens a page: the icon alone on a phone | a `Button` with its label, which squeezes the search on a phone |

@@ -1,0 +1,61 @@
+@layer components {
+  /*
+   * The vertical TabNav: a column of rows, grouped. The horizontal strip's
+   * look is the shared one in tabStrip; here a link is a row with
+   * the hover and the current tint of every list.
+   */
+  .di-tabnav-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--di-gap-16);
+    min-width: 0;
+  }
+
+  .di-tabnav-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--di-gap-2);
+  }
+
+  .di-tabnav-group-label {
+    padding: 0 var(--di-gap-12) var(--di-gap-4);
+    font-family: var(--di-mono-label-family);
+    font-size: var(--di-mono-label-size);
+    font-weight: var(--di-mono-label-weight);
+    letter-spacing: var(--di-mono-label-tracking);
+    text-transform: uppercase;
+    text-wrap: balance;
+    color: var(--di-text-muted);
+  }
+
+  .di-tabnav-column .di-tab {
+    height: auto;
+    min-height: var(--di-control-h-md);
+    padding: var(--di-gap-6) var(--di-gap-12);
+    border-bottom: 0;
+    border-radius: var(--di-radius-micro);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: start;
+  }
+
+  .di-tabnav-column .di-tab:hover:not(.is-active) {
+    background: var(--di-row-hover-bg);
+  }
+
+  /* The current row: the selection tint, its leading navy edge carrying the contrast, as in every list. */
+  .di-tabnav-column .di-tab.is-active {
+    background: var(--di-row-current-bg);
+    box-shadow: inset var(--di-select-edge) 0 0 var(--di-select);
+  }
+
+  .di-tabnav-column .di-tab-badge {
+    margin-inline-start: auto;
+  }
+
+  @media (pointer: coarse) {
+    .di-tabnav-column .di-tab {
+      min-height: var(--di-target);
+    }
+  }
+}
