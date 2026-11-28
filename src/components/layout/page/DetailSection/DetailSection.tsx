@@ -20,6 +20,7 @@ import "./DetailSection.css";
  */
 export function DetailSection({
   title,
+  heading = 2,
   lede,
   editLabel = "",
   editing = false,
@@ -27,6 +28,8 @@ export function DetailSection({
   children,
 }: {
   title: string;
+  /** The title's level: 3 in a side `Dialog` or under a section's own h2. */
+  heading?: 2 | 3 | 4;
   lede?: string;
   /** The Edit button's text. Empty, or no `onEdit`, means the section only reads. */
   editLabel?: string;
@@ -37,6 +40,7 @@ export function DetailSection({
   children: ReactNode;
 }) {
   const titleId = useId();
+  const Title = `h${heading}` as const;
   const editButton = useRef<HTMLButtonElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const wasEditing = useRef(editing);
@@ -68,9 +72,9 @@ export function DetailSection({
     <section className={cx(surfaceClass({ padded: false }), "di-detail-section")} aria-labelledby={titleId}>
       <header className="di-detail-section-head">
         <div className="di-detail-section-heading">
-          <h2 className="di-detail-section-title" id={titleId}>
+          <Title className="di-detail-section-title" id={titleId}>
             {title}
-          </h2>
+          </Title>
           {lede ? <p className="di-detail-section-lede">{lede}</p> : null}
         </div>
         {editing ? null : (

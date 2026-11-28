@@ -3,6 +3,8 @@ import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../../actions/Button";
 import { DetailSection, DetailSectionActions, DetailSectionForm } from "./DetailSection";
+import { Page } from "../Page";
+import { PageHeader, PageHeaderTitle } from "../PageHeader";
 import { Fact, FactList } from "../../../records/FactList";
 import { Select } from "../../../forms/select/Select";
 import { TextField } from "../../../forms/text/TextField";
@@ -81,4 +83,26 @@ export const WithActions: Story = {
       </FactList>
     </DetailSection>
   ),
+};
+
+/** In a side `Dialog` or under a section's own h2, the title is one level lower. */
+export const UnderAHeading: Story = {
+  args: { title: "Limits", lede: "", editLabel: "", heading: 3 },
+  render: (args) => (
+    <Page>
+      <PageHeader level={2}>
+        <PageHeaderTitle>Provider key</PageHeaderTitle>
+      </PageHeader>
+      <DetailSection {...args}>
+        <FactList layout="stacked">
+          <Fact label="Monthly limit">no limit</Fact>
+        </FactList>
+      </DetailSection>
+    </Page>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("heading", { name: "Limits", level: 3 })).toBeVisible();
+    await expect(canvas.getByRole("region", { name: "Limits" })).toBeVisible();
+  },
 };

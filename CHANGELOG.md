@@ -5,6 +5,7 @@ Each release, newest first: what changed and what a product has to do to take it
 ## 0.45.0
 
 - `Dialog`: a `ConfirmDialog` or another `Dialog` opened inside a modal `Dialog` no longer closes it when it closes. React passed the inner dialog's `close` and `cancel` events on to the outer one, which took them as its own; it now closes only on its own.
+- `DetailSection` takes `heading` (2, 3 or 4; 2 by default) for a section in a side `Dialog` or under a section's own h2. New story: `Layout/Page/DetailSection` → Under A Heading.
 - `RecordCard` takes a `<button>` in `render` for a record that opens in a side `Dialog`: the title reads as the title, without a button's frame or fill, and the whole row is its target. New story: `Records/RecordCard` → Rows That Open A Dialog.
 - `TabNav` takes `orientation="vertical"`: a column of rows, the current one in the selection tint with the navy edge at its start, a long label on a second line. New `TabNavGroup` names a run of its links ("Account", "AI"), a `group` named by its mono caption. New story: `Navigation/TabNav` → Vertical.
 - New `PageSections` (`PageSectionsNav`, `PageSectionsMain`, `PageSectionsBack`): a page of many sections, each its own route. From a page width of 720px the vertical `TabNav` stands in a column at the start and stays in view; narrower, `view="nav"` shows the navigation alone and `view="section"` the open section under its way back. New stories: `Layout/Page/PageSections` → Default, On A Phone.

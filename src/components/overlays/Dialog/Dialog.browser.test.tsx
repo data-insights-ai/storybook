@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import "../../../styles/styles.css";
 import { Dialog } from "./Dialog";
-import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog";
+import { ConfirmDialog } from "../ConfirmDialog";
 
 let root: Root | undefined;
 
