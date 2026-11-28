@@ -115,11 +115,17 @@ function ModalDialog(props: DialogProps) {
       data-placement={placement}
       data-size={size}
       aria-labelledby={titleId}
+      // React passes the cancel and close events of a dialog opened inside
+      // this one (a ConfirmDialog over a record) on to this one; only its own
+      // close it.
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}
-      onClose={onClose}
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
