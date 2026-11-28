@@ -20,7 +20,8 @@ import "./RecordCard.css";
  * written, the footer last.
  *
  * A record that opens its own page takes `href`, or a router's link in
- * `render`: the title becomes the link and the whole record its target,
+ * `render`; one that opens in a side `Dialog` takes a `<button>` in
+ * `render`. The title becomes the link or button and the whole record its target,
  * tinted on hover and ringed on focus. A row without `RecordActions` ends
  * in a chevron, because a touch screen has no hover to show it. Controls
  * in `RecordActions`, `RecordInsight` and `RecordFooter` keep their own

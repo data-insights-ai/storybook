@@ -4,6 +4,7 @@ Each release, newest first: what changed and what a product has to do to take it
 
 ## 0.45.0
 
+- `RecordCard` takes a `<button>` in `render` for a record that opens in a side `Dialog`: the title reads as the title, without a button's frame or fill, and the whole row is its target. New story: `Records/RecordCard` → Rows That Open A Dialog.
 - `TabNav` takes `orientation="vertical"`: a column of rows, the current one in the selection tint with the navy edge at its start, a long label on a second line. New `TabNavGroup` names a run of its links ("Account", "AI"), a `group` named by its mono caption. New story: `Navigation/TabNav` → Vertical.
 - New `PageSections` (`PageSectionsNav`, `PageSectionsMain`, `PageSectionsBack`): a page of many sections, each its own route. From a page width of 720px the vertical `TabNav` stands in a column at the start and stays in view; narrower, `view="nav"` shows the navigation alone and `view="section"` the open section under its way back. New stories: `Layout/Page/PageSections` → Default, On A Phone.
 - `SidebarGroup` collapses: with `collapsed` and `onCollapsedChange` its `SidebarGroupLabel` is a button with `aria-expanded` that opens and collapses it; the caller renders what stays shown while it is collapsed. In the collapsed rail the label stays the group's name only, never a button the keyboard stops on.

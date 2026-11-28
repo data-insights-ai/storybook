@@ -500,6 +500,43 @@ export const LinkedRows: Story = {
   },
 };
 
+/** Rows that open in a side dialog: the title is a button, and the whole row its target. */
+export const RowsThatOpenADialog: Story = {
+  render: function Render() {
+    const [opened, setOpened] = useState("");
+    return (
+      <div style={{ maxWidth: 560 }}>
+        <Panel title="Assistants" heading={2}>
+          {["Release helper", "Research aid"].map((name) => (
+            <RecordCard
+              key={name}
+              title={name}
+              layout="row"
+              heading={false}
+              render={<button type="button" onClick={() => setOpened(name)} />}
+            >
+              <RecordDetail>Claude Sonnet 5.5</RecordDetail>
+            </RecordCard>
+          ))}
+          <p>{opened === "" ? "None open" : `Open: ${opened}`}</p>
+        </Panel>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const button = canvas.getByRole("button", { name: "Research aid" });
+    // It reads as the record's title: no frame and no fill of a button.
+    await expect(getComputedStyle(button).borderTopWidth).toBe("0px");
+    await expect(getComputedStyle(button).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    const detail = button.closest(".di-record-row")?.querySelector(".di-record-detail");
+    if (!detail) throw new Error("no detail line");
+    const box = detail.getBoundingClientRect();
+    (document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) as HTMLElement | null)?.click();
+    await expect(await canvas.findByText("Open: Research aid")).toBeVisible();
+  },
+};
+
 /** A record's menu: a "⋯" button that opens its actions. */
 function RowMenu({ name }: { name: string }) {
   const [open, setOpen] = useState(false);
