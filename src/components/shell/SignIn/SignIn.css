@@ -99,6 +99,15 @@
     margin: var(--di-gap-16) 0 var(--di-gap-16);
   }
 
+  /* Without the eyebrow or the restriction, the card's padding alone frames its content. */
+  .di-login-title:first-child {
+    margin-top: 0;
+  }
+
+  .di-login-form:last-child {
+    margin-bottom: 0;
+  }
+
   .di-login-form .di-btn {
     width: 100%;
   }
