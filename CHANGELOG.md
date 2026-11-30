@@ -2,6 +2,11 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.46.0
+
+- `SignIn`: `kicker`, `eyebrow`, `restriction` and `foot` are optional, and an absent one leaves nothing behind. Without `eyebrow` the card opens with the title, without the seal and its rule; without `restriction` it ends with the fields; without `kicker` the line under the card starts with `foot`, and without both there is no line under the card. Given, each renders as before. New story: `Shell/SignIn` → Card Alone.
+- Upgrade: nothing to do. A page that passed an empty string to hide one of them can leave the prop out instead.
+
 ## 0.45.0
 
 - `Dialog`: a `ConfirmDialog` or another `Dialog` opened inside a modal `Dialog` no longer closes it when it closes. React passed the inner dialog's `close` and `cancel` events on to the outer one, which took them as its own; it now closes only on its own.

@@ -30,15 +30,16 @@ export function SignIn({
   onSubmit,
   children,
 }: {
-  /** The line above the card: who is asking. */
-  kicker: string;
-  /** The class of workspace, in the mono track. */
-  eyebrow: string;
+  /** Who is asking, first in the line under the card. Absent, the line starts with `foot`. */
+  kicker?: string;
+  /** The class of workspace, in the mono track after the seal. Absent, the card opens with the title, without the seal. */
+  eyebrow?: string;
   title: string;
   lede: string;
-  restriction: string;
-  /** What protects the sign-in, after the kicker: a list, or one string whose items are separated by " · ". A line breaks only between items. */
-  foot: string | readonly string[];
+  /** Who may sign in, under the fields. Absent, the card ends with the fields. */
+  restriction?: string;
+  /** What protects the sign-in, after the kicker: a list, or one string whose items are separated by " · ". A line breaks only between items. Without it and `kicker` there is no line under the card. */
+  foot?: string | readonly string[];
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   /** The fields, and one `SignInVersion` beside the mark. */
   children: ReactNode;
@@ -53,6 +54,8 @@ export function SignIn({
     if (isValidElement(child) && child.type === SignInVersion) version.push(child);
     else fields.push(child);
   });
+
+  const underCard = [...(kicker ? [kicker] : []), ...footItems(foot)];
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -70,25 +73,27 @@ export function SignIn({
 
         <form className="di-login-card" aria-label={title} onSubmit={handleSubmit}>
           <div className="di-login-body">
-            <Eyebrow variant="sealed">{eyebrow}</Eyebrow>
+            {eyebrow && <Eyebrow variant="sealed">{eyebrow}</Eyebrow>}
             <h1 className="di-login-title">{title}</h1>
             <p className="di-login-lede">{lede}</p>
             <div className="di-login-form">{fields}</div>
-            <p className="di-login-restrict">{restriction}</p>
+            {restriction && <p className="di-login-restrict">{restriction}</p>}
           </div>
         </form>
 
-        <ul className="di-login-foot">
-          {[kicker, ...footItems(foot)].map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
+        {underCard.length > 0 && (
+          <ul className="di-login-foot">
+            {underCard.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        )}
       </div>
     </main>
   );
 }
 
-function footItems(foot: string | readonly string[]): readonly string[] {
+function footItems(foot: string | readonly string[] = []): readonly string[] {
   return typeof foot === "string"
     ? foot
         .split("·")

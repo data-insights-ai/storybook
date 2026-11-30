@@ -81,6 +81,22 @@ export const Default: Story = {
   },
 };
 
+/**
+ * The card alone: without `kicker`, `eyebrow`, `restriction` and `foot` the
+ * page holds the mark, the title, the lede and the fields, for an
+ * installation whose owner states its own terms.
+ */
+export const CardAlone: Story = {
+  name: "Card alone",
+  args: { kicker: undefined, eyebrow: undefined, restriction: undefined, foot: undefined },
+  render: (args) => Default.render!(args, {} as never),
+  play: async ({ canvasElement }) => {
+    for (const part of [".di-eyebrow", ".di-login-restrict", ".di-login-foot"])
+      await expect(canvasElement.querySelector(part)).toBeNull();
+    await expect(within(canvasElement).getByRole("heading", { name: "Sign in" })).toBeVisible();
+  },
+};
+
 /** A rejected key. The error is on the field that caused it. */
 export const Rejected: Story = {
   render: (args) => (
