@@ -3,26 +3,70 @@ import {
   useEffect,
   useId,
   useInsertionEffect,
-  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
 import type { useRender } from "@base-ui/react/use-render";
-import { Check } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { cx } from "../../../internal/cx";
 import { renderInto } from "../../../internal/renderInto";
+import { usePlane } from "../../../internal/usePlane";
+import { Kbd } from "../../text/Kbd";
 import { SealMark } from "../../status/SealValue";
-import { fixedOrigin, menuBounds, placeMenu, type MenuDirection } from "./menuPlacement";
 import "./Menu.css";
+
+const ITEM = '[role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"]';
+
+/** The enabled items of `menu` itself, not those of a submenu open inside it. */
+function itemsOf(menu: HTMLElement | null): HTMLElement[] {
+  return Array.from(menu?.querySelectorAll<HTMLElement>(ITEM) ?? []).filter(
+    (item) => item.closest('[role="menu"]') === menu && !item.matches(":disabled, [aria-disabled=true]"),
+  );
+}
+
+/**
+ * The roving focus a `role="menu"` owes its user: arrows move, Home and End
+ * jump the ends, a letter jumps to the next item that starts with it.
+ * Returns whether the key was used.
+ */
+function moveFocus(event: KeyboardEvent<HTMLElement>, menu: HTMLElement | null): boolean {
+  const all = itemsOf(menu);
+  const at = all.indexOf(document.activeElement as HTMLElement);
+  const go = (item: HTMLElement | undefined) => {
+    event.preventDefault();
+    item?.focus();
+    return true;
+  };
+  if (event.key === "ArrowDown") return go(all[(at + 1) % all.length]);
+  if (event.key === "ArrowUp") return go(all[at < 0 ? all.length - 1 : (at - 1 + all.length) % all.length]);
+  if (event.key === "Home") return go(all[0]);
+  if (event.key === "End") return go(all[all.length - 1]);
+  if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const letter = event.key.toLocaleLowerCase();
+    const next = [...all.slice(at + 1), ...all.slice(0, at + 1)].find((item) =>
+      (item.querySelector(".di-menu-label")?.textContent ?? item.textContent ?? "")
+        .trim()
+        .toLocaleLowerCase()
+        .startsWith(letter),
+    );
+    if (next) return go(next);
+  }
+  return false;
+}
 
 /**
  * A row's actions, kept out of the row until asked for. Arrow keys move
  * between the items, Home and End jump the ends, a letter jumps to the
  * next item that starts with it, Escape closes and returns focus to the
- * trigger — the roving focus a `role="menu"` owes
- * its user.
+ * trigger — the roving focus a `role="menu"` owes its user.
+ *
+ * The plane opens in the top layer beside its trigger, so no scroll frame,
+ * transformed row or stacking context cuts it off or covers it. It opens
+ * below, or above where only that has room; a menu that fits neither way
+ * opens where there is more room and scrolls inside, and it is placed
+ * again when the window, the on-screen keyboard or its own size changes.
  *
  * Controlled by the caller, because what the menu does usually needs a
  * confirmation the menu itself cannot own.
@@ -53,75 +97,29 @@ export function Menu({
   children: ReactNode;
 }) {
   const id = useId();
-  const list = useRef<HTMLDivElement>(null);
-  const anchor = useRef<HTMLDivElement>(null);
+  const [list, setList] = useState<HTMLDivElement | null>(null);
+  const [anchor, setAnchor] = useState<HTMLDivElement | null>(null);
   const entry = useRef<"first" | "last">("first");
   const changeOpen = useRef(onOpenChange);
   useInsertionEffect(() => {
     changeOpen.current = onOpenChange;
   });
   const [triggerNode, setTriggerNode] = useState<HTMLButtonElement | null>(null);
-  const [direction, setDirection] = useState<MenuDirection>("down");
-
-  // The plane opens in the top layer (a manual popover), placed beside its
-  // trigger, so no ancestor that clips, transforms or stacks it (a table's
-  // frame, a collapsed sidebar) cuts it off, while it stays in the trigger's
-  // subtree for focus, outside clicks and the theme. Without popovers it is
-  // fixed in the box its ancestors give it. In a collapsed sidebar's rail it
-  // opens to the right, near the viewport's bottom upwards. It follows the
-  // trigger while the page scrolls rather than closing, because opening it
-  // can scroll the trigger into view.
-  useLayoutEffect(() => {
-    const plane = list.current;
-    if (!open || !triggerNode || !plane || !anchor.current) return;
-    const container = anchor.current;
-    const topLayer = typeof plane.showPopover === "function";
-    if (topLayer && !plane.matches(":popover-open")) plane.showPopover();
-    const beside = triggerNode.closest('.di-sb[data-state="collapsed"]') !== null;
-    const measure = () => {
-      const viewport = { width: document.documentElement.clientWidth, height: window.innerHeight };
-      const bounds = menuBounds(beside ? null : triggerNode, viewport.width);
-      plane.style.setProperty("--di-menu-room", `${bounds.right - bounds.left}px`);
-      plane.style.setProperty("--di-menu-anchor-width", `${container.offsetWidth}px`);
-      const place = placeMenu(
-        triggerNode.getBoundingClientRect(),
-        { width: plane.offsetWidth, height: plane.offsetHeight },
-        viewport,
-        { align, beside, bounds },
-      );
-      const origin = topLayer ? { x: 0, y: 0 } : fixedOrigin(container);
-      plane.style.top = `${place.top - origin.y}px`;
-      plane.style.left = `${place.left - origin.x}px`;
-      setDirection(place.direction);
-    };
-    measure();
-    window.addEventListener("scroll", measure, { capture: true, passive: true });
-    window.addEventListener("resize", measure);
-    return () => {
-      window.removeEventListener("scroll", measure, { capture: true });
-      window.removeEventListener("resize", measure);
-    };
-  }, [open, triggerNode, align]);
-
-  const items = useCallback(
-    () =>
-      Array.from(list.current?.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"]') ?? []).filter(
-        (item) => !item.matches(":disabled, [aria-disabled=true]"),
-      ),
-    [],
-  );
+  // In a collapsed sidebar's rail the menu opens to the right of its trigger.
+  const beside = triggerNode?.closest('.di-sb[data-state="collapsed"]') != null;
+  const direction = usePlane({ open, trigger: triggerNode, plane: list, container: anchor, align, beside });
 
   useEffect(() => {
-    if (!open) return;
-    const all = items();
-    (all.length === 0 ? list.current : entry.current === "last" ? all[all.length - 1] : all[0])?.focus();
+    if (!open || !list) return;
+    const all = itemsOf(list);
+    (all.length === 0 ? list : entry.current === "last" ? all[all.length - 1] : all[0])?.focus();
     entry.current = "first";
     const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !anchor.current?.contains(event.target)) changeOpen.current(false);
+      if (event.target instanceof Node && !anchor?.contains(event.target)) changeOpen.current(false);
     };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
-  }, [open, items]);
+  }, [open, list, anchor]);
 
   // Choosing an item closes the menu, and the focused item unmounts with it. Focus that falls to
   // the body goes back to the trigger; focus that already moved on (Tab, a click on another
@@ -143,38 +141,15 @@ export function Menu({
   }, [onOpenChange, triggerNode]);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const all = items();
-    const at = all.indexOf(document.activeElement as HTMLElement);
     if (event.key === "Escape") {
       event.preventDefault();
       close();
-    } else if (event.key === "ArrowDown") {
-      event.preventDefault();
-      all[(at + 1) % all.length]?.focus();
-    } else if (event.key === "ArrowUp") {
-      event.preventDefault();
-      all[at < 0 ? all.length - 1 : (at - 1 + all.length) % all.length]?.focus();
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      all[0]?.focus();
-    } else if (event.key === "End") {
-      event.preventDefault();
-      all[all.length - 1]?.focus();
-    } else if (event.key.length === 1 && event.key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const letter = event.key.toLocaleLowerCase();
-      const next = [...all.slice(at + 1), ...all.slice(0, at + 1)].find((item) =>
-        (item.textContent ?? "").trim().toLocaleLowerCase().startsWith(letter),
-      );
-      if (next) {
-        event.preventDefault();
-        next.focus();
-      }
-    }
+    } else moveFocus(event, list);
   }
 
   return (
     <div
-      ref={anchor}
+      ref={setAnchor}
       className="di-menu-anchor"
       onBlur={(event) => {
         if (open && !event.currentTarget.contains(event.relatedTarget)) onOpenChange(false);
@@ -194,7 +169,7 @@ export function Menu({
           event.preventDefault();
           entry.current = event.key === "ArrowUp" ? "last" : "first";
           if (open) {
-            const all = items();
+            const all = itemsOf(list);
             (entry.current === "last" ? all[all.length - 1] : all[0])?.focus();
           } else onOpenChange(true);
         },
@@ -203,7 +178,7 @@ export function Menu({
       {open ? (
         <div
           id={id}
-          ref={list}
+          ref={setList}
           popover="manual"
           role="menu"
           tabIndex={-1}
@@ -228,17 +203,40 @@ type ItemCommon = {
   /** Defined for one choice in a labelled mutually exclusive group. Omit for an action. */
   checked?: boolean;
   disabled?: boolean;
+  /**
+   * The key that does the same on the page, as `aria-keyshortcuts` spells it: `R`, `Shift+F`, `Control+Enter`.
+   * The item shows it as key caps at its end, and a screen reader hears it.
+   */
+  shortcut?: string;
+  /** How the keys read on the reader's keyboard, `+` between them ("Strg+Enter", "⌘+Enter"); `shortcut` by default. */
+  shortcutLabel?: string;
   children: ReactNode;
 };
 type ActionItem = ItemCommon & { onSelect: () => void; href?: never; render?: never };
 type LinkItem = ItemCommon & { href: string; onSelect?: () => void; render?: never };
 type RoutedItem = ItemCommon & { render: useRender.RenderProp; onSelect?: () => void; href?: never };
 
+/** The keys of an item, as caps at its end: shown, not read, since the item carries `aria-keyshortcuts`. */
+function ItemKeys({ shortcut, label }: { shortcut?: string; label?: string }) {
+  const keys = (label ?? shortcut)?.split("+").filter(Boolean);
+  if (!keys?.length) return null;
+  return (
+    <span className="di-menu-keys" aria-hidden="true">
+      {keys.map((key, at) => (
+        <Kbd key={`${at}-${key}`} tone="onControl">
+          {key}
+        </Kbd>
+      ))}
+    </span>
+  );
+}
+
 /**
  * One action in a `Menu`, chosen with a click or Enter. `tone="danger"` marks
  * a destructive one; `inferred` puts the hollow ring before an item a model
  * proposed. Give one item of a labelled group `checked` to make the group a
- * set of mutually exclusive choices.
+ * set of mutually exclusive choices; a setting that is on or off is a
+ * `MenuCheckboxItem`. `shortcut` shows the key that does the same on the page.
  *
  * **Links:** `href` makes the item an `<a>`, and `render={<Link to="/de" />}`
  * hands it to a router's link, the way `Button` does, so a menu of places
@@ -246,10 +244,22 @@ type RoutedItem = ItemCommon & { render: useRender.RenderProp; onSelect?: () => 
  * follows the link as Enter does; `onSelect` still runs, to close the menu.
  */
 export function MenuItem(props: ActionItem | LinkItem | RoutedItem) {
-  const { onSelect, tone = "neutral", inferred = false, checked, disabled = false, children, render, href } = props;
+  const {
+    onSelect,
+    tone = "neutral",
+    inferred = false,
+    checked,
+    disabled = false,
+    shortcut,
+    shortcutLabel,
+    children,
+    render,
+    href,
+  } = props;
   const own = {
     role: checked === undefined ? "menuitem" : "menuitemradio",
     "aria-checked": checked,
+    "aria-keyshortcuts": shortcut,
     tabIndex: -1,
     className: cx("di-option", "di-menu-item", tone === "danger" && "is-danger"),
   };
@@ -262,7 +272,8 @@ export function MenuItem(props: ActionItem | LinkItem | RoutedItem) {
         </span>
       )}
       {inferred ? <SealMark state="inferred" size={6} /> : null}
-      {children}
+      <span className="di-menu-label">{children}</span>
+      <ItemKeys shortcut={shortcut} label={shortcutLabel} />
     </>
   );
   if (render === undefined && href === undefined) {
@@ -290,6 +301,139 @@ export function MenuItem(props: ActionItem | LinkItem | RoutedItem) {
     <a {...chosen} href={href} onKeyDown={follow}>
       {content}
     </a>
+  );
+}
+
+/**
+ * A setting that is on or off, in a `Menu`: a `menuitemcheckbox` that a
+ * click, Enter or Space turns on or off. The menu stays open, so a person
+ * can set several and see each take; Escape or a press outside closes it.
+ */
+export function MenuCheckboxItem({
+  checked,
+  onCheckedChange,
+  disabled = false,
+  shortcut,
+  shortcutLabel,
+  children,
+}: {
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+  /** As on `MenuItem`. */
+  shortcut?: string;
+  shortcutLabel?: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked={checked}
+      aria-keyshortcuts={shortcut}
+      tabIndex={-1}
+      disabled={disabled}
+      className="di-option di-menu-item"
+      onClick={() => onCheckedChange(!checked)}
+    >
+      <span className={cx("di-menu-choice-mark", "is-box", checked && "is-on")} aria-hidden>
+        {checked ? <Check /> : null}
+      </span>
+      <span className="di-menu-label">{children}</span>
+      <ItemKeys shortcut={shortcut} label={shortcutLabel} />
+    </button>
+  );
+}
+
+/**
+ * An item that opens a submenu beside it: "Remind" with its times, "Move
+ * to" with its places. ArrowRight, Enter, Space or a press open it with the
+ * focus on its first item; ArrowLeft or Escape close it and return the
+ * focus to the item. The submenu opens in the top layer after the item, or
+ * before it where there is no room, and fits the window as a `Menu` does.
+ * Its items are `MenuItem`s, `MenuCheckboxItem`s or `MenuGroup`s.
+ */
+export function MenuSubmenu({
+  label,
+  detail,
+  disabled = false,
+  children,
+}: {
+  /** The item's words and the submenu's accessible name. */
+  label: string;
+  /** The current choice, muted after the label: "1 hour". */
+  detail?: string;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const [item, setItem] = useState<HTMLButtonElement | null>(null);
+  const [plane, setPlane] = useState<HTMLDivElement | null>(null);
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  usePlane({ open, trigger: item, plane, container: box, align: "start", beside: true });
+
+  useEffect(() => {
+    if (open && plane) itemsOf(plane)[0]?.focus();
+  }, [open, plane]);
+
+  const back = () => {
+    setOpen(false);
+    item?.focus();
+  };
+
+  return (
+    <div
+      ref={setBox}
+      className="di-menu-sub"
+      onBlur={(event) => {
+        if (open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+      }}
+    >
+      <button
+        ref={setItem}
+        type="button"
+        role="menuitem"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={id}
+        tabIndex={-1}
+        disabled={disabled}
+        className="di-option di-menu-item"
+        onClick={() => setOpen(!open)}
+        onKeyDown={(event) => {
+          if (event.key !== "ArrowRight" && event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (open && plane) itemsOf(plane)[0]?.focus();
+          else setOpen(true);
+        }}
+      >
+        <span className="di-menu-label">{label}</span>
+        {detail ? <span className="di-menu-detail">{detail}</span> : null}
+        <ChevronRight className="di-menu-sub-arrow" aria-hidden />
+      </button>
+      {open ? (
+        <div
+          id={id}
+          ref={setPlane}
+          popover="manual"
+          role="menu"
+          tabIndex={-1}
+          aria-label={label}
+          className="di-menu is-right"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" || event.key === "ArrowLeft") {
+              event.preventDefault();
+              event.stopPropagation();
+              back();
+            } else if (moveFocus(event, plane)) event.stopPropagation();
+          }}
+        >
+          {children}
+        </div>
+      ) : null}
+    </div>
   );
 }
 

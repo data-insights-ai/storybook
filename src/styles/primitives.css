@@ -196,6 +196,33 @@
     }
   }
 
+  /*
+   * A detached plane (a menu, a submenu, a flyout) tied to its trigger by CSS anchor positioning (`usePlane`): it
+   * follows the trigger without a script. The script chooses the side with room, the height it may take and how far
+   * across it stands from the trigger's start (`--di-plane-dx`), inside the window and the frame it opens from.
+   */
+  [data-plane-anchored][data-plane-direction] {
+    inset: auto;
+    margin: 0;
+    left: calc(anchor(left) + var(--di-plane-dx, 0px));
+  }
+
+  [data-plane-anchored][data-plane-direction="down"] {
+    top: calc(anchor(bottom) + var(--di-plane-gap));
+  }
+
+  [data-plane-anchored][data-plane-direction="up"] {
+    bottom: calc(anchor(top) + var(--di-plane-gap));
+  }
+
+  [data-plane-anchored][data-plane-direction="right"] {
+    top: anchor(top);
+  }
+
+  [data-plane-anchored][data-plane-direction="right-up"] {
+    bottom: anchor(bottom);
+  }
+
   /* The number of a step in a real sequence: a process, a rank, a phase. */
   .di-ordinal {
     font-family: var(--di-font-code);

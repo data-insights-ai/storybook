@@ -12,7 +12,7 @@ export type ToastMessage = {
 
 type Shown = ToastMessage & { id: number };
 
-const visibleMs = 6000;
+let visibleMs = 6000;
 const listeners = new Set<() => void>();
 let current: Shown | undefined;
 let next = 1;
@@ -39,6 +39,12 @@ export function toast(message: ToastMessage) {
   emit();
 }
 
+/** How long a receipt stays before it leaves on its own, in milliseconds (`Toasts duration`). */
+export function setToastDuration(ms: number) {
+  visibleMs = ms;
+  schedule();
+}
+
 export function dismissToast() {
   current = undefined;
   heldId = undefined;
@@ -46,7 +52,7 @@ export function dismissToast() {
   emit();
 }
 
-/** While the reader points at or focuses receipt `id` it stays (WCAG 2.2.1); a word about an older receipt changes nothing. */
+/** While the reader points at, focuses or has tapped receipt `id` it stays (WCAG 2.2.1); a word about an older receipt changes nothing. */
 export function holdToast(id: number, hold: boolean) {
   if (current?.id !== id) return;
   heldId = hold ? id : undefined;

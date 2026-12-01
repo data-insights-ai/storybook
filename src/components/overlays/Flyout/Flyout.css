@@ -15,20 +15,29 @@
    */
   .di-flyout {
     --di-flyout-inset: var(--di-inset-group);
-    position: absolute;
-    top: calc(100% + var(--di-space-4));
-    right: 0;
+    /* Placed by Flyout from the trigger (usePlane), in the top layer as a popover whose defaults it resets. */
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
     z-index: 20;
     display: flex;
     flex-direction: column;
     width: min(var(--di-flyout-width), calc(100vw - var(--di-space-32)));
-    max-height: min(var(--di-flyout-max-height), calc(100dvh - var(--di-space-96)));
+    max-height: min(var(--di-flyout-max-height), var(--di-plane-max, calc(100dvh - var(--di-space-96))));
     border-radius: var(--di-radius-surface);
     background: var(--di-bg-surface);
     box-shadow: var(--di-shadow-plane);
     color: var(--di-text);
     overflow: hidden;
     animation: di-flyout-in var(--di-duration) var(--di-ease) both;
+  }
+
+  /* A small card: as wide as what it holds, up to the panel's width. */
+  .di-flyout.is-sm {
+    width: max-content;
+    max-width: min(var(--di-flyout-width), calc(100vw - var(--di-space-32)));
   }
 
   /* The panel takes focus only so Tab starts inside it; the reader sees it open, not a ring around it. */

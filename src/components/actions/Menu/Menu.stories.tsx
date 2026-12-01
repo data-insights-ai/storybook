@@ -5,7 +5,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../Button";
 import { Toolbar } from "../Toolbar";
 import { DataTable, TableBody, TableCell, TableRow } from "../../tables/DataTable";
-import { Menu, MenuDivider, MenuGroup, MenuItem } from "./Menu";
+import { Menu, MenuCheckboxItem, MenuDivider, MenuGroup, MenuItem, MenuSubmenu } from "./Menu";
 import { onPanel } from "../../../../.storybook/onPanel";
 
 /**
@@ -411,5 +411,153 @@ export const LongGermanLabels: Story = {
     for (const item of within(menu).getAllByRole("menuitem")) {
       await expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth);
     }
+  },
+};
+
+/** A message's actions: the keys that do the same on the page at each item's end, and a submenu of times. */
+function MessageMenu({ initial = false }: { initial?: boolean }) {
+  const [open, setOpen] = useState(initial);
+  const [ack, setAck] = useState(false);
+  const [follow, setFollow] = useState(true);
+  return (
+    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+      <Menu
+        open={open}
+        onOpenChange={setOpen}
+        label="Message actions"
+        trigger={(props) => (
+          <Button {...props} variant="secondary" iconOnly={true} aria-label="Message actions">
+            <MoreVertical aria-hidden />
+          </Button>
+        )}
+      >
+        <MenuItem shortcut="R" onSelect={() => setOpen(false)}>
+          Reply
+        </MenuItem>
+        <MenuItem shortcut="Shift+F" onSelect={() => setOpen(false)}>
+          Forward
+        </MenuItem>
+        <MenuSubmenu label="Remind me" detail="Off">
+          <MenuItem onSelect={() => setOpen(false)}>In 30 minutes</MenuItem>
+          <MenuItem onSelect={() => setOpen(false)}>In 1 hour</MenuItem>
+          <MenuItem onSelect={() => setOpen(false)}>Tomorrow</MenuItem>
+        </MenuSubmenu>
+        <MenuDivider />
+        <MenuCheckboxItem checked={ack} onCheckedChange={setAck}>
+          Request acknowledgement
+        </MenuCheckboxItem>
+        <MenuCheckboxItem checked={follow} onCheckedChange={setFollow}>
+          Follow the thread
+        </MenuCheckboxItem>
+        <MenuDivider />
+        <MenuItem tone="danger" shortcut="Delete" onSelect={() => setOpen(false)}>
+          Delete message
+        </MenuItem>
+      </Menu>
+    </div>
+  );
+}
+
+/**
+ * A submenu: ArrowRight or Enter opens it beside its item with the focus on its first item, ArrowLeft or
+ * Escape closes it and returns to the item; Escape again closes the menu. Each item shows its key, and a
+ * screen reader hears it through `aria-keyshortcuts`.
+ */
+export const SubmenuAndKeys: StoryObj = {
+  name: "Submenu and keys",
+  decorators: [onPanel("Message")],
+  render: () => <MessageMenu />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Message actions" }));
+    const menu = within(await canvas.findByRole("menu", { name: "Message actions" }));
+    await expect(menu.getByRole("menuitem", { name: "Forward" })).toHaveAttribute("aria-keyshortcuts", "Shift+F");
+    const remind = menu.getByRole("menuitem", { name: /Remind me/ });
+    await expect(remind).toHaveAttribute("aria-haspopup", "menu");
+    remind.focus();
+    await userEvent.keyboard("{ArrowRight}");
+    const times = await canvas.findByRole("menu", { name: "Remind me" });
+    await waitFor(() => expect(within(times).getByRole("menuitem", { name: "In 30 minutes" })).toHaveFocus());
+    await expect(remind).toHaveAttribute("aria-expanded", "true");
+    // Inside the window; beside its item, after it or, without room there, before it; over it on a phone.
+    const [sub, item] = [times.getBoundingClientRect(), remind.getBoundingClientRect()];
+    await expect(sub.left).toBeGreaterThanOrEqual(0);
+    await expect(sub.right).toBeLessThanOrEqual(document.documentElement.clientWidth);
+    if (window.innerWidth > 600) await expect(sub.left >= item.right - 1 || sub.right <= item.left + 1).toBe(true);
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(within(times).getByRole("menuitem", { name: "In 1 hour" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await waitFor(() => expect(remind).toHaveFocus());
+    await expect(canvas.queryByRole("menu", { name: "Remind me" })).toBeNull();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(canvas.queryByRole("menu")).toBeNull());
+  },
+};
+
+/** A setting that is on or off: a checkbox item turns with a click or Space, and the menu stays open. */
+export const CheckboxItems: StoryObj = {
+  name: "Checkbox items",
+  decorators: [onPanel("Message")],
+  render: () => <MessageMenu initial />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const ack = await canvas.findByRole("menuitemcheckbox", { name: "Request acknowledgement" });
+    await expect(ack).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(ack);
+    await expect(ack).toHaveAttribute("aria-checked", "true");
+    ack.focus();
+    await userEvent.keyboard(" ");
+    await expect(ack).toHaveAttribute("aria-checked", "false");
+    await waitFor(() => expect(canvas.getByRole("menu", { name: "Message actions" })).toBeVisible());
+  },
+};
+
+/**
+ * A menu taller than the room above and below its trigger opens where there is more room, limited to it, and
+ * scrolls inside: its last item can still be reached. A scroll frame around the trigger cuts nothing off.
+ */
+export const FitsTheWindow: StoryObj = {
+  name: "Fits the window",
+  decorators: [onPanel("Hosts")],
+  render: function Render() {
+    const [open, setOpen] = useState(false);
+    const hosts = Array.from({ length: 40 }, (_, at) => `edge-gw-${String(at + 1).padStart(2, "0")}`);
+    return (
+      <div style={{ height: 160, overflow: "auto", border: "1px solid var(--di-border)" }}>
+        <div style={{ padding: "var(--di-space-16)" }}>
+          <Menu
+            open={open}
+            onOpenChange={setOpen}
+            label="Move to host"
+            align="start"
+            trigger={(props) => (
+              <Button {...props} variant="secondary">
+                Move to host
+              </Button>
+            )}
+          >
+            {hosts.map((host) => (
+              <MenuItem key={host} onSelect={() => setOpen(false)}>
+                {host}
+              </MenuItem>
+            ))}
+          </Menu>
+        </div>
+      </div>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Move to host" }));
+    const menu = await canvas.findByRole("menu", { name: "Move to host" });
+    await waitFor(() => expect(menu.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight));
+    await expect(menu.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+    await expect(menu.scrollHeight).toBeGreaterThan(menu.clientHeight);
+    await userEvent.keyboard("{End}");
+    const last = within(menu).getByRole("menuitem", { name: "edge-gw-40" });
+    await expect(last).toHaveFocus();
+    const box = last.getBoundingClientRect();
+    await expect(last.contains(document.elementFromPoint(box.left + 8, box.top + box.height / 2))).toBe(true);
+    await userEvent.keyboard("{Escape}");
   },
 };

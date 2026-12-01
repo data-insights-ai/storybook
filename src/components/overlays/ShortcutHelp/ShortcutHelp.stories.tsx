@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { useEffect, useState } from "react";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import { TextField } from "../../forms/text/TextField";
 import { Button } from "../../actions/Button";
 import { FilterBar, FilterBarEnd, FilterBarItem } from "../../actions/FilterBar";
 import { Page } from "../../layout/page/Page";
@@ -86,5 +88,39 @@ export const OnAPage: Story = {
     );
     await expect(edges.size).toBe(1);
     await userEvent.keyboard("{Escape}");
+  },
+};
+
+/** The product's own key opens it too, Ctrl+/ from a text field as well: it holds `open`; "?" still asks through `onOpenChange`. */
+export const OnAKeyOfTheProduct: Story = {
+  name: "On a key of the product",
+  render: function Render(args) {
+    const [open, setOpen] = useState(false);
+    useEffect(() => {
+      const key = (event: KeyboardEvent) => {
+        if (event.key !== "/" || !(event.ctrlKey || event.metaKey)) return;
+        event.preventDefault();
+        setOpen(true);
+      };
+      window.addEventListener("keydown", key);
+      return () => window.removeEventListener("keydown", key);
+    }, []);
+    return (
+      <Page width="form">
+        <Panel title="Message">
+          <TextField id="sc-message" label="Message" placeholder="Write a message" />
+        </Panel>
+        <ShortcutHelp {...args} open={open} onOpenChange={setOpen} />
+      </Page>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByLabelText("Message"));
+    await userEvent.keyboard("{Control>}/{/Control}");
+    const dialog = await within(document.body).findByRole("dialog", { name: "Keyboard shortcuts" });
+    await expect(within(dialog).getByText("Search everything")).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(within(document.body).queryByRole("dialog")).toBeNull());
   },
 };

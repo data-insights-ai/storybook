@@ -33,7 +33,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await waitFor(() => expect(canvas.getByRole("status")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText(args.title)).toBeVisible());
     const close = canvas.getByRole("button", { name: "Dismiss this receipt" });
     await expect(close).not.toHaveFocus();
     await userEvent.click(close);
@@ -53,17 +53,19 @@ export const WithoutAudit: Story = {
   },
 };
 
-/** In its region, fixed at the bottom of the view, where a product mounts the current receipt. */
+/** In its region, fixed at the bottom of the view, where a product mounts the current receipt: the region is the live region. */
 export const InItsRegion: Story = {
   render: (args) => (
     <ToastRegion>
       <Toast {...args} />
     </ToastRegion>
   ),
-  play: async ({ canvasElement }) => {
-    const region = canvasElement.querySelector(".di-toast-region");
-    await waitFor(() => expect(within(canvasElement).getByRole("status")).toBeVisible());
-    await expect(region?.contains(within(canvasElement).getByRole("status"))).toBe(true);
+  play: async ({ args, canvasElement }) => {
+    // The region is the polite live region, there before a receipt arrives, so the receipt in it is announced once.
+    const region = within(canvasElement).getByRole("status");
+    await expect(region).toHaveClass("di-toast-region");
+    await expect(region).toHaveAttribute("aria-live", "polite");
+    await waitFor(() => expect(within(region).getByText(args.title)).toBeVisible());
   },
 };
 

@@ -31,7 +31,7 @@ export function Toast({
   children?: ReactNode;
 }) {
   return (
-    <div className={cx("di-toast", className)} role="status">
+    <div className={cx("di-toast", className)}>
       <SealMark state="sealed" className="di-toast-seal" />
       <div className="di-toast-copy">
         <p className="di-toast-title">{title}</p>
@@ -52,9 +52,15 @@ export function ToastAction({ children }: { children: ReactNode }) {
 }
 
 /**
- * Where receipts appear: fixed at the bottom of the view, announced
- * politely. Holds the current Toast, or nothing.
+ * Where receipts appear: fixed at the bottom of the view. It is a polite
+ * live region from the start, mounted before any receipt, so a receipt that
+ * appears in it is announced once, by every screen reader. Holds the current
+ * Toast, or nothing.
  */
 export function ToastRegion({ children, className }: { children?: ReactNode; className?: string }) {
-  return <div className={cx("di-toast-region", className)}>{children}</div>;
+  return (
+    <div className={cx("di-toast-region", className)} role="status" aria-live="polite" aria-atomic="true">
+      {children}
+    </div>
+  );
 }

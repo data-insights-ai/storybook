@@ -6,6 +6,8 @@ import { Button } from "../../actions/Button";
 import { AppShellBar, AppShellBarEnd, AppShellBarKeep } from "../../shell/AppShellBar";
 import { Flyout, FlyoutFooter, FlyoutItem, FlyoutItems, FlyoutTrigger } from "./Flyout";
 import { TextLink } from "../../text/TextLink";
+import { FactList, Fact } from "../../records/FactList";
+import { onPanel } from "../../../../.storybook/onPanel";
 
 const meta = {
   title: "Overlays/Flyout",
@@ -121,5 +123,67 @@ export const WithRouterLinks: StoryObj = {
     const entry = within(panel).getByRole("link", { name: /^Workspace Lab renamed to Research/ });
     await expect(entry).toHaveAttribute("data-router", "link");
     await expect(entry).toHaveClass("di-flyout-item", "di-row");
+  },
+};
+
+/** A person's card from a name in a thread: a small flyout, as wide as what it holds. */
+function PersonCard() {
+  const [open, setOpen] = useState(false);
+  const messages = Array.from({ length: 12 }, (_, at) => `Message ${String(at + 1).padStart(2, "0")} in the thread`);
+  return (
+    <div
+      data-frame="thread"
+      style={{
+        display: "grid",
+        alignContent: "start",
+        gap: "var(--di-space-8)",
+        height: 180,
+        overflow: "auto",
+        transform: "translateZ(0)",
+        padding: "var(--di-focus-ring-reach)",
+        margin: "calc(-1 * var(--di-focus-ring-reach))",
+      }}
+    >
+      <Flyout id="person" title="Nora Feld" size="sm" open={open} onOpenChange={setOpen}>
+        <FlyoutTrigger>
+          <TextLink aria-expanded={open} aria-controls="person" onClick={() => setOpen(!open)}>
+            Nora Feld
+          </TextLink>
+        </FlyoutTrigger>
+        <FactList layout="pairs">
+          <Fact label="Role">Analyst</Fact>
+          <Fact label="Local time">09:12</Fact>
+        </FactList>
+      </Flyout>
+      {messages.map((message) => (
+        <p key={message} style={{ margin: 0 }}>
+          {message}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * In a scroll frame that clips and transforms (a thread's messages, a virtual row), the panel opens in the top
+ * layer: nothing cuts it off and the rows below do not cover it. `size="sm"` makes it as wide as its card.
+ */
+export const InAScrollFrame: StoryObj = {
+  name: "In a scroll frame",
+  decorators: [onPanel("Thread")],
+  render: () => <PersonCard />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Nora Feld" }));
+    const panel = await canvas.findByRole("dialog", { name: "Nora Feld" });
+    await waitFor(() => expect(panel.matches(":popover-open")).toBe(true));
+    const box = panel.getBoundingClientRect();
+    await expect(box.width).toBeLessThan(440);
+    await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+    // On top of the rows under it, though the frame clips and transforms.
+    const middle = { x: box.left + box.width / 2, y: box.bottom - 8 };
+    await expect(panel.contains(document.elementFromPoint(middle.x, middle.y))).toBe(true);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
   },
 };
