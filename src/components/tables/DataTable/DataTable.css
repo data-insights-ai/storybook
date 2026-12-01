@@ -460,7 +460,8 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--di-gap-8) var(--di-gap-12);
-    padding: var(--di-gap-12) var(--di-table-edge);
+    /* A tinted foot is a small surface: its text keeps 12px from the edge in every density. */
+    padding: var(--di-inset-tight) var(--di-table-edge);
     border-top: 1px solid var(--di-table-rule);
     background: var(--di-table-head-bg);
     font-family: var(--di-font-code);
