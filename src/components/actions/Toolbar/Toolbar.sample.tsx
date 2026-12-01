@@ -3,15 +3,20 @@ import { useRef, useState } from "react";
 import { Button } from "../Button";
 import { Checkbox } from "../../forms/choice/Checkbox";
 import { SearchField } from "../../forms/text/SearchField";
-import { Select } from "../../forms/select/Select";
+import { FilterSelect } from "../../forms/select/FilterSelect";
 import { CellStack, DataTable, TableBody, TableCell, TableColumn, TableHead, TableRow } from "../../tables/DataTable";
 import { useShortcut } from "../../../internal/useShortcut";
-import { Toolbar, type ToolbarProps } from "./Toolbar";
-import { ToolbarAction, ToolbarEnd } from "./ToolbarParts";
+import { FilterBar, FilterBarEnd, FilterBarItem } from "../FilterBar";
+import { Toolbar } from "./Toolbar";
+import { ToolbarAction } from "./ToolbarParts";
 
 export const words = {
   en: {
     filter: "Filter members",
+    filters: "Filters",
+    set: "set",
+    close: "Close",
+    done: "Done",
     search: "Search members",
     placeholder: "Name or email",
     name: "Name",
@@ -36,6 +41,10 @@ export const words = {
   },
   de: {
     filter: "Mitglieder filtern",
+    filters: "Filter",
+    set: "gesetzt",
+    close: "Schließen",
+    done: "Fertig",
     search: "Mitglieder durchsuchen",
     placeholder: "Name oder E-Mail-Adresse",
     name: "Name",
@@ -69,35 +78,69 @@ export const members = [
   { id: "m4", name: "Tariq Haddad", email: "tariq.haddad@northwind.example", role: "Member" },
 ];
 
-/** The search and filters above the members list; `/` focuses the search. */
-export function MembersFilter({ w = words.en, sticky }: { w?: Words; sticky?: ToolbarProps["sticky"] }) {
+/** The search and filters above the members list, in a `FilterBar`; `/` focuses the search. */
+export function MembersFilter({ w = words.en, sticky }: { w?: Words; sticky?: "top" }) {
   const search = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
+  const [role, setRole] = useState<"" | "owner" | "admin">("");
+  const [seat, setSeat] = useState<"" | "assigned">("");
   useShortcut("/", () => search.current?.focus());
+  const idFor = (id: string, place: "bar" | "sheet") => (place === "sheet" ? `${id}-sheet` : id);
   return (
-    <Toolbar label={w.filter} role="search" sticky={sticky}>
-      <SearchField
-        ref={search}
-        id="tb-members-search"
-        label={w.search}
-        placeholder={w.placeholder}
-        shortcut="/"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-      <Select id="tb-members-role" label={w.role} hideLabel mono={false} defaultValue="">
-        <option value="">{w.allRoles}</option>
-        <option value="owner">{w.owners}</option>
-        <option value="admin">{w.admins}</option>
-      </Select>
-      <Select id="tb-members-seat" label={w.seat} hideLabel mono={false} defaultValue="">
-        <option value="">{w.anySeat}</option>
-        <option value="assigned">{w.withSeat}</option>
-      </Select>
-      <ToolbarEnd>
+    <FilterBar
+      label={w.filter}
+      filtersLabel={w.filters}
+      countUnit={w.set}
+      closeLabel={w.close}
+      doneLabel={w.done}
+      sticky={sticky}
+    >
+      <FilterBarItem name="search" keep grow>
+        {(place) => (
+          <SearchField
+            ref={place === "bar" ? search : undefined}
+            id={idFor("tb-members-search", place)}
+            label={w.search}
+            placeholder={w.placeholder}
+            shortcut={place === "bar" ? "/" : undefined}
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        )}
+      </FilterBarItem>
+      <FilterBarItem name="role" active={role !== ""}>
+        {(place) => (
+          <FilterSelect
+            id="tb-members-role"
+            place={place}
+            label={w.role}
+            all={w.allRoles}
+            value={role}
+            options={[
+              { value: "owner", label: w.owners },
+              { value: "admin", label: w.admins },
+            ]}
+            onChange={setRole}
+          />
+        )}
+      </FilterBarItem>
+      <FilterBarItem name="seat" active={seat !== ""}>
+        {(place) => (
+          <FilterSelect
+            id="tb-members-seat"
+            place={place}
+            label={w.seat}
+            all={w.anySeat}
+            value={seat}
+            options={[{ value: "assigned", label: w.withSeat }]}
+            onChange={setSeat}
+          />
+        )}
+      </FilterBarItem>
+      <FilterBarEnd>
         <ToolbarAction icon={<Download aria-hidden />} label={w.export} />
-      </ToolbarEnd>
-    </Toolbar>
+      </FilterBarEnd>
+    </FilterBar>
   );
 }
 

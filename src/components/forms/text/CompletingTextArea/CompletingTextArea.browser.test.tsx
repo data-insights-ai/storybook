@@ -55,6 +55,8 @@ test("arrows move the highlight, Tab takes it, Escape closes, and focus stays in
   expect(host.querySelector("[role=status]")?.textContent).toBe("2 fields");
   await userEvent.keyboard("{ArrowDown}{Tab}");
   expect(field.value).toBe("a evidence");
+  // The caret stands after the taken word in the same commit, before the next key can land.
+  expect(field.selectionStart).toBe("a evidence".length);
   expect(document.activeElement).toBe(field);
   expect(host.querySelector("[role=listbox]")).toBeNull();
   await userEvent.keyboard(" ev{Escape}");

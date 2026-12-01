@@ -4,9 +4,9 @@ import { onPanel } from "../../../../../.storybook/onPanel";
 import { expect, fireEvent, fn, userEvent, waitFor, within } from "storybook/test";
 import { DateRangePicker, defaultDateRangeLabels } from "./DateRangePicker";
 import { type DateRangeValue, parseDateRange, resolveDateRange, serializeDateRange } from "../dateRange";
-import { Toolbar } from "../../../actions/Toolbar";
+import { FilterBar, FilterBarItem } from "../../../actions/FilterBar";
 import { SearchField } from "../../text/SearchField";
-import { Select } from "../../select/Select";
+import { FilterSelect } from "../../select/FilterSelect";
 
 type Screen = ReturnType<typeof within>;
 
@@ -190,16 +190,32 @@ export const German: Story = {
 export const InToolbar: Story = {
   render: function Render(args) {
     const [value, setValue] = useState<DateRangeValue>({ preset: "30d" });
+    const [status, setStatus] = useState<"" | "ok" | "failed">("");
     return (
-      <Toolbar label="Filter the entries" role="search">
-        <SearchField id="entries-search" label="Search entries" />
-        <Select id="entries-status" label="Status" hideLabel mono={false} defaultValue="">
-          <option value="">Status: all</option>
-          <option value="ok">Delivered</option>
-          <option value="failed">Failed</option>
-        </Select>
-        <DateRangePicker {...args} value={value} onChange={setValue} />
-      </Toolbar>
+      <FilterBar label="Filter the entries" filtersLabel="Filters" countUnit="set" closeLabel="Close" doneLabel="Done">
+        <FilterBarItem name="search" keep grow>
+          {() => <SearchField id="entries-search" label="Search entries" />}
+        </FilterBarItem>
+        <FilterBarItem name="status" active={status !== ""}>
+          {(place) => (
+            <FilterSelect
+              id="entries-status"
+              place={place}
+              label="Status"
+              all="All statuses"
+              value={status}
+              options={[
+                { value: "ok", label: "Delivered" },
+                { value: "failed", label: "Failed" },
+              ]}
+              onChange={setStatus}
+            />
+          )}
+        </FilterBarItem>
+        <FilterBarItem name="period" priority={1}>
+          {() => <DateRangePicker {...args} value={value} onChange={setValue} />}
+        </FilterBarItem>
+      </FilterBar>
     );
   },
 };

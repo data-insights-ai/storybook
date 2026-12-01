@@ -25,7 +25,7 @@ const meta = {
           "**Variants:** `mono` for what a machine named (`v4.18.2`, `severity: high`); `pressed` for a set filter (the selection tint inside the navy selection edge); `inferred` for a tag a model proposed (the hollow ring).",
           "**States:** static, pressable (`onClick`, with `pressed` it announces a toggle), removable (`onRemove`). A pressable or removable tag is as tall as a small button.",
           "**Content rules:** one or two words; a filter reads `key: value`; `detail` is the scope, not a sentence. `removeLabel` names what is dropped (“Remove the severity filter”).",
-          "**Accessibility:** a static tag is text. `onClick` makes it a button (`aria-pressed` with `pressed`); the remove button is its own button named by `removeLabel`. On touch both have a 40px hit area.",
+          "**Accessibility:** a static tag is text. `onClick` makes it a button (`aria-pressed` with `pressed`); the remove button is its own button named by `removeLabel`. On touch both have a 44px hit area.",
         ].join("\n\n"),
       },
     },

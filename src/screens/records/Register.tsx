@@ -12,6 +12,10 @@ import {
   DialogFooter,
   Fact,
   FactList,
+  FilterBar,
+  FilterBarEnd,
+  FilterBarItem,
+  FilterSelect,
   Figure,
   FigureNote,
   FigureRow,
@@ -43,9 +47,6 @@ import {
   TableHead,
   TableIndex,
   TableRow,
-  Tag,
-  Toolbar,
-  ToolbarEnd,
 } from "../..";
 import { ProductShell } from "../shell/ProductShell";
 import type { Lang } from "../shell/shell.sample";
@@ -66,6 +67,7 @@ export function RegisterScreen({ state = "ready", lang = "en" }: { state?: Regis
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
+  const [filter, setFilter] = useState<RegisterFilter>({ workspace: "ws-01", state: "" });
   const selected = sources.find((source) => source.ordinal === open) ?? null;
 
   return (
@@ -96,6 +98,8 @@ export function RegisterScreen({ state = "ready", lang = "en" }: { state?: Regis
             setOpen={setOpen}
             menu={menu}
             setMenu={setMenu}
+            filter={filter}
+            setFilter={setFilter}
           />
         ) : null}
 
@@ -114,7 +118,7 @@ export function RegisterScreen({ state = "ready", lang = "en" }: { state?: Regis
 
         {state === "loading" ? (
           <Loading shape="table" label={words.loading} rows={6} index>
-            {registerToolbar(words, menu, setMenu)}
+            {registerFilters(words, filter, setFilter, menu, setMenu)}
           </Loading>
         ) : null}
 
@@ -160,7 +164,11 @@ function Ready({
   setOpen,
   menu,
   setMenu,
+  filter,
+  setFilter,
 }: {
+  filter: RegisterFilter;
+  setFilter: (filter: RegisterFilter) => void;
   words: Words;
   page: number;
   setPage: (page: number) => void;
@@ -205,7 +213,7 @@ function Ready({
 
       <Panel padded={false}>
         <DataTable caption={words.caption}>
-          {registerToolbar(words, menu, setMenu)}
+          {registerFilters(words, filter, setFilter, menu, setMenu)}
           <TableFooter>
             <span>{words.range}</span>
             <Pagination
@@ -285,19 +293,60 @@ function SourceFacts({ source, words }: { source: Source; words: Words }) {
   );
 }
 
-/** The list toolbar, the same while the register loads as when it holds rows: a `Toolbar` element, so the table takes it into its head. */
-function registerToolbar(words: Words, menu: boolean, setMenu: (open: boolean) => void) {
+type RegisterFilter = { workspace: "" | "ws-01" | "ws-02"; state: "" | "ok" | "warn" | "danger" };
+
+/**
+ * The register's filter bar, the same while the register loads as when it holds rows: a `FilterBar` element, so
+ * the table takes it into its head.
+ */
+function registerFilters(
+  words: Words,
+  filter: RegisterFilter,
+  setFilter: (filter: RegisterFilter) => void,
+  menu: boolean,
+  setMenu: (open: boolean) => void,
+) {
   return (
-    <Toolbar label={words.filterLabel} role="search">
-      <SearchField id="register-search" label={words.search} placeholder={words.placeholder} />
-      <Tag mono pressed onRemove={() => undefined} removeLabel={words.removeFilter}>
-        {words.workspaceFilter}
-      </Tag>
-      <Tag mono onClick={() => undefined}>
-        <Plus aria-hidden />
-        {words.addState}
-      </Tag>
-      <ToolbarEnd>
+    <FilterBar
+      label={words.filterLabel}
+      filtersLabel={words.filters}
+      countUnit={words.filtersSet}
+      closeLabel={words.closeFilters}
+      doneLabel={words.done}
+    >
+      <FilterBarItem name="search" keep grow>
+        {() => <SearchField id="register-search" label={words.search} placeholder={words.placeholder} />}
+      </FilterBarItem>
+      <FilterBarItem name="workspace" active={filter.workspace !== ""}>
+        {(place) => (
+          <FilterSelect
+            id="register-workspace"
+            place={place}
+            label={words.workspace}
+            all={words.allWorkspaces}
+            value={filter.workspace}
+            options={[
+              { value: "ws-01", label: "WS-01" },
+              { value: "ws-02", label: "WS-02" },
+            ]}
+            onChange={(workspace) => setFilter({ ...filter, workspace })}
+          />
+        )}
+      </FilterBarItem>
+      <FilterBarItem name="state" active={filter.state !== ""}>
+        {(place) => (
+          <FilterSelect
+            id="register-state"
+            place={place}
+            label={words.state}
+            all={words.allStates}
+            value={filter.state}
+            options={(["ok", "warn", "danger"] as const).map((value) => ({ value, label: words.states[value] }))}
+            onChange={(state) => setFilter({ ...filter, state })}
+          />
+        )}
+      </FilterBarItem>
+      <FilterBarEnd>
         <Menu
           open={menu}
           onOpenChange={setMenu}
@@ -316,7 +365,7 @@ function registerToolbar(words: Words, menu: boolean, setMenu: (open: boolean) =
             {words.revoke}
           </MenuItem>
         </Menu>
-      </ToolbarEnd>
-    </Toolbar>
+      </FilterBarEnd>
+    </FilterBar>
   );
 }

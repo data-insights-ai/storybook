@@ -6,7 +6,7 @@ import { useState } from "react";
 import "../../../../styles/styles.css";
 import { AppShellContent } from "../../../shell/AppShellContent";
 import { DataTable, TableBody, TableCell, TableColumn, TableHead, TableRow } from "../../../tables/DataTable";
-import { Toolbar } from "../../../actions/Toolbar";
+import { FilterBar, FilterBarItem } from "../../../actions/FilterBar";
 import { Dialog, DialogFooter } from "../../../overlays/Dialog";
 import { Page, PageAside } from "./Page";
 import { PageHeader, PageHeaderTitle } from "../PageHeader";
@@ -270,9 +270,16 @@ describe("large screens", () => {
           <PageHeader>
             <PageHeaderTitle>Sources</PageHeaderTitle>
           </PageHeader>
-          <Toolbar label="Filter providers" role="search" sticky="top">
-            <button type="button">Views</button>
-          </Toolbar>
+          <FilterBar
+            label="Filter providers"
+            filtersLabel="Filters"
+            countUnit="set"
+            closeLabel="Close"
+            doneLabel="Done"
+            sticky="top"
+          >
+            <FilterBarItem name="views">{() => <button type="button">Views</button>}</FilterBarItem>
+          </FilterBar>
           {table("Providers")}
           <div style={{ height: between }} />
           {table("Feeds")}
@@ -427,9 +434,16 @@ describe("large screens", () => {
           <PageHeader lede="Hosts and accounts.">
             <PageHeaderTitle>Assets</PageHeaderTitle>
           </PageHeader>
-          <Toolbar label="Filter assets" role="search" sticky="top">
-            <button type="button">Views</button>
-          </Toolbar>
+          <FilterBar
+            label="Filter assets"
+            filtersLabel="Filters"
+            countUnit="set"
+            closeLabel="Close"
+            doneLabel="Done"
+            sticky="top"
+          >
+            <FilterBarItem name="views">{() => <button type="button">Views</button>}</FilterBarItem>
+          </FilterBar>
           <DataTable caption="Assets">
             <TableHead>
               <TableColumn>Name</TableColumn>

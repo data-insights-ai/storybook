@@ -1,11 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChevronDown, Plus, UserMinus } from "lucide-react";
+import { ChevronDown, UserMinus } from "lucide-react";
 import { useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 import { Button } from "../Button";
 import { Menu, MenuItem } from "../Menu";
 import { Select } from "../../forms/select/Select";
-import { SearchField } from "../../forms/text/SearchField";
 import { TextArea } from "../../forms/text/TextArea";
 import { TextField } from "../../forms/text/TextField";
 import { Stack } from "../../layout/arrange/Stack";
@@ -40,106 +39,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * Above a list (`role="search"`, `sticky="top"` on a page): the search
- * grows, each filter names itself in its first option, the list's own
- * actions sit in `ToolbarEnd`. `/` focuses the search.
- */
-export const AboveAList: Story = {
-  render: () => (
-    <Page>
-      <MembersFilter />
-      <MembersTable />
-    </Page>
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const bar = canvas.getByRole("search", { name: "Filter members" });
-    await userEvent.click(canvasElement);
-    await userEvent.keyboard("/");
-    await waitFor(() => expect(canvas.getByLabelText("Search members")).toHaveFocus());
-    const search = canvasElement.querySelector(".di-search")!.getBoundingClientRect();
-    const select = canvas.getByLabelText("Role").getBoundingClientRect();
-    await expect(Math.abs(search.height - select.height)).toBeLessThanOrEqual(1);
-    await expect(bar.getBoundingClientRect().height).toBeGreaterThanOrEqual(search.height);
-    await expectTwoRows(bar);
-    const exportButton = canvas.getByRole("button", { name: "Export CSV" });
-    await expect(exportButton.classList.contains("di-btn-icon")).toBe(phone());
-  },
-};
-
-/**
- * A list's create action that opens a page: `ToolbarAction` with `href` (or a
- * router's link in `render`) and the page key `n`. On a phone it folds to its
- * icon beside the search, so the search keeps the room to say what it finds.
- */
-export const CreateAction: Story = {
-  render: () => (
-    <Page>
-      <Toolbar label="Filter service accounts" role="search">
-        <SearchField id="tb-create-search" label="Search service accounts" placeholder="Search service accounts" />
-        <ToolbarEnd>
-          <ToolbarAction
-            variant="primary"
-            icon={<Plus aria-hidden />}
-            label="New service account"
-            href="#new-service-account"
-            shortcut="n"
-          />
-        </ToolbarEnd>
-      </Toolbar>
-    </Page>
-  ),
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    const action = canvas.getByRole("link", { name: "New service account" });
-    await expect(action).toHaveAttribute("aria-keyshortcuts", "n");
-    await expect(action.classList.contains("di-btn-icon")).toBe(phone());
-    await expect(toolbarRows(canvasElement.querySelector(".di-toolbar")!)).toHaveLength(1);
-  },
-};
-
-/** In a tab panel, the note under the row says what the tab holds. */
-export const WithNote: Story = {
-  render: () => (
-    <Page>
-      <Toolbar label="Filter invitations" role="search">
-        <MembersFilterFields />
-        <ToolbarNote>People invited to this workspace who have not signed in yet.</ToolbarNote>
-      </Toolbar>
-      <MembersTable />
-    </Page>
-  ),
-  play: async ({ canvasElement }) => {
-    const bar = canvasElement.querySelector(".di-toolbar")!;
-    await expect(bar.lastElementChild).toHaveClass("di-toolbar-note");
-  },
-};
-
-/** Over a list with no toolbar: as tall as its text, so it takes no height from what shares its column. */
-export const NoteWithoutToolbar: Story = {
-  render: () => (
-    <Page>
-      <ToolbarNote>People invited to this workspace who have not signed in yet.</ToolbarNote>
-      <MembersTable />
-    </Page>
-  ),
-  play: async ({ canvasElement }) => {
-    const note = canvasElement.querySelector(".di-toolbar-note")!;
-    await expect(getComputedStyle(note).flexBasis).toBe("auto");
-  },
-};
-
-function MembersFilterFields() {
-  return (
-    <Select id="tb-invite-state" label="State" hideLabel mono={false} defaultValue="">
-      <option value="">Every state</option>
-      <option value="open">Open</option>
-      <option value="expired">Expired</option>
-    </Select>
-  );
-}
-
 /** The selection's bar in the filter's place, at its height, over the list with the rows it counts. */
 function MembersSelection({
   w = words.en,
@@ -161,7 +60,7 @@ function MembersSelection({
   return (
     <>
       {chosen.length > 0 ? (
-        <Toolbar label={w.bulk} frame="bar">
+        <Toolbar label={w.bulk} frame="bar" sticky="top">
           <ToolbarStatus>{w.selected(chosen.length)}</ToolbarStatus>
           <ToolbarSelection
             clearLabel={w.clear}
@@ -189,7 +88,7 @@ function MembersSelection({
           </ToolbarEnd>
         </Toolbar>
       ) : (
-        <MembersFilter w={w} />
+        <MembersFilter w={w} sticky="top" />
       )}
       <MembersTable w={w} chosen={chosen} onChoose={setChosen} />
     </>
@@ -425,14 +324,11 @@ export const AddForm: Story = {
 export const EndWrittenFirst: Story = {
   render: () => (
     <Page>
-      <Toolbar label="Filter sources" role="search">
+      <Toolbar label="Source actions">
         <ToolbarEnd>
           <Button variant="secondary">Export</Button>
         </ToolbarEnd>
-        <Select id="tb-first-state" label="State" hideLabel mono={false} defaultValue="">
-          <option value="">Every state</option>
-          <option value="running">Running</option>
-        </Select>
+        <Button variant="secondary">Refresh</Button>
       </Toolbar>
     </Page>
   ),
@@ -472,11 +368,11 @@ export const EndOfAPanel: Story = {
   },
 };
 
-/** Long German labels: the filters keep their own width, the bar's actions take a line of their own on a phone. */
+/** Long German labels: the selection bar stands at the filter bar's height; on a phone its actions take a line of their own. */
 export const German: Story = {
   render: () => (
     <Page>
-      <MembersFilter w={words.de} />
+      <MembersFilter w={words.de} sticky="top" />
       <MembersSelection w={words.de} onSelectAll={() => undefined} />
     </Page>
   ),
@@ -491,7 +387,22 @@ export const German: Story = {
     const middle = (el: Element) => (el.getBoundingClientRect().top + el.getBoundingClientRect().bottom) / 2;
     const clear = within(bar).getByRole("button", { name: "Auswahl aufheben" });
     await expect(Math.abs(middle(clear) - middle(within(bar).getByText("2 ausgewählt")))).toBeLessThan(4);
+    // On a wide screen it stands at the filter bar's height; a phone gives the long words a second row.
     const filter = canvas.getByRole("search").getBoundingClientRect().height;
-    await expect(bar.getBoundingClientRect().height).toBeLessThanOrEqual(filter + 1);
+    if (!phone()) await expect(bar.getBoundingClientRect().height).toBeLessThanOrEqual(filter + 1);
+  },
+};
+
+/** Over a list, alone: as tall as its text, so it takes no height from what shares its column. */
+export const NoteOverAList: Story = {
+  render: () => (
+    <Page>
+      <ToolbarNote>People invited to this workspace who have not signed in yet.</ToolbarNote>
+      <MembersTable />
+    </Page>
+  ),
+  play: async ({ canvasElement }) => {
+    const note = canvasElement.querySelector(".di-toolbar-note")!;
+    await expect(getComputedStyle(note).flexBasis).toBe("auto");
   },
 };

@@ -33,7 +33,7 @@ import "./RecordCard.css";
  * chevron) stays at the record's end, beside the name.
  */
 export function RecordCard(props: RecordCardProps) {
-  const { title, lang, heading = 2, layout = "card", className, href, render, children } = props;
+  const { title, description, lang, heading = 2, layout = "card", className, href, render, children } = props;
   const slot = { mark: [], badge: [], under: [], end: [], body: [], footer: [] } as Record<string, ReactNode[]>;
   let hasActions = false;
   Children.forEach(children, (child) => {
@@ -91,6 +91,7 @@ export function RecordCard(props: RecordCardProps) {
             titled
           )}
           {slot.under}
+          {description ? <p className="di-record-description">{description}</p> : null}
         </div>
         {slot.end.length > 0 ? <div className="di-record-end">{slot.end}</div> : null}
       </div>
@@ -102,6 +103,12 @@ export function RecordCard(props: RecordCardProps) {
 
 type RecordCardCommon = {
   title: string;
+  /**
+   * One or two sentences under the name, in the reading face: what a
+   * channel is for, a message's opening line. Facts (an address, a size, a
+   * date) are `RecordDetail`, in the meta track; a sentence never is.
+   */
+  description?: string;
   /** The title's language when it is data in another language than the page: an English CVE title on a German page. */
   lang?: string;
   /** The title's heading level in the page outline; `false` when the record is not a section (a row in a list). */
@@ -159,7 +166,8 @@ export function RecordCount({ children }: { children: ReactNode }) {
 
 /**
  * The line under the title: an address, when it was last seen. A string
- * breaks only between its " · " items, so a timestamp never splits.
+ * breaks only between its " · " items, so a timestamp never splits. It is
+ * drawn in the meta track, so a sentence goes in the record's `description`.
  */
 export function RecordDetail({ children }: { children: ReactNode }) {
   return <p className="di-record-detail">{typeof children === "string" ? <MetaLine items={children} /> : children}</p>;

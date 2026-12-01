@@ -9,7 +9,7 @@ import { StatusPill } from "../../status/StatusPill";
 import { ChoiceGroup } from "../../forms/choice/ChoiceGroup";
 import { Panel, PanelActions } from "../../layout/page/Panel";
 import { Stack } from "../../layout/arrange/Stack";
-import { Toolbar } from "../../actions/Toolbar";
+import { FilterBar, FilterBarItem } from "../../actions/FilterBar";
 import { DensityProvider, densityChoices, densityLabels, useDensity, type Density } from "./DensityProvider";
 
 const labels = densityLabels.en;
@@ -53,9 +53,17 @@ function Sample({ initial }: { initial: Density }) {
             </Button>
           </PanelActions>
           <DataTable caption="Connected sources" indexed={false}>
-            <Toolbar label="Filter the sources" role="search">
-              <SearchField id="density-search" label="Search the sources" placeholder="host or kind" />
-            </Toolbar>
+            <FilterBar
+              label="Filter the sources"
+              filtersLabel="Filters"
+              countUnit="set"
+              closeLabel="Close"
+              doneLabel="Done"
+            >
+              <FilterBarItem name="search" keep grow>
+                {() => <SearchField id="density-search" label="Search the sources" placeholder="host or kind" />}
+              </FilterBarItem>
+            </FilterBar>
             <TableHead>
               <TableColumn>Host</TableColumn>
               <TableColumn align="end">Entries</TableColumn>

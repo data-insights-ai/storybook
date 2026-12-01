@@ -7,12 +7,6 @@
     min-width: 0;
   }
 
-  /* It grows into free room and gives it up first, before a filter wraps. */
-  .di-toolbar > .di-search {
-    flex: 1 1 12rem;
-    max-width: 28rem;
-  }
-
   .di-toolbar-end {
     display: flex;
     flex-wrap: wrap;
@@ -39,33 +33,9 @@
     color: var(--di-text-muted);
   }
 
-  /*
-   * Above a list, and the selection bar in its place: one control high
-   * with or without filters, so switching tabs or selecting a row never
-   * moves the list.
-   */
+  /* The selection bar over a list stands in the filter bar's place at its height, so selecting a row never moves the list. */
   .di-toolbar.is-list {
-    min-height: calc(var(--di-control-h-md) + 2 * var(--di-gap-8));
-  }
-
-  .di-toolbar.is-list:not(.di-toolbar-bar) {
-    padding-block: var(--di-gap-8);
-    background: var(--di-bg-page);
-  }
-
-  /* A filter names itself in its first option ("All roles"); its label is read, not shown. */
-  :is(.di-toolbar[role="search"], .di-toolbar[role="search"] > .di-toolbar-end) > .di-field > .di-field-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .di-toolbar[role="search"] > .di-field {
-    flex: 0 1 auto;
-    min-width: 0;
+    min-height: var(--di-list-bar-h);
   }
 
   .di-toolbar[data-sticky="top"] {
@@ -140,7 +110,7 @@
     padding-inline: var(--di-table-edge);
   }
 
-  /* In the filter row's place it keeps that row's height, on a phone too, where both take two rows. */
+  /* In the filter bar's place it keeps that row's height. */
   .di-toolbar-bar.is-list {
     padding-block: var(--di-gap-8);
   }
@@ -194,63 +164,6 @@
   }
 
   @media (max-width: 600px) {
-    .di-toolbar > .di-search {
-      flex-basis: 100%;
-      max-width: none;
-    }
-
-    /*
-     * Above a list on a phone, two rows and no action alone on a third: the
-     * search with the end actions (folded to icons, see ToolbarAction) on the
-     * first, then the filters. A zero-height break keeps the filters off the
-     * first row; the rows space themselves by the filters own margin, so the
-     * break adds no gap. The
-     * filters share their row (a long option is cut, the picker shows it
-     * whole) and wrap only below --di-toolbar-filter-min each.
-     */
-    .di-toolbar[role="search"]:has(> .di-search) > .di-search {
-      flex: 1 1 0;
-      /* Its floor is not the input's intrinsic width: that follows the font (wider on Linux) and wrapped the actions. */
-      min-width: 0;
-      order: -3;
-    }
-
-    .di-toolbar[role="search"]:has(> .di-search) > .di-toolbar-end {
-      order: -2;
-    }
-
-    .di-toolbar[role="search"]:has(> .di-search) {
-      row-gap: 0;
-    }
-
-    .di-toolbar[role="search"]:has(> .di-search) > :not(.di-search, .di-toolbar-end) {
-      margin-block-start: var(--di-gap-8);
-    }
-
-    .di-toolbar[role="search"]:has(> .di-search)::after {
-      content: "";
-      flex-basis: 100%;
-      order: -1;
-    }
-
-    .di-toolbar[role="search"]:has(> .di-search):not(:has(> :not(.di-search, .di-toolbar-end)))::after {
-      content: none;
-    }
-
-    .di-toolbar[role="search"] > .di-field {
-      flex: 1 1 0;
-      min-width: var(--di-toolbar-filter-min);
-    }
-
-    .di-toolbar[role="search"] > .di-field :is(.di-select, select, button) {
-      width: 100%;
-    }
-
-    /* A drawn select cuts its choice under the caret; the plain control keeps the caret clear. */
-    .di-toolbar[role="search"] > .di-field .di-select-control {
-      appearance: none;
-    }
-
     /*
      * The buttons that close or lead a block: they share a row and wrap
      * rather than stack one per row. With three or more, the requested

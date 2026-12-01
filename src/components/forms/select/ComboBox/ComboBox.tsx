@@ -68,7 +68,7 @@ export function ComboBox({
    */
   confidence?: FieldConfidenceReading;
   labelTrack?: LabelTrack;
-  /** Keeps the label for assistive technology only, e.g. a filter in a list toolbar. */
+  /** Keeps the label for assistive technology only, e.g. a filter in a filter bar. */
   hideLabel?: boolean;
   mono?: boolean;
   disabled?: boolean;

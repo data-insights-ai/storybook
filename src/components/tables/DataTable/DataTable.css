@@ -31,15 +31,15 @@
     --di-table-radius: 0;
   }
 
-  /* The frame around a Toolbar: its controls start on the line of the first column. */
+  /* The frame around the filter bar (or the selection bar in its place): its controls start on the line of the first column. */
   .di-table-toolbar {
     padding: var(--di-gap-12) var(--di-table-edge);
     border-bottom: 1px solid var(--di-table-rule);
     background: var(--di-table-head-bg);
   }
 
-  /* Inside the frame a search toolbar takes the frame's inset and ground, not a list toolbar's own. */
-  .di-table-toolbar > .di-toolbar.is-list:not(.di-toolbar-bar) {
+  /* Inside the frame the filter bar takes the frame's inset and ground, not a sticky bar's own. */
+  .di-table-toolbar > .di-filter-bar {
     min-height: 0;
     padding-block: 0;
     background: none;

@@ -18,6 +18,7 @@ import {
   type RefObject,
 } from "react";
 import { Button } from "../../actions/Button";
+import { FilterBar } from "../../actions/FilterBar";
 import { Toolbar } from "../../actions/Toolbar";
 import { DataTable, TableBody, TableEmpty, TableFooter, TableGroupRow, TableSpacer } from "../DataTable";
 import { NewEntries } from "../NewEntries";
@@ -37,7 +38,7 @@ export type InfiniteRowPlace = { key: string; rowIndex: number; ref: (row: HTMLT
  * that fits on a few pages (`DataTable` with `Pagination`), nor where
  * the reader must reach a known page by number.
  *
- * **Anatomy:** `Toolbar` and `TableHead` as children (and a `TableEmpty`
+ * **Anatomy:** `FilterBar` and `TableHead` as children (and a `TableEmpty`
  * for a filter that matches nothing), then the
  * rendered rows between two spacers, then a footer that counts the rows
  * or says the next page is loading; `NewEntries` floats under the app
@@ -67,13 +68,13 @@ export type InfiniteRowPlace = { key: string; rowIndex: number; ref: (row: HTMLT
  * `count`, `hasMore` or `memoryKey` change, so a failing server is not
  * asked again and again. Rows not rendered are held by space as
  * tall as the rendered rows measure, so the scroll height follows the
- * density and the fonts instead of a fixed guess. Its `Toolbar` and `TableHead`
+ * density and the fonts instead of a fixed guess. Its `FilterBar` and `TableHead`
  * are children, as in `DataTable`.
  *
  * **Where it scrolls:** when the register is the page (an audit log, a
  * source's events) the page scrolls, not the table, and the head stays in
  * view under the app bar (`--di-sticky-top`) and under a sticky
- * `Toolbar` above it, also while a grid wider than the page scrolls
+ * `FilterBar` above it, also while a grid wider than the page scrolls
  * sideways; with `groupOf`, the row of the group in view stays under it. When the register is one block among others (in
  * a `Panel`, beside a record, in a `Dialog`) give it `maxRows`: it then
  * scrolls in a frame about that many rows tall, its head held at the
@@ -144,7 +145,7 @@ export function InfiniteTable({
    */
   groupOf?: (index: number) => string;
   /**
-   * `Toolbar`, `TableHead` and an optional `TableEmpty`: the body when no row is loaded and none is left to load,
+   * `FilterBar` (or the selection bar, a `Toolbar`), `TableHead` and an optional `TableEmpty`: the body when no row is loaded and none is left to load,
    * which says why, with its one way out; the footer goes with it.
    */
   children: ReactNode;
@@ -198,7 +199,7 @@ export function InfiniteTable({
   const head: ReactNode[] = [];
   const empty: ReactNode[] = [];
   Children.forEach(children, (child) => {
-    if (isValidElement(child) && child.type === Toolbar) toolbar.push(child);
+    if (isValidElement(child) && (child.type === FilterBar || child.type === Toolbar)) toolbar.push(child);
     else if (isValidElement(child) && child.type === TableEmpty) empty.push(child);
     else head.push(child);
   });
