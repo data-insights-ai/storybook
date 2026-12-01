@@ -8,10 +8,17 @@ import { focusFirstField } from "../../../internal/shortcutKeys";
  * focus on `close()`, but not when the product unmounts the dialog.
  *
  * On open, focus goes to the element marked `data-autofocus` (the Cancel of
- * a question), else to the first field; with neither, to the element
- * `fallback` selects (a dialog's title), rather than to the close button.
+ * a question), else to the first field; with neither, or with `start` at
+ * `title`, to the element `fallback` selects (a dialog's title), rather
+ * than to the close button. Without `start`, a bottom sheet on a touch
+ * screen starts on its title (`leadOf`).
  */
-export function useModalDialog(ref: RefObject<HTMLDialogElement | null>, open: boolean, fallback?: string) {
+export function useModalDialog(
+  ref: RefObject<HTMLDialogElement | null>,
+  open: boolean,
+  fallback?: string,
+  start?: "field" | "title",
+) {
   const opener = useRef<HTMLElement | null>(null);
   const shown = useRef(false);
   // Read before any layout or passive effect: by then the content may already
@@ -34,19 +41,31 @@ export function useModalDialog(ref: RefObject<HTMLDialogElement | null>, open: b
       dialog.showModal();
       const marked = dialog.querySelector<HTMLElement>("[data-autofocus]");
       if (marked) marked.focus({ preventScroll: true });
-      else if (!focusFirstField(dialog) && fallback)
+      else if (!(leadOf(dialog, start) === "field" && focusFirstField(dialog)) && fallback)
         dialog.querySelector<HTMLElement>(fallback)?.focus({ preventScroll: true });
     }
     if (!open && dialog.open) {
       dialog.close();
       returnFocus(opener, dialog);
     }
-  }, [ref, open, fallback]);
+  }, [ref, open, fallback, start]);
 
   useEffect(() => {
     const dialog = ref.current;
     return () => returnFocus(opener, dialog);
   }, [ref]);
+}
+
+/**
+ * Where the focus lands with nothing marked: `start` where given, else the
+ * first field, except in a bottom sheet on a touch screen. A field focused
+ * there raises the keyboard over the choices the sheet was opened for (a
+ * picker's search above its list); the title leaves the reader to tap the
+ * field when they want to type.
+ */
+function leadOf(dialog: HTMLElement, start?: "field" | "title"): "field" | "title" {
+  if (start) return start;
+  return dialog.dataset.placement === "bottom" && window.matchMedia("(pointer: coarse)").matches ? "title" : "field";
 }
 
 function returnFocus(opener: { current: HTMLElement | null }, dialog: HTMLDialogElement | null) {

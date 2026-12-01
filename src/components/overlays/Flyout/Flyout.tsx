@@ -4,6 +4,7 @@ import {
   isValidElement,
   useContext,
   useEffect,
+  useInsertionEffect,
   useRef,
   useState,
   type ReactNode,
@@ -11,6 +12,7 @@ import {
 import { useRender } from "@base-ui/react/use-render";
 import { cx } from "../../../internal/cx";
 import { usePlane } from "../../../internal/usePlane";
+import { focusFirstField } from "../../../internal/shortcutKeys";
 import "./Flyout.css";
 
 /**
@@ -31,8 +33,12 @@ import "./Flyout.css";
  * to that, for a small card such as a person's profile.
  *
  * Not modal: the page stays usable. The panel is a labelled `dialog`
- * region that takes focus when it opens; Escape and a press outside close
- * it, and Escape returns focus to the trigger. That Escape closes only the
+ * region. When it opens, the focus goes to what its content focused itself
+ * (`autoFocus`), else to the element marked `data-autofocus`, else to the
+ * first field, else to the panel; a new `onOpenChange` while it is open
+ * moves nothing. Escape and a press outside close it, and Escape returns
+ * focus to the trigger; a press in a menu or dialog opened from the panel
+ * does not close it. That Escape closes only the
  * panel, not also a layer below it such as the sidebar's drawer; a menu,
  * list or dialog open in or over the panel closes on its own Escape first.
  */
@@ -70,11 +76,28 @@ export function Flyout({
     else body.push(child);
   });
 
+  // The latest callback, so a new one from the caller neither moves the focus nor re-arms the listeners.
+  const change = useRef(onOpenChange);
+  useInsertionEffect(() => {
+    change.current = onOpenChange;
+  });
+
+  // Once per opening, after the content's own effects: what took the focus there (`autoFocus`, an effect) keeps
+  // it; else the element marked `data-autofocus`, the first field, or the panel itself.
+  useEffect(() => {
+    const at = panel.current;
+    if (!open || !at || at.contains(document.activeElement)) return;
+    const marked = at.querySelector<HTMLElement>("[data-autofocus]");
+    if (marked) marked.focus({ preventScroll: true });
+    else if (!focusFirstField(at)) at.focus({ preventScroll: true });
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
-    panel.current?.focus();
+    // A press in a menu or dialog opened from the panel is that layer's, as its Escape is.
     const press = (event: PointerEvent) => {
-      if (!anchor.current?.contains(event.target as Node)) onOpenChange(false);
+      if (anchor.current?.contains(event.target as Node) || inLayer(event.target, panel.current)) return;
+      change.current(false);
     };
     // The Escape that closes the panel is used up: it is prevented, and taken
     // in the capture phase, before a layer below it (the drawer of a phone's
@@ -84,7 +107,7 @@ export function Flyout({
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (inLayer(event.target, panel.current)) return;
       event.preventDefault();
-      onOpenChange(false);
+      change.current(false);
       anchor.current?.querySelector<HTMLElement>(".di-flyout-trigger button, .di-flyout-trigger a")?.focus();
     };
     document.addEventListener("pointerdown", press);
@@ -93,7 +116,7 @@ export function Flyout({
       document.removeEventListener("pointerdown", press);
       document.removeEventListener("keydown", key, true);
     };
-  }, [open, onOpenChange]);
+  }, [open]);
 
   const titleId = `${id}-title`;
   return (

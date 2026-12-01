@@ -328,6 +328,31 @@ export const Disabled: Story = {
   },
 };
 
+const pressed = fn();
+
+/**
+ * `aria-disabled` keeps a waiting button in the tab order, as Send in an
+ * empty composer: Tab reaches it and a screen reader hears it unavailable,
+ * while a click, Enter and Space do nothing. It looks as `disabled` does.
+ */
+export const FocusableDisabled: Story = {
+  decorators: [onPanel("Composer")],
+  args: { "aria-disabled": true, children: "Send", onClick: pressed },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    pressed.mockClear();
+    const send = canvas.getByRole("button", { name: "Send" });
+    await expect(send).toHaveAttribute("aria-disabled", "true");
+    await expect(send).toBeEnabled();
+    await userEvent.tab();
+    await expect(send).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await userEvent.keyboard(" ");
+    await userEvent.click(send);
+    await expect(pressed).not.toHaveBeenCalled();
+  },
+};
+
 /**
  * A shortcut shows its key beside the label. Screen readers hear it through
  * `aria-keyshortcuts`, so the key never becomes part of the button's name.

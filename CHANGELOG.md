@@ -2,6 +2,15 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.53.4
+
+- `Flyout` focuses only when it opens: a new `onOpenChange` while it is open (a page that passes an inline callback and re-renders on every keystroke) no longer pulls the focus back to the panel. When it opens, what its content focused itself (`autoFocus`) keeps the focus; else the element marked `data-autofocus`, else the first field, else the panel, as in a `Dialog`. Before, the panel took the focus after its content had.
+- `Flyout`: a press in a menu, list or dialog opened from the panel no longer closes the panel, as its Escape already did not.
+- `Button` keeps an `aria-disabled` it is given: the button looks disabled, stays in the tab order and its press (click, Enter, Space, a form's submit) does nothing, as while `loading`. Before, the attribute was dropped and the button acted.
+- `Dialog`: new prop `initialFocus`, `field` (the first field, or the title with none) or `title`. An element marked `data-autofocus` still comes first. Default: `field`, except a `bottom` sheet on a touch screen, which now opens on its title, so a search above a picker's choices no longer raises the keyboard over them; a tap on the field brings it.
+- New stories: `Overlays/Flyout` → Opens On Its Field, Opens On A Marked Element, Keeps Open Under Its Dialog; `Actions/Button` → Focusable Disabled; `Overlays/Dialog` → A Phone Picker With A Search, Opens On Its Title.
+- Upgrade: drop a product's own refocusing of a field in a `Flyout`, its outside-press guard for layers opened from one, and its wrapper that kept `aria-disabled` on a `Button`; set `initialFocus="field"` on a bottom sheet that should raise the keyboard on a touch screen.
+
 ## 0.53.3
 
 - `Dialog` at the bottom (and at the side, which also stands on the window's bottom edge) keeps the screen's safe area under its last row: on an iPhone in a Home Screen app the row no longer lies on the home indicator, where a swipe leaves the app. The room is the larger of the dialog's inset and the new slot `--di-safe-bottom` (`env(safe-area-inset-bottom)`); while a keyboard is in, the sheet stands on the keyboard and keeps its inset only. `DateRangePicker`'s phone sheet reads the same slot.
