@@ -4,18 +4,21 @@
     display: inline-flex;
   }
 
-  /* Placed by Menu from the trigger, in the top layer as a popover (whose
-   * defaults it resets) or else fixed to the viewport. */
+  /* Placed by Menu from the trigger (usePlane), in the top layer as a popover
+   * (whose defaults it resets) or else fixed to the viewport; limited to the
+   * room the window has, it scrolls inside. */
   .di-menu {
     position: fixed;
     inset: auto;
     margin: 0;
-    overflow: visible;
+    max-height: var(--di-plane-max, none);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     color: var(--di-text);
     z-index: 20;
     width: max-content;
     min-width: min(var(--di-menu-min), calc(100vw - var(--di-space-32)));
-    max-width: min(var(--di-menu-max), var(--di-menu-room, calc(100vw - var(--di-space-32))));
+    max-width: min(var(--di-menu-max), var(--di-plane-room, calc(100vw - var(--di-space-32))));
     padding: var(--di-gap-4);
     border: 1px solid var(--di-border-strong);
     border-radius: var(--di-radius-control);
@@ -74,6 +77,19 @@
     flex: none;
   }
 
+  /* A setting that is on or off draws its box, so it never reads as a choice of a group. */
+  .di-menu-choice-mark.is-box {
+    box-sizing: border-box;
+    border: 1px solid var(--di-border-input);
+    border-radius: var(--di-radius-micro);
+  }
+
+  .di-menu-choice-mark.is-box.is-on {
+    border-color: var(--di-fill-strong);
+    background: var(--di-fill-strong);
+    color: var(--di-text-on-strong);
+  }
+
   .di-menu-choice-mark {
     align-self: flex-start;
     margin-top: calc((1em * var(--di-leading-snug) - var(--di-icon-sm)) / 2);
@@ -95,5 +111,43 @@
     height: 1px;
     margin: var(--di-gap-4) 0;
     background: var(--di-rule-hairline);
+  }
+}
+
+@layer components {
+  /* The words take the row; a submenu's current choice and the keys follow them at the row's end. */
+  .di-menu-label {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .di-menu-detail {
+    flex: none;
+    color: var(--di-text-muted);
+  }
+
+  .di-menu-keys {
+    display: inline-flex;
+    flex: none;
+    gap: var(--di-gap-2);
+    margin-inline-start: var(--di-gap-12);
+  }
+
+  /* A touch screen has no keys to press. */
+  @media (pointer: coarse) {
+    .di-menu-keys {
+      display: none;
+    }
+  }
+
+  .di-option > svg.di-menu-sub-arrow {
+    flex: none;
+    width: var(--di-icon-sm);
+    height: var(--di-icon-sm);
+    color: var(--di-text-muted);
+  }
+
+  .di-menu-sub {
+    display: flex;
   }
 }

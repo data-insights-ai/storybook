@@ -1,23 +1,42 @@
+import { useEffect, useRef } from "react";
 import { Button } from "../../../actions/Button";
 import { Toast, ToastAction, ToastRegion } from "../Toast";
-import { dismissToast, holdToast, useCurrentToast } from "./toastStore";
+import { dismissToast, holdToast, setToastDuration, useCurrentToast } from "./toastStore";
 
 /**
- * The receipts `toast()` shows, mounted once in the shell. A receipt
- * leaves after six seconds, but not while the reader points at it or a
- * control in it has focus.
+ * The receipts `toast()` shows, mounted once in the shell. Its region is a
+ * polite live region from the start, so each receipt is announced once.
+ * A receipt leaves after `duration` (six seconds), but not while the reader
+ * points at it or a control in it has focus; a tap on a touch screen holds
+ * it until it is dismissed (WCAG 2.2.1).
  */
-export function Toasts({ dismissLabel }: { dismissLabel: string }) {
+export function Toasts({ dismissLabel, duration = 6000 }: { dismissLabel: string; duration?: number }) {
   const message = useCurrentToast();
+  // The receipt a finger tapped: it stays until it is dismissed, whatever the pointer does after.
+  const tapped = useRef<number | undefined>(undefined);
+  useEffect(() => setToastDuration(duration), [duration]);
+  const release = (id: number) => {
+    if (tapped.current !== id) holdToast(id, false);
+  };
+  const dismiss = (id: number) => {
+    tapped.current = undefined;
+    holdToast(id, false);
+    dismissToast();
+  };
   return (
     <ToastRegion>
       {message ? (
         <div
+          onPointerDown={(event) => {
+            if (event.pointerType === "mouse") return;
+            tapped.current = message.id;
+            holdToast(message.id, true);
+          }}
           onPointerEnter={() => holdToast(message.id, true)}
-          onPointerLeave={() => holdToast(message.id, false)}
+          onPointerLeave={() => release(message.id)}
           onFocus={() => holdToast(message.id, true)}
           onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) holdToast(message.id, false);
+            if (!event.currentTarget.contains(event.relatedTarget)) release(message.id);
           }}
         >
           <Toast
@@ -26,10 +45,7 @@ export function Toasts({ dismissLabel }: { dismissLabel: string }) {
             body={message.body ?? ""}
             auditId={message.auditId}
             dismissLabel={dismissLabel}
-            onDismiss={() => {
-              holdToast(message.id, false);
-              dismissToast();
-            }}
+            onDismiss={() => dismiss(message.id)}
           >
             {message.action ? (
               <ToastAction>
@@ -38,8 +54,7 @@ export function Toasts({ dismissLabel }: { dismissLabel: string }) {
                   variant="secondary"
                   onClick={() => {
                     message.action?.onClick();
-                    holdToast(message.id, false);
-                    dismissToast();
+                    dismiss(message.id);
                   }}
                 >
                   {message.action.label}

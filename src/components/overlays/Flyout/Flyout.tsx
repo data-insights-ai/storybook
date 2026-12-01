@@ -1,6 +1,16 @@
-import { Children, createContext, isValidElement, useContext, useEffect, useRef, type ReactNode } from "react";
+import {
+  Children,
+  createContext,
+  isValidElement,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { useRender } from "@base-ui/react/use-render";
 import { cx } from "../../../internal/cx";
+import { usePlane } from "../../../internal/usePlane";
 import "./Flyout.css";
 
 /**
@@ -13,6 +23,13 @@ import "./Flyout.css";
  * usually `FlyoutItems` — and an optional `FlyoutFooter` with the link to
  * the full page. All of it sits at one inset, with no band and no rule.
  *
+ * The panel opens in the top layer under its trigger, its end at the
+ * trigger's end, so no scroll frame, transformed row or stacking context
+ * cuts it off or covers it; above the trigger where only that has room,
+ * limited to the window and scrolling inside where neither has. `size="md"`
+ * is the panel of a list (440px); `size="sm"` is as wide as its content, up
+ * to that, for a small card such as a person's profile.
+ *
  * Not modal: the page stays usable. The panel is a labelled `dialog`
  * region that takes focus when it opens; Escape and a press outside close
  * it, and Escape returns focus to the trigger. That Escape closes only the
@@ -24,6 +41,7 @@ export function Flyout({
   title,
   open,
   onOpenChange,
+  size = "md",
   children,
 }: {
   /** The panel's id, for the trigger's `aria-controls`. */
@@ -32,11 +50,17 @@ export function Flyout({
   title: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** `md`: the panel of a list, 440px; `sm`: as wide as its content, up to that. */
+  size?: "sm" | "md";
   /** `FlyoutTrigger`, the body (usually `FlyoutItems`), and optionally one `FlyoutFooter`. */
   children: ReactNode;
 }) {
   const anchor = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
+  const [anchorNode, setAnchorNode] = useState<HTMLDivElement | null>(null);
+  const [panelNode, setPanelNode] = useState<HTMLElement | null>(null);
+  const triggerNode = anchorNode?.querySelector<HTMLElement>(".di-flyout-trigger") ?? null;
+  usePlane({ open, trigger: triggerNode, plane: panelNode, container: anchorNode, align: "end", beside: false });
   const trigger: ReactNode[] = [];
   const footer: ReactNode[] = [];
   const body: ReactNode[] = [];
@@ -73,10 +97,27 @@ export function Flyout({
 
   const titleId = `${id}-title`;
   return (
-    <div ref={anchor} className="di-flyout-anchor">
+    <div
+      ref={(node) => {
+        anchor.current = node;
+        setAnchorNode(node);
+      }}
+      className="di-flyout-anchor"
+    >
       {trigger}
       {open ? (
-        <section ref={panel} id={id} className="di-flyout" role="dialog" aria-labelledby={titleId} tabIndex={-1}>
+        <section
+          ref={(node) => {
+            panel.current = node;
+            setPanelNode(node);
+          }}
+          id={id}
+          popover="manual"
+          className={cx("di-flyout", `is-${size}`)}
+          role="dialog"
+          aria-labelledby={titleId}
+          tabIndex={-1}
+        >
           <h2 className="di-flyout-title" id={titleId}>
             {title}
           </h2>

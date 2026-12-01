@@ -2,6 +2,19 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.50.0
+
+- `Menu` and `Flyout` open in the top layer (a manual popover) beside their trigger, tied to it by CSS anchor positioning where the browser has it and placed by script elsewhere, so no scroll frame, transformed row or stacking context cuts them off or covers them. Before, `Flyout` was absolutely positioned under its trigger.
+- A menu or flyout that fits neither below nor above its trigger opens where there is more room, limited to it, and scrolls inside; it is placed again when the window, the on-screen keyboard (the visual viewport) or its own size changes (a submenu, a new item).
+- `MenuSubmenu`: an item that opens a submenu beside it (`aria-haspopup="menu"`; ArrowRight, Enter, Space or a press open it with the focus on its first item, ArrowLeft or Escape close it), with an optional `detail`, the current choice.
+- `MenuItem shortcut` (and `shortcutLabel` for how the keys read): the key caps at the item's end and `aria-keyshortcuts`; hidden on a touch screen.
+- `MenuCheckboxItem`: a `menuitemcheckbox` that a click, Enter or Space turns on or off, the menu staying open.
+- `ShortcutHelp` takes `open` and `onOpenChange`, for a product that opens it on a key of its own (Ctrl+/ from a text field); "?" still opens it.
+- `Flyout size="sm"`: as wide as its content, up to the 440px of `md` (the default).
+- `ToastRegion` is a polite live region (`role="status"`) from the start, so a receipt that appears in it is announced once; `Toast` itself is no longer a `status`. A tap on a receipt on a touch screen holds it until it is dismissed, and `Toasts duration` sets how long a receipt stays (6000ms by default).
+- New stories: `Actions/Menu` → Submenu and keys, Checkbox items, Fits the window; `Overlays/Flyout` → In a scroll frame; `Overlays/ShortcutHelp` → On a key of the product; `Feedback/Toast/Toasts` → Announced and held.
+- Upgrade: drop a product's own top-layer lifting of a flyout, its own menu height limit, its in-place submenus and key caps, its radio pair standing in for a checkbox, its dispatched "?" for a second key and its live region around `Toasts`. A test that found a receipt by `getByRole("status")` inside the region finds the region itself now.
+
 ## 0.49.0
 
 - A list composes on its card by default. In a `Panel` the `FilterBar` (or the selection bar in its place) keeps the page's rhythm (`--di-rhythm-toolbar`) to what follows it, also with its sheet's dialog between them in the markup and when the first row is a linked `RecordCard`, whose target reaches above it; before, the bar touched the first row and its focus ring. The same holds on a `Page`. `Loading` after the rows keeps a row's gap from them. The filter bar and the empty state draw no band, frame or inset of their own on the card.
