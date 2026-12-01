@@ -31,7 +31,7 @@
   .di-sev-steps {
     display: inline-flex;
     align-items: flex-end;
-    gap: var(--di-space-2);
+    gap: var(--di-gap-2);
     height: var(--di-sev-step-4);
   }
 

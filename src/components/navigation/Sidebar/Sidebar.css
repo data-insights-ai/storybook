@@ -36,7 +36,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--di-gap-16);
-    padding: var(--di-space-16) var(--di-space-12);
+    padding: var(--di-gap-16) var(--di-gap-12);
     box-sizing: border-box;
     overflow: hidden auto;
   }
@@ -53,7 +53,7 @@
   }
 
   .di-sb[data-state="collapsed"] .di-sb-frame {
-    padding-inline: var(--di-space-8);
+    padding-inline: var(--di-gap-8);
   }
 
   .di-sb {
@@ -97,7 +97,7 @@
   }
 
   .di-sb-group-label {
-    padding: 0 var(--di-gap-8) var(--di-space-6);
+    padding: 0 var(--di-gap-8) var(--di-gap-6);
     font-family: var(--di-mono-label-family);
     font-size: var(--di-mono-label-size);
     font-weight: var(--di-mono-label-weight);
@@ -124,7 +124,7 @@
   .di-sb-group-action {
     display: flex;
     flex: none;
-    padding-bottom: var(--di-space-6);
+    padding-bottom: var(--di-gap-6);
   }
 
   .di-sb-group-body {
@@ -144,6 +144,12 @@
     background: none;
     border: 0;
     border-radius: var(--di-radius-control);
+  }
+
+  @media (pointer: coarse) {
+    .di-sb-group-toggle {
+      min-height: var(--di-target);
+    }
   }
 
   .di-sb-group-toggle:hover {
@@ -195,6 +201,7 @@
   /* A phone gives the page its width back: the same 16px gutter the narrow shell uses. */
   @media (max-width: 600px) {
     .di-sb-inset .di-content {
+      /* di-lint-allow density: the phone's page gutter. */
       padding: var(--di-space-16) var(--di-space-16) var(--di-space-24);
     }
   }
@@ -272,7 +279,7 @@
   .di-sb-close {
     position: absolute;
     top: calc((var(--di-shell-bar-height) - var(--di-sb-close-size)) / 2);
-    inset-inline-end: var(--di-space-12);
+    inset-inline-end: var(--di-gap-12);
     display: inline-flex;
     align-items: center;
     justify-content: center;

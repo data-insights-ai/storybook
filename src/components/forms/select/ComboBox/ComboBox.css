@@ -6,15 +6,15 @@
     position: relative;
   }
   .di-combobox-control:has(.di-combobox-toggle) .di-control {
-    padding-right: var(--di-control-h-md);
+    padding-right: var(--di-field-height);
   }
   .di-combobox-toggle {
     position: absolute;
     inset: 0 0 0 auto;
     display: grid;
     place-items: center;
-    width: var(--di-control-h-md);
-    padding: var(--di-space-6);
+    width: var(--di-field-height);
+    padding: var(--di-gap-6);
     border: 0;
     border-radius: var(--di-radius-control);
     background: transparent;
@@ -60,7 +60,7 @@
     min-width: 0;
   }
   .di-combobox-empty {
-    padding: var(--di-space-8);
+    padding: var(--di-gap-8);
     color: var(--di-text-muted);
     font-size: var(--di-font-size-300);
   }

@@ -60,7 +60,7 @@
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
-    gap: var(--di-space-2);
+    gap: var(--di-gap-2);
   }
 
   .di-tsummary-block.is-pickable {
@@ -162,7 +162,7 @@
       "index title title series"
       "index time detail detail";
     align-items: baseline;
-    gap: var(--di-space-2) var(--di-gap-12);
+    gap: var(--di-gap-2) var(--di-gap-12);
     width: 100%;
     padding: var(--di-gap-8) var(--di-gap-8) var(--di-gap-8) 0;
     border: 0;
@@ -248,7 +248,7 @@
     grid-template-columns: var(--di-index-col) auto minmax(0, 1fr);
     align-items: baseline;
     gap: var(--di-gap-12);
-    padding: var(--di-space-6) var(--di-space-8) var(--di-space-6) 0;
+    padding: var(--di-gap-6) var(--di-gap-8) var(--di-gap-6) 0;
     color: var(--di-text-muted);
   }
 

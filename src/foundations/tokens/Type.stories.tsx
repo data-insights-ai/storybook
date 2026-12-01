@@ -74,7 +74,7 @@ function Ramp() {
 
 function TypePage() {
   return (
-    <Doc title="Type" lede="Three faces, three jobs. The body is 14px in both densities.">
+    <Doc title="Type" lede="Three faces, three jobs. The body is 14px in every density.">
       <Grid min="220px" gap={16}>
         {faces.map((face) => (
           <Panel key={face.name} title={face.name} heading={2}>

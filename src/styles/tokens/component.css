@@ -176,6 +176,14 @@
        record, a list's open row. It keeps its width on every screen: what
        grows is the content beside it. */
     --di-rail-width: 320px;
+
+    /* Chrome measured from the controls it holds, so it follows the density: the app bar holds a standard control with its air, the collapsed sidebar an icon item, the palette's input a large control. */
+    --di-shell-bar-height: calc(var(--di-control-h-md) + var(--di-gap-24) + 2px);
+    --di-sb-rail: calc(var(--di-control-h-md) + var(--di-gap-24));
+    --di-command-input-h: calc(var(--di-control-h-lg) + var(--di-gap-12));
+    /* Small marks that carry text: a tooltip's bubble, a step's bullet. */
+    --di-tooltip-h: var(--di-tip-h);
+    --di-step-bullet: var(--di-tip-h);
   }
 
   /*
@@ -225,7 +233,6 @@
     --di-shell-rail-width: 248px;
     --di-shell-drawer-width: 360px;
     --di-shell-logo-width: 124px;
-    --di-shell-bar-height: 58px;
     /* The narrowest the page's name gets in the bar before its end folds away. */
     --di-shell-bar-start-min: 160px;
     --di-signin-width: 396px;
@@ -262,7 +269,6 @@
     --di-toast-min: 320px;
     --di-toast-max: 480px;
     --di-notice-dot: 8px;
-    --di-tooltip-h: 22px;
     --di-tooltip-arrow: 8px;
     /* A count in a tooltip: light pills on the inverse bubble in both themes, dark digits. */
     --di-tooltip-badge-bg: var(--di-night-ink);
@@ -287,17 +293,13 @@
     /* end data, text, marks, feedback */
     /* navigation, charts, timeline */
     --di-sb-width: 248px;
-    --di-sb-rail: 56px;
     --di-sb-drawer-width: 320px;
     /* The brand mark, one height alone on the rail and inside the lockup. */
     --di-sb-mark-h: 18px;
     --di-menu-min: 188px;
     --di-menu-max: 360px;
     --di-command-width: 560px;
-    /* The palette's input is its head: a large control plus its own air. */
-    --di-command-input-h: calc(var(--di-control-h-lg) + 10px);
     --di-command-list-max: 320px;
-    --di-step-bullet: 22px;
     --di-chart-h-sm: 140px;
     --di-chart-h-md: 200px;
     --di-chart-h-lg: 280px;
@@ -369,12 +371,14 @@
     }
   }
 
-  /* On a touch screen a field is a 40px target, in either density. */
+  /* On a touch screen a field is the 44px target, in every density. */
   @media (pointer: coarse) {
     :root,
     [data-theme],
     [data-density] {
       --di-field-height: var(--di-target);
+      /* The collapsed rail holds an item the target wide, inside its padding and its 1px edge. */
+      --di-sb-rail: calc(var(--di-target) + 2 * var(--di-gap-8) + 1px);
     }
   }
 }

@@ -45,7 +45,7 @@
     align-self: flex-start;
     max-width: 100%;
     min-width: 0;
-    padding: var(--di-space-2);
+    padding: var(--di-gap-2);
     border: 1px solid var(--di-field-border);
     border-radius: var(--di-radius-control);
     background: var(--di-bg-subtle);
@@ -244,7 +244,7 @@
     display: flex;
     align-items: flex-start;
     gap: var(--di-gap-12);
-    padding: var(--di-space-12) var(--di-inset-group);
+    padding: var(--di-inset-tight) var(--di-inset-group);
     border: 1px solid var(--di-border);
     border-radius: var(--di-radius-container);
     background: var(--di-bg-surface);
@@ -290,7 +290,7 @@
   .di-choice-card-text {
     display: flex;
     flex-direction: column;
-    gap: var(--di-space-2);
+    gap: var(--di-gap-2);
     min-width: 0;
   }
 
@@ -317,7 +317,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--di-gap-8);
-    padding-top: var(--di-space-16);
+    padding-top: var(--di-gap-16);
     border-top: 1px solid var(--di-border);
   }
 
@@ -359,7 +359,7 @@
     align-items: center;
     gap: var(--di-gap-8);
     min-width: 0;
-    padding: var(--di-space-8) var(--di-space-12);
+    padding: var(--di-gap-8) var(--di-gap-12);
     border: 1px dashed var(--di-border-strong);
     border-radius: var(--di-radius-container);
     font-size: var(--di-font-size-300);

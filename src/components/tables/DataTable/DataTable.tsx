@@ -442,7 +442,7 @@ export function TableColumn({
       data-pinned={pinned || undefined}
     >
       {onSort ? (
-        <button type="button" className="di-table-sort-btn" onClick={onSort}>
+        <button type="button" className="di-table-sort-btn di-hit" onClick={onSort}>
           {children}
           {arrow}
         </button>

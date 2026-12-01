@@ -85,7 +85,8 @@ async function statesWithoutColour(canvasElement: HTMLElement) {
     }
     await expect(bullet.textContent).toBe(done ? "" : String(i + 1));
     const box = bullet.getBoundingClientRect();
-    await expect([box.width, box.height]).toEqual([22, 22]);
+    const first = bullets[0].getBoundingClientRect();
+    await expect([box.width, box.height]).toEqual([first.width, first.width]);
   }
   const current = canvasElement.querySelector<HTMLElement>(".di-step-bullet.is-current");
   const upcoming = canvasElement.querySelector<HTMLElement>(".di-step-bullet.is-upcoming");

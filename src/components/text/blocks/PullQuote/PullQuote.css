@@ -1,3 +1,4 @@
+/* di-lint-allow-file density: a quote keeps the rhythm of its type, which density does not change. */
 @layer components {
   /* The quote is sized by the column it stands in, not by the window: half a page sets it smaller. */
   .di-pull-frame {

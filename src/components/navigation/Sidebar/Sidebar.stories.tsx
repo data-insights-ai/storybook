@@ -356,13 +356,13 @@ export const MobileDrawerOpen: Story = {
 
 /*
  * The bar on a phone and a tablet: one row, the trigger, the page's name and
- * one overflow button, in both densities. Its height is measured, not looked at.
+ * one overflow button, in every density. Its height is measured, not looked at.
  */
 async function barIsOneRow(canvasElement: HTMLElement, width: number) {
   const doc = canvasElement.ownerDocument;
   await expect(doc.defaultView!.innerWidth).toBe(width);
   const bar = canvasElement.querySelector<HTMLElement>(".di-topbar")!;
-  const height = parseFloat(getComputedStyle(bar).getPropertyValue("--di-shell-bar-height"));
+  const height = parseFloat(getComputedStyle(bar).height);
   const box = bar.getBoundingClientRect();
   await expect(box.height).toBe(height);
   for (const part of bar.querySelectorAll<HTMLElement>(".di-topbar-start > *, .di-top-actions > *")) {

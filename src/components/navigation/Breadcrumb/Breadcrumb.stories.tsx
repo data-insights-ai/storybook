@@ -125,8 +125,11 @@ export const LongLabels: Story = {
   ],
   play: async ({ canvasElement }) => {
     const list = canvasElement.querySelector<HTMLElement>(".di-breadcrumb-list")!;
-    const lineHeight = parseFloat(getComputedStyle(list).lineHeight);
-    await expect(list.getBoundingClientRect().height).toBeLessThanOrEqual(lineHeight + 1);
+    // One line: a line of text, or on a touch screen the height of a link's target.
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const target = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--di-target"));
+    const line = coarse ? target : parseFloat(getComputedStyle(list).lineHeight);
+    await expect(list.getBoundingClientRect().height).toBeLessThanOrEqual(line + 1);
     await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth + 1);
   },
 };

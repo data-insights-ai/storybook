@@ -2,7 +2,7 @@
   .di-verdict {
     display: grid;
     grid-template-areas: "status" "line" "body";
-    gap: var(--di-space-12);
+    gap: var(--di-gap-12);
     justify-items: start;
   }
   .di-verdict-status {

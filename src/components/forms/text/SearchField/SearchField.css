@@ -71,8 +71,10 @@
     color: var(--di-text-disabled);
   }
 
+  /* On a touch screen the input reaches over the frame's border, so the whole 44px field takes the tap. */
   @media (pointer: coarse) {
     .di-search-input {
+      height: calc(100% + 2 * 1px);
       font-size: var(--di-font-size-500);
     }
   }

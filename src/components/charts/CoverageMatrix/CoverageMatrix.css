@@ -109,7 +109,7 @@
   .di-matrix-cells {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--di-space-2);
+    gap: var(--di-gap-2);
     align-content: start;
   }
 
@@ -149,7 +149,7 @@
     align-items: center;
     gap: var(--di-gap-6);
     height: var(--di-pill-height);
-    padding: 0 var(--di-space-8);
+    padding: 0 var(--di-gap-8);
     border-radius: var(--di-pill-radius);
     background: var(--di-bg-subtle);
     color: var(--di-text-muted);

@@ -1,6 +1,6 @@
 @layer components {
   .di-cite-mark {
-    margin-inline-start: var(--di-space-2);
+    margin-inline-start: var(--di-gap-2);
     vertical-align: super;
     font-family: var(--di-font-code);
     font-size: var(--di-font-size-200);

@@ -75,12 +75,4 @@
   .di-switch.is-on:disabled .di-switch-thumb {
     background: var(--di-bg-disabled);
   }
-
-  @media (pointer: coarse) {
-    .di-switch::after {
-      content: "";
-      position: absolute;
-      inset: calc((var(--di-switch-h) - var(--di-target)) / 2) calc((var(--di-switch-w) - var(--di-target)) / 2);
-    }
-  }
 }

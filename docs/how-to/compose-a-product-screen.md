@@ -64,4 +64,4 @@ Wherever a component draws a link it takes `href` for a plain `<a>` and `render`
 
 ## Language and preferences
 
-Every visible string is a prop; the product passes its own language in. Words every app needs come with presets in English, German and Spanish (`themeLabels`, `emptySegmentLabels`). Data in another language than the page (an English CVE title on a German page) passes `lang` on `RecordCard` and `Tag`. The person's theme goes through `ThemeProvider`, the density through `DensityProvider`; both are the person's preference on the server, never browser storage.
+Every visible string is a prop; the product passes its own language in. Words every app needs come with presets in English, German and Spanish (`themeLabels`, `densityLabels`, `emptySegmentLabels`). Data in another language than the page (an English CVE title on a German page) passes `lang` on `RecordCard` and `Tag`. The person's theme goes through `ThemeProvider`, the density through `DensityProvider`; both are the person's preference on the server, never browser storage.

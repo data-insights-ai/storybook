@@ -41,7 +41,7 @@
 
   .di-field-label.is-required::after {
     content: "*" / "";
-    margin-left: var(--di-space-2);
+    margin-left: var(--di-gap-2);
     color: var(--di-text-muted);
   }
 

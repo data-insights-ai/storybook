@@ -177,11 +177,12 @@ export function Button(props: ButtonProps | LinkProps | RenderProps) {
   );
 
   const className = link
-    ? cx("di-textlink", "di-btn-link", extra)
+    ? cx("di-textlink", "di-btn-link", "di-hit", extra)
     : cx(
         "di-btn",
         `di-btn-${variant}`,
         `di-btn-${size}`,
+        size === "sm" && "di-hit",
         iconOnly && "di-btn-icon",
         count !== null && "di-btn-counted",
         loading && "di-btn-loading",

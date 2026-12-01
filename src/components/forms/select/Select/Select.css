@@ -6,7 +6,8 @@
 
   .di-select-control {
     appearance: none;
-    padding-right: var(--di-space-32);
+    /* The caret, its gap from the edge and from the value. */
+    padding-right: calc(var(--di-icon-md) + 2 * var(--di-gap-8));
   }
 
   /*
@@ -110,7 +111,7 @@
       }
 
       .di-select-control optgroup {
-        padding-block-start: var(--di-space-4);
+        padding-block-start: var(--di-gap-4);
         color: var(--di-text-muted);
         font-size: var(--di-font-size-300);
         font-weight: inherit;

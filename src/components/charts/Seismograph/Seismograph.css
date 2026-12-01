@@ -29,8 +29,8 @@
     fill: var(--di-text);
     font-size: var(--di-font-size-200);
   }
-
   .di-seismograph-scrubber {
+    /* di-lint-allow density: the scrubber starts under the plot, past the axis the chart draws at a fixed width. */
     position: relative;
     height: var(--di-space-16);
     margin-left: var(--di-space-48);
@@ -38,15 +38,6 @@
     border-top: 1px solid var(--di-rule);
     cursor: pointer;
     touch-action: none;
-  }
-
-  /* On a touch screen the scrubber takes a full target around its rule, not only its 16px strip. */
-  @media (pointer: coarse) {
-    .di-seismograph-scrubber::before {
-      content: "";
-      position: absolute;
-      inset: calc((var(--di-target) - var(--di-space-16)) / -2) 0;
-    }
   }
 
   .di-seismograph-scrubber:focus-visible {
@@ -83,7 +74,7 @@
     display: grid;
     place-items: center;
     min-height: var(--di-chart-h-md);
-    padding: var(--di-space-16);
+    padding: var(--di-gap-16);
     border-radius: var(--di-radius-surface);
     background: var(--di-bg-subtle);
     text-align: center;

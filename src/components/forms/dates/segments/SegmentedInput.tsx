@@ -270,7 +270,7 @@ export function SegmentedInput({
             enterKeyHint={at === types.length - 1 ? "done" : "next"}
             inputMode={type === "dayPeriod" ? "text" : "numeric"}
             tabIndex={disabled ? undefined : 0}
-            className="di-date-segment"
+            className="di-date-segment di-hit"
             data-type={type}
             data-placeholder={empty || undefined}
             data-disabled={disabled || undefined}

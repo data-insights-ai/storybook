@@ -50,7 +50,7 @@
    * second mark, and not an underline: underline means clickable.
    */
   .di-attention-item.is-emphasis .di-attention-rank {
-    padding-left: var(--di-space-8);
+    padding-left: var(--di-gap-8);
     box-shadow: inset var(--di-attention-rank-bar) 0 0 var(--di-one);
     color: var(--di-one-ink);
   }

@@ -4,7 +4,7 @@
 
 ## Why a matrix
 
-Colour changes with the theme, layout changes with the width and the density, and nothing else does. So contrast and axe run light and dark; the surface checks run desk, phone and compact; the focus walk runs desk and phone, where layouts collide differently. Dark at 390px and compact at 390px would find nothing new, so they have no pass. The dark pass clears the root's theme before each story and checks after it that the root is dark, so a story cannot pass dark by never having been dark.
+Colour changes with the theme, layout changes with the width and the density, and nothing else does. So contrast and axe run light and dark; the surface checks run desk, phone, compact and spacious; the focus walk runs desk and phone, where layouts collide differently. Dark at 390px and a density at 390px would find nothing new, so they have no pass. A touch pass gives the page a coarse pointer in compact, the tightest density, and checks that every control is a 44px target: its box, a `::before` or `::after` laid over it, or its label; a link inside a sentence is exempt, as in WCAG 2.5.5. The dark pass clears the root's theme before each story and checks after it that the root is dark, so a story cannot pass dark by never having been dark.
 
 A screen has one `main` and one `h1`. `.storybook/preview.tsx` gives a component story that wrapper when it does not render its own heading, so axe sees a page, not a fragment.
 

@@ -33,7 +33,7 @@
 
   /* The frame around a Toolbar: its controls start on the line of the first column. */
   .di-table-toolbar {
-    padding: var(--di-space-12) var(--di-table-edge);
+    padding: var(--di-gap-12) var(--di-table-edge);
     border-bottom: 1px solid var(--di-table-rule);
     background: var(--di-table-head-bg);
   }
@@ -256,7 +256,7 @@
    * column's line and the way out ends on the last column's.
    */
   .di-table tbody tr.di-table-empty :is(td, :where(th[scope="row"])) {
-    padding-block: var(--di-space-24);
+    padding-block: var(--di-gap-24);
     white-space: normal;
   }
 
@@ -460,7 +460,7 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: var(--di-gap-8) var(--di-gap-12);
-    padding: var(--di-space-12) var(--di-table-edge);
+    padding: var(--di-gap-12) var(--di-table-edge);
     border-top: 1px solid var(--di-table-rule);
     background: var(--di-table-head-bg);
     font-family: var(--di-font-code);
@@ -565,7 +565,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: var(--di-gap-6) var(--di-gap-12);
-      padding: var(--di-space-12) var(--di-table-edge);
+      padding: var(--di-gap-12) var(--di-table-edge);
       border-bottom: 1px solid var(--di-table-rule);
     }
 
@@ -704,7 +704,7 @@
     .di-table-wrap.is-stackable tbody tr > :is(td, :where(th[scope="row"])):first-child:has(input[type="checkbox"]) {
       padding-inline: 0 !important;
       position: absolute;
-      inset-block-start: var(--di-space-12);
+      inset-block-start: var(--di-gap-12);
       inset-inline-start: var(--di-table-edge);
       display: flex;
       align-items: center;
@@ -796,7 +796,7 @@
       inset-inline: 0 auto;
       display: flex;
       justify-content: flex-start;
-      padding-top: var(--di-space-12) !important;
+      padding-top: var(--di-gap-12) !important;
       line-height: var(--di-table-stack-line);
       background: none;
     }

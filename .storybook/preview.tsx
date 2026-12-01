@@ -27,8 +27,9 @@ const preview: Preview = {
         title: "Density",
         icon: "component",
         items: [
-          { value: "comfortable", title: "Comfortable" },
           { value: "compact", title: "Compact" },
+          { value: "comfortable", title: "Comfortable" },
+          { value: "spacious", title: "Spacious" },
         ],
         dynamicTitle: true,
       },

@@ -24,12 +24,15 @@
     gap: var(--di-gap-32);
   }
   .di-stack[data-gap="48"] {
+    /* di-lint-allow density: 48 and above are the brand tier's rhythm, past the density ramp. */
     gap: var(--di-space-48);
   }
   .di-stack[data-gap="64"] {
+    /* di-lint-allow density: the brand tier. */
     gap: var(--di-space-64);
   }
   .di-stack[data-gap="96"] {
+    /* di-lint-allow density: the brand tier. */
     gap: var(--di-space-96);
   }
 }

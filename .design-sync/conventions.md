@@ -124,8 +124,8 @@ There is no utility-class system. Style your own layout glue with `var(--di-*)`;
 | Record marks | `--di-mark`, `--di-mark-ring`, `--di-mark-surface`, `--di-mark-ink` (neutral; gold inside `data-brand`, which also draws `--di-chart-series` in the seal's gold and `--di-chart-highlight` in the text's ink for a product's signature chart); `--di-seal` only in a brand moment |
 | Marked match | `--di-highlight-tint`, `--di-highlight-ink`, `--di-highlight-weight` (`Highlight`) |
 | Motion | `--di-duration` (120ms), `--di-duration-slow` (200ms), `--di-ease` |
-| Control height | `--di-control-h-sm` (28), `--di-control-h-md` (32, the standard), `--di-control-h-lg` (36), `--di-row-h` (40); compact 24 / 28 / 32 / 32 |
-| Density | `--di-inset`, `--di-inset-group`, `--di-gap-*`, `--di-icon-*`, `--di-option-h`, `--di-pill-h` — one value per density (`data-density`) |
+| Control height | `--di-control-h-sm` (28), `--di-control-h-md` (32, the standard), `--di-control-h-lg` (36), `--di-row-h` (40); compact 24 / 28 / 32 / 32, spacious 32 / 36 / 40 / 48 |
+| Density | `--di-inset`, `--di-inset-group`, `--di-inset-tight`, `--di-gap-*`, `--di-icon-*`, `--di-option-h`, `--di-pill-h`, `--di-tip-h` — one value per density (`data-density`: compact, comfortable, spacious); `--di-target` (44) the touch target in every density |
 | On navy | `--di-inverse-bg`, `-raised`, `-border`, `-text`, `-muted`, `-seal` — a surface sitting on navy re-points its roles from these |
 
 Rules that make output look native rather than approximate:
@@ -223,12 +223,14 @@ A toolbar or filter bar is one height: beside a field or a search every control
 is md, since a field has no smaller size. lg (36) is a lone
 primary action, the command bar, the tab strip. 40 is a table row.
 
-**Density** — the person chooses comfortable (the default, the values above) or
-compact; `DensityProvider` sets `data-density` on the root, and any region may
-set it on its own element. Density scales every size and inset, and a `size`
-(sm, md, lg) stays a role: never pick a smaller size to make a screen denser.
-Compact keeps 40px targets on a touch screen. `Foundations/Space and shape`
-shows the same panel in both.
+**Density** — the person chooses compact, comfortable (the default, the values
+above) or spacious; `DensityProvider` sets `data-density` on the root, and any
+region may set it on its own element. Density scales every size, inset and gap
+inside a component, never the type or the page's frame, and a `size` (sm, md,
+lg) stays a role: never pick a smaller size to make a screen denser. On a touch
+screen every control is a 44px target in every density. `Foundations/Space and
+shape` shows the same panel in all three; `densityLabels` names them in English,
+German and Spanish.
 
 **The index column** — 38px (`--di-index-col`): the ordinal of a row in
 `DataTable` and `Loading shape="table"`, and the icon column of `Notice`.

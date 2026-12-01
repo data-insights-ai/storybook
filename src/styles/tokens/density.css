@@ -1,21 +1,23 @@
 /*
  * Density. How much air the components carry, chosen by the person:
- * `data-density="comfortable"` (the default, the values the console shipped
- * with) or `"compact"`, on the root or on any region, inherited.
+ * `data-density="compact"`, `"comfortable"` (the default) or `"spacious"`,
+ * on the root or on any region, inherited.
  *
  * Density is not size. A component's `size` (sm, md, lg) is its role in the
  * layout; density scales every size, so a large button in compact is
  * smaller than a large button in comfortable, and the steps between the
- * sizes hold. Compact is 7/8 of comfortable rounded to an even pixel, and
- * a gap or an inset steps one rung down the space ramp.
+ * sizes hold. Compact is about 7/8 of comfortable and spacious about 8/7,
+ * each rounded to an even pixel; a gap or an inset steps one rung down or
+ * up the space ramp. The 2px seam stays 2px in every density.
  *
- * Type does not follow density: the body stays 14px, because compact is
- * less air, not smaller text.
+ * Type does not follow density: the body stays 14px in all three, because
+ * density is air, not text size. Text size is the person's browser setting,
+ * which the rem type scale follows.
  *
  * `--di-gap-*` and the insets are named by their comfortable value, like
- * `--di-space-*`: `--di-gap-12` is 12px comfortable and 8px compact. The
- * page's frame (`--di-content-pad`, the rhythm between page blocks) is not
- * density and stays on `--di-space-*`.
+ * `--di-space-*`: `--di-gap-12` is 8px compact, 12px comfortable and 16px
+ * spacious. The page's frame (`--di-content-pad`, the rhythm between page
+ * blocks) is not density and stays on `--di-space-*`.
  */
 
 @layer tokens {
@@ -29,6 +31,8 @@
     --di-option-h: 32px;
     --di-pill-h: 20px;
     --di-kbd-h: 18px;
+    /* A small mark that carries text: a tooltip's bubble, a step's bullet. */
+    --di-tip-h: 22px;
 
     --di-icon-xs: 12px;
     --di-icon-sm: 14px;
@@ -39,6 +43,8 @@
     /* The inset of a surface, and of a group inside one. */
     --di-inset: 24px;
     --di-inset-group: 16px;
+    /* The inset of a small surface (a notice, a card, a code block): never under the 12px clearance from its edge. */
+    --di-inset-tight: 12px;
 
     --di-gap-2: 2px;
     --di-gap-4: 4px;
@@ -58,6 +64,7 @@
     --di-option-h: 28px;
     --di-pill-h: 18px;
     --di-kbd-h: 16px;
+    --di-tip-h: 20px;
 
     --di-icon-xs: 12px;
     --di-icon-sm: 12px;
@@ -67,6 +74,7 @@
 
     --di-inset: 16px;
     --di-inset-group: 12px;
+    --di-inset-tight: 12px;
 
     --di-gap-2: 2px;
     --di-gap-4: 2px;
@@ -78,27 +86,67 @@
     --di-gap-32: 24px;
   }
 
+  [data-density="spacious"] {
+    --di-control-h-sm: 32px;
+    --di-control-h-md: 36px;
+    --di-control-h-lg: 40px;
+    --di-row-h: 48px;
+    --di-option-h: 36px;
+    --di-pill-h: 22px;
+    --di-kbd-h: 20px;
+    --di-tip-h: 24px;
+
+    --di-icon-xs: 14px;
+    --di-icon-sm: 16px;
+    --di-icon-md: 18px;
+    --di-icon-lg: 22px;
+    --di-icon-xl: 28px;
+
+    --di-inset: 32px;
+    --di-inset-group: 24px;
+    --di-inset-tight: 16px;
+
+    --di-gap-2: 2px;
+    --di-gap-4: 6px;
+    --di-gap-6: 8px;
+    --di-gap-8: 12px;
+    --di-gap-12: 16px;
+    --di-gap-16: 24px;
+    --di-gap-24: 32px;
+    --di-gap-32: 48px;
+  }
+
   /*
-   * A finger needs the comfortable target whatever the person chose:
-   * on a touch screen compact keeps its air but never its smaller hit
-   * areas.
+   * The hit area on a touch screen, in every density (Apple's and WCAG
+   * 2.5.5's 44px), and the smallest anywhere (WCAG 2.2 SC 2.5.8). A
+   * control may draw smaller than the target: its hit area reaches past
+   * its box (`Button`, `Choice`, `Tag`).
+   */
+  :root {
+    --di-target: 44px;
+    --di-target-min: 24px;
+  }
+
+  /*
+   * A finger needs the target whatever the person chose: a row and an
+   * option are the target, and compact keeps its air but draws its
+   * controls at the comfortable heights.
    */
   @media (pointer: coarse) {
+    :root,
+    [data-density] {
+      --di-row-h: var(--di-target);
+      --di-option-h: var(--di-target);
+    }
+
+    [data-density="spacious"] {
+      --di-row-h: 48px;
+    }
+
     [data-density="compact"] {
       --di-control-h-sm: 28px;
       --di-control-h-md: 32px;
       --di-control-h-lg: 36px;
-      --di-row-h: 40px;
-      --di-option-h: 32px;
     }
-  }
-
-  /*
-   * The smallest hit area on a touch screen, in either density, and the
-   * smallest anywhere (WCAG 2.2 SC 2.5.8), compact included.
-   */
-  :root {
-    --di-target: 40px;
-    --di-target-min: 24px;
   }
 }

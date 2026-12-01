@@ -193,7 +193,7 @@ export function Step({
     return (
       <li className={cx("di-step", tone && `is-${tone}`)} aria-current={current ? "step" : undefined}>
         {onStep && settled === "done" ? (
-          <button type="button" className="di-step-button" onClick={() => onStep(position)}>
+          <button type="button" className="di-step-button di-hit" onClick={() => onStep(position)}>
             {inner}
           </button>
         ) : (

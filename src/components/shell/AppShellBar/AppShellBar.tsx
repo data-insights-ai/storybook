@@ -20,7 +20,8 @@ const AppShellBarMore = lazy(() => import("./AppShellBarMore"));
  * it wraps. The end never wraps either: when its items do not fit beside a
  * readable name (a phone, a long German status), they fold into one
  * overflow button that opens them in a panel; what sits in `AppShellBarKeep`
- * stays in the bar. The bar is `--di-shell-bar-height` tall in both densities.
+ * stays in the bar. The bar is `--di-shell-bar-height` tall: a standard
+ * control and its air, so it follows the density.
  */
 export function AppShellBar({ children }: { children: ReactNode }) {
   const [end, rest] = takeSlot(children, AppShellBarEnd);

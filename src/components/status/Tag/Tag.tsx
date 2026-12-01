@@ -79,7 +79,7 @@ export function Tag({
     </>
   );
   const remove = onRemove ? (
-    <button type="button" className="di-tag-remove" aria-label={removeLabel} onClick={onRemove}>
+    <button type="button" className="di-tag-remove di-hit" aria-label={removeLabel} onClick={onRemove}>
       <X aria-hidden />
     </button>
   ) : null;
@@ -89,7 +89,7 @@ export function Tag({
       <button
         ref={holdBox}
         type="button"
-        className={classes}
+        className={cx(classes, "di-hit")}
         title={title}
         lang={lang}
         aria-pressed={pressed}
@@ -102,7 +102,7 @@ export function Tag({
   return (
     <span ref={onClick ? undefined : holdBox} className={classes} title={title} lang={onRemove ? undefined : lang}>
       {onClick ? (
-        <button ref={holdBox} type="button" className="di-tag-press" aria-pressed={pressed} onClick={onClick}>
+        <button ref={holdBox} type="button" className="di-tag-press di-hit" aria-pressed={pressed} onClick={onClick}>
           {name}
         </button>
       ) : (
@@ -175,7 +175,7 @@ export function TagList({
       {shown}
       {hidden > 0 ? (
         onMore ? (
-          <button type="button" className="di-tag di-tag-more is-control" onClick={onMore}>
+          <button type="button" className="di-tag di-tag-more is-control di-hit" onClick={onMore}>
             {more}
           </button>
         ) : (

@@ -1,3 +1,4 @@
+/* di-lint-allow-file density: prose keeps the rhythm of its type, which density does not change. */
 @layer components {
   .di-prose {
     max-width: var(--di-measure-reading);

@@ -47,7 +47,7 @@ export function Switch({
           aria-checked={on}
           aria-describedby={description === "" ? undefined : `${id}-desc`}
           disabled={disabled}
-          className={cx("di-switch", on && "is-on")}
+          className={cx("di-switch", "di-hit", on && "is-on")}
           onClick={() => onToggle(!on)}
         >
           <span className="di-switch-thumb" aria-hidden />

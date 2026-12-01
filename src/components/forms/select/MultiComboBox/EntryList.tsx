@@ -37,7 +37,7 @@ export function EntryList({
             <button
               type="button"
               tabIndex={focusable ? undefined : -1}
-              className="di-token-remove"
+              className="di-token-remove di-hit"
               aria-label={removeLabel(label)}
               disabled={disabled}
               onClick={() => onRemove(value)}

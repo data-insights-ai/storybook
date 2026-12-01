@@ -16,7 +16,7 @@
     align-items: center;
     gap: var(--di-gap-12);
     max-width: var(--di-toast-max);
-    padding: var(--di-space-12);
+    padding: var(--di-inset-tight);
     border-radius: var(--di-radius-surface);
     background: var(--di-inverse-bg);
     box-shadow: var(--di-shadow-plane);
@@ -68,7 +68,7 @@
 
   /* What happened is a sentence, so it is set in the reading face; only the audit id is mono. */
   .di-toast-body {
-    margin-top: var(--di-space-2);
+    margin-top: var(--di-gap-2);
     font-size: var(--di-font-size-300);
     line-height: var(--di-leading-snug);
     text-wrap: pretty;

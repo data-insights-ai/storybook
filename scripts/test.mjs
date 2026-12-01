@@ -10,7 +10,16 @@ import { existsSync } from "node:fs";
 
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
-const projects = ["unit", "layout", "storybook", "storybook-dark", "storybook-phone", "storybook-compact"];
+const projects = [
+  "unit",
+  "layout",
+  "storybook",
+  "storybook-dark",
+  "storybook-phone",
+  "storybook-compact",
+  "storybook-spacious",
+  "storybook-touch",
+];
 
 const vitest = (names) => {
   const args = ["exec", "vitest", "run", ...names.map((name) => `--project=${name}`), ...process.argv.slice(2)];

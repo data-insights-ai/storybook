@@ -1,3 +1,4 @@
+/* di-lint-allow-file density: the page's frame, the same in every density. */
 @layer components {
   .di-page {
     display: flex;

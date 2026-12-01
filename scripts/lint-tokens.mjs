@@ -143,6 +143,30 @@ for (const file of files) {
       if (/[{}]\s*$/.test(code)) property = null;
     }
 
+    if (
+      isCss &&
+      !isTokens &&
+      (isComponent || /styles\/primitives\.css$/.test(file)) &&
+      !fileAllows("density") &&
+      !allowed(lines, i, "density")
+    ) {
+      /* 10. The air inside a component follows the density: a padding, a
+       *     margin or a gap on --di-space-* stays put when the person picks
+       *     compact or spacious. The page's frame and a geometry drawn to a
+       *     fixed scale say so with an exception. */
+      const decl = code.match(/^\s*([a-z-]+)\s*:\s*([^;]+);/);
+      if (decl && SPACE_PROPS.test(decl[1])) {
+        for (const step of decl[2].matchAll(/var\(--di-space-(\d+)\)/g)) {
+          add(
+            file,
+            line,
+            "density",
+            `${decl[1]}: var(--di-space-${step[1]}) ignores the density. Use var(--di-gap-${step[1]}) or an inset (--di-inset, --di-inset-group); a page frame or a fixed drawing takes di-lint-allow density.`,
+          );
+        }
+      }
+    }
+
     if (isCss && !isTokens) {
       /* 1. Spacing lands on the ramp. */
       const decl = code.match(/^\s*([a-z-]+)\s*:\s*([^;]+);/);

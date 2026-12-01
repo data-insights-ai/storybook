@@ -189,7 +189,7 @@ export const German: Story = {
   },
 };
 
-/** Each segment is a target of at least 24×24px (WCAG 2.2 SC 2.5.8), in either density. Axe runs `target-size` here. */
+/** Each segment is a target of at least 24×24px (WCAG 2.2 SC 2.5.8), in every density. Axe runs `target-size` here. */
 export const SegmentTargets: Story = {
   args: { locale: "en-US", weekStartsOn: 0, value: "2026-10-29" },
   parameters: { a11y: { config: { rules: [{ id: "target-size", enabled: true }] } } },

@@ -73,14 +73,6 @@
     cursor: not-allowed;
   }
 
-  @media (pointer: coarse) {
-    .di-date-field-toggle::after {
-      content: "";
-      position: absolute;
-      inset: calc((100% - var(--di-target)) / 2);
-    }
-  }
-
   .di-time-field-icon {
     flex: none;
     margin-right: var(--di-gap-4);

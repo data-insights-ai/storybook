@@ -8,7 +8,7 @@
     display: flex;
     /* In a page that fills the window it keeps its height; it scrolls sideways, never shut. */
     min-height: fit-content;
-    gap: var(--di-space-2);
+    gap: var(--di-gap-2);
     min-width: 0;
     overflow-x: auto;
     overscroll-behavior-x: contain;
@@ -88,10 +88,11 @@
     display: inline-flex;
   }
 
-  /* A finger gets the 40px target whatever the density. */
+  /* A finger gets the 44px target whatever the density. */
   @media (pointer: coarse) {
     .di-tab {
       height: var(--di-target);
+      min-width: var(--di-target);
     }
   }
 

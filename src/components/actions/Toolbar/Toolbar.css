@@ -100,6 +100,7 @@
 
   /* The page keeps the band's height free at its end, so its last block always scrolls clear of it. */
   .di-content:has(.di-toolbar[data-sticky="bottom"]) {
+    /* di-lint-allow density: the page's frame below its last block. */
     padding-bottom: calc(var(--di-foot-bar-h, var(--di-foot-bar-min)) + var(--di-space-32));
   }
 
@@ -114,6 +115,7 @@
   /* On a phone the band is the screen's width: the words on one row, Discard and Save sharing the next. */
   @media (max-width: 600px) {
     .di-sb-inset .di-content .di-toolbar[data-sticky="bottom"] {
+      /* di-lint-allow density: the phone's page gutter. */
       padding-inline: var(--di-space-16);
     }
 
@@ -146,10 +148,11 @@
   /*
    * On a phone the count, its Clear and Select all share the first row, as close as a focus ring allows; the ghost
    * buttons' own inset spaces them.
-   * The bar keeps the 8px a control needs from its edge in either density.
+   * The bar keeps the 8px a control needs from its edge in every density.
    */
   @media (max-width: 600px) {
     .di-toolbar-bar.is-list {
+      /* di-lint-allow density: the 8px a focus ring needs, in every density. */
       padding-block: var(--di-space-8);
       column-gap: var(--di-focus-ring-reach);
     }

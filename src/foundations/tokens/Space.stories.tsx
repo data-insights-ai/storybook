@@ -1,7 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 import { Plus } from "lucide-react";
-import { Button, Grid, MetaLine, Panel, Stack, TextField, Toolbar } from "../../index";
+import {
+  Button,
+  densityChoices,
+  densityLabels,
+  Grid,
+  MetaLine,
+  Panel,
+  Stack,
+  TextField,
+  Toolbar,
+  type Density,
+} from "../../index";
 import { Doc, Section } from "../guide/Doc";
 import { brokenTokenNames, Tile, Tiles, TokenName, useResolved } from "../guide/Tokens";
 import "./Space.css";
@@ -49,11 +60,11 @@ function Spacing() {
   );
 }
 
-function DensityPanel({ density }: { density: "comfortable" | "compact" }) {
+function DensityPanel({ density }: { density: Density }) {
   const { ref, values } = useResolved(measured);
   return (
     <div data-density={density} ref={ref}>
-      <Panel title={density === "comfortable" ? "Comfortable" : "Compact"} heading={3}>
+      <Panel title={densityLabels.en[density]} heading={3}>
         <Stack gap={16}>
           <Toolbar fillFirst>
             <TextField id={`space-${density}`} label="Collector" placeholder="edge-gw-01" />
@@ -118,8 +129,9 @@ function SpacePage() {
       </Panel>
       <Section title="Density">
         <Stack gap={16}>
-          <DensityPanel density="comfortable" />
-          <DensityPanel density="compact" />
+          {densityChoices.map((density) => (
+            <DensityPanel key={density} density={density} />
+          ))}
         </Stack>
       </Section>
     </Doc>

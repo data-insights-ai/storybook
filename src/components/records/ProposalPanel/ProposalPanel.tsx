@@ -118,7 +118,7 @@ export function ProposalAnswer({ children }: { children: ReactNode }) {
 export function ProposalIgnored({ summary, items }: { summary: string; items: string[] }) {
   return (
     <details className="di-proposal-ignored">
-      <summary>
+      <summary className="di-hit">
         <span>{summary}</span>
         <ChevronDown aria-hidden />
       </summary>

@@ -216,6 +216,7 @@
    * a card heading all landed on 16 and the hierarchy went flat.
    */
   .di-page-head-brand {
+    /* di-lint-allow density: the brand tier. */
     --di-eyebrow-gap: var(--di-space-12);
   }
 

@@ -24,7 +24,7 @@
   }
 
   .di-figure-row.is-compact.di-figure-row-strip {
-    padding: var(--di-space-12) var(--di-inset);
+    padding: var(--di-inset-tight) var(--di-inset);
   }
 
   .di-figure-row.is-compact .di-figure-list {

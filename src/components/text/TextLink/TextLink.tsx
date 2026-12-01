@@ -58,7 +58,7 @@ const trails = { arrow: "→", external: "↗" };
  */
 export function TextLink(props: ButtonProps | LinkProps | RenderProps) {
   const { quiet = false, mono = false, plain = false, trail, className, render, ...rest } = props;
-  const classes = cx("di-textlink", quiet && "is-quiet", mono && "is-mono", plain && "is-plain", className);
+  const classes = cx("di-textlink", "di-hit", quiet && "is-quiet", mono && "is-mono", plain && "is-plain", className);
   const children = withTrail(rest.children, trail);
   const routed = useRender({
     render: render ?? <span />,

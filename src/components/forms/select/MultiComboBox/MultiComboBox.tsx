@@ -308,7 +308,7 @@ export function MultiComboBox({
         {frame(
           <>
             <Combobox.Input ref={input} {...inputProps} aria-labelledby={`${id}-label`} />
-            <button {...toggle} className="di-multicombo-toggle" aria-label={toggleLabel} disabled={disabled}>
+            <button {...toggle} className="di-multicombo-toggle di-hit" aria-label={toggleLabel} disabled={disabled}>
               <ChevronDown aria-hidden />
             </button>
           </>,

@@ -10,7 +10,7 @@
   .di-sparkline-bars {
     display: flex;
     align-items: flex-end;
-    gap: var(--di-space-2);
+    gap: var(--di-gap-2);
     height: var(--di-sparkline-h);
   }
 

@@ -193,9 +193,9 @@ export const Phone: Story = {
       await expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
       await expect(name.getBoundingClientRect().left).toBeCloseTo(frame.left, 0);
     }
-    await expect(within(chain).getByRole("button", { name: /local admin; .*remote service/i })).toHaveTextContent(
-      "03–04",
-    );
+    // The first close pair merges; in spacious, with wider markers, a later pair may merge too.
+    const merged = within(chain).getAllByRole("button", { name: /local admin; .*remote service/i });
+    await expect(merged[0]).toHaveTextContent("03–04");
     for (const end of chain.querySelectorAll(".di-chain-axis-end")) {
       await expect(end.getClientRects()).toHaveLength(1);
     }

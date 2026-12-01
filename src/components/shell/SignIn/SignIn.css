@@ -1,3 +1,4 @@
+/* di-lint-allow-file density: the sign-in page comes before a person has a density. */
 @layer components {
   /*
    * The ground of the theme, solid, filling the viewport whatever the page

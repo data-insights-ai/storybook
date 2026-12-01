@@ -140,7 +140,7 @@ export function DateField({
           />
           {/* Read-only offers no calendar: there is nothing to pick, and the day stays readable in the segments. */}
           {readOnly && !disabled ? null : (
-            <Popover.Trigger className="di-date-field-toggle" aria-label={labels.calendar} disabled={disabled}>
+            <Popover.Trigger className="di-date-field-toggle di-hit" aria-label={labels.calendar} disabled={disabled}>
               <CalendarDays aria-hidden />
             </Popover.Trigger>
           )}
