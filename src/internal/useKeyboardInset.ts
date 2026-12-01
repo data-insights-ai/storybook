@@ -12,13 +12,29 @@ export type KeyboardInset = {
   height: number;
 };
 
-/** Below this share of the window the visible part has a keyboard in it, not a browser bar that went away. */
-const keyboardShare = 0.75;
+/** An on-screen keyboard takes at least this much of the visual viewport; less is the browser's bars coming and going. */
+const keyboardMin = 150;
+
+/** Input types that take typing, and so bring an on-screen keyboard. */
+const typed = new Set(["text", "search", "email", "url", "tel", "password", "number"]);
 
 const closed: KeyboardInset = { open: false, inset: 0, top: 0, height: 0 };
 const listeners = new Set<() => void>();
 let state = closed;
 let stop: (() => void) | undefined;
+/** The screen's width in CSS px the visible part was last measured at; turning the phone changes it, a zoom does not. */
+let across = 0;
+/** The tallest the visible part was at that width without a keyboard. */
+let tallest = 0;
+
+/** Whether the focused element takes typing, so an on-screen keyboard can be in. */
+function writing() {
+  const field = document.activeElement;
+  if (field instanceof HTMLElement && field.inputMode === "none") return false;
+  if (field instanceof HTMLTextAreaElement) return !field.readOnly;
+  if (field instanceof HTMLInputElement) return typed.has(field.type) && !field.readOnly;
+  return field instanceof HTMLElement && field.isContentEditable;
+}
 
 /** The element that scrolls around `el`: a dialog's body, a feed, or else the page. */
 function frameOf(el: Element): Element | null {
@@ -35,11 +51,7 @@ function frameOf(el: Element): Element | null {
  */
 function showFocusedField(viewport: VisualViewport) {
   const field = document.activeElement;
-  const writes =
-    field instanceof HTMLTextAreaElement ||
-    field instanceof HTMLInputElement ||
-    (field instanceof HTMLElement && field.isContentEditable);
-  if (!writes) return;
+  if (!writing() || !(field instanceof HTMLElement)) return;
   const form = field.closest("form");
   // The room the form has: its frame's, within the part the reader sees, less what the frame keeps clear for a bar.
   const frame = frameOf(field);
@@ -51,11 +63,25 @@ function showFocusedField(viewport: VisualViewport) {
   (form && form.getBoundingClientRect().height <= room ? form : field).scrollIntoView({ block: "nearest" });
 }
 
+/**
+ * The keyboard is in while a field that takes typing is focused and the visible part is shorter than the tallest it
+ * was at this width by more than a browser bar. The window's own height is no measure: a Home Screen app on iOS
+ * shrinks `innerHeight` with the keyboard too, and iOS 26 can leave the visible part short (and moved down) after
+ * the keyboard went (WebKit bug 297779), which the focus rules out.
+ */
 function follow(viewport: VisualViewport) {
   const root = document.documentElement;
   const zoomed = viewport.scale > 1.01;
-  const open = !zoomed && viewport.height < window.innerHeight * keyboardShare;
-  const inset = open ? Math.max(0, Math.round(window.innerHeight - viewport.offsetTop - viewport.height)) : 0;
+  const width = Math.round(viewport.width * viewport.scale);
+  if (width !== across) {
+    // Turning the phone starts anew; a Safari tab's window still has its full height while a keyboard is in.
+    across = width;
+    tallest = Math.max(viewport.height, window.innerHeight);
+  }
+  const typing = writing();
+  if (!typing && !zoomed) tallest = Math.max(tallest, viewport.height);
+  const open = typing && !zoomed && viewport.height < tallest - keyboardMin;
+  const inset = open ? Math.max(0, Math.round(tallest - viewport.offsetTop - viewport.height)) : 0;
   const next = { open, inset, top: Math.round(viewport.offsetTop), height: Math.round(viewport.height) };
   root.style.setProperty("--di-keyboard-inset", `${next.inset}px`);
   root.style.setProperty("--di-visible-top", `${next.top}px`);
@@ -72,17 +98,29 @@ function start() {
   const viewport = window.visualViewport;
   if (!viewport) return undefined;
   const update = () => follow(viewport);
+  // Focus moves before the keyboard does; the resize that follows decides.
+  let frame = 0;
+  const refocus = () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(update);
+  };
   update();
   viewport.addEventListener("resize", update);
   viewport.addEventListener("scroll", update);
+  document.addEventListener("focusin", refocus);
+  document.addEventListener("focusout", refocus);
   return () => {
     viewport.removeEventListener("resize", update);
     viewport.removeEventListener("scroll", update);
+    document.removeEventListener("focusin", refocus);
+    document.removeEventListener("focusout", refocus);
+    cancelAnimationFrame(frame);
     const root = document.documentElement;
     for (const name of ["--di-keyboard-inset", "--di-visible-top", "--di-visible-height"])
       root.style.removeProperty(name);
     root.removeAttribute("data-keyboard");
     state = closed;
+    across = 0;
   };
 }
 
@@ -113,6 +151,13 @@ function subscribe(listener: () => void) {
  * field is scrolled into that part: with its form where the form fits the
  * frame that scrolls around it, else alone, so a field in a tall form does
  * not end under a dialog's footer.
+ *
+ * The keyboard is in while a field that takes typing is focused (a
+ * textarea, a text-like input, contenteditable) and the visual viewport is
+ * shorter than the tallest it was at this width by more than 150px; the
+ * inset is measured from that tallest height, never from the window's,
+ * which a Home Screen app on iOS shrinks with the keyboard. A pinch-zoomed
+ * page has no keyboard.
  *
  * `Dialog` and the unsaved-changes bar (`Toolbar sticky="bottom"`) use it
  * themselves: a sheet is as tall as the part the reader sees and its footer

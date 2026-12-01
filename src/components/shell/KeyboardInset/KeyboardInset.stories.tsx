@@ -17,7 +17,8 @@ const keyboard = 300;
 
 /**
  * A visual viewport that a keyboard shortens on request, in place of the
- * browser's, which a test cannot open a keyboard in.
+ * browser's, which a test cannot open a keyboard in. A Home Screen app on iOS
+ * shrinks the window's `innerHeight` with it.
  */
 class SimulatedViewport extends EventTarget {
   width = window.innerWidth;
@@ -33,20 +34,30 @@ class SimulatedViewport extends EventTarget {
 }
 
 let simulated: SimulatedViewport | undefined;
+/** The window's height before the keyboard, which a story's checks measure against. */
+let screenHeight = window.innerHeight;
+
+/** The window's own properties the stories replace, put back after each. */
+const replaced = ["visualViewport", "innerHeight"] as const;
 
 function simulate() {
+  const saved = replaced.map((name) => [name, Object.getOwnPropertyDescriptor(window, name)] as const);
   simulated = new SimulatedViewport();
+  screenHeight = window.innerHeight;
   Object.defineProperty(window, "visualViewport", { configurable: true, get: () => simulated });
   return () => {
-    delete (window as { visualViewport?: unknown }).visualViewport;
+    for (const [name, descriptor] of saved)
+      if (descriptor) Object.defineProperty(window, name, descriptor);
+      else delete (window as unknown as Record<string, unknown>)[name];
     simulated = undefined;
   };
 }
 
-/** The keyboard comes in: the visible part shortens by its height. */
-function openKeyboard() {
+/** The keyboard comes in: the visible part shortens by its height, and in a Home Screen app the window with it. */
+function openKeyboard({ standalone = false } = {}) {
   if (!simulated) return;
-  simulated.height = window.innerHeight - keyboard;
+  simulated.height = screenHeight - keyboard;
+  if (standalone) Object.defineProperty(window, "innerHeight", { configurable: true, value: screenHeight - keyboard });
   simulated.dispatchEvent(new Event("resize"));
 }
 
@@ -82,7 +93,19 @@ function OnAPhone({ children }: { children: ReactNode }) {
 const meta = {
   title: "Shell/KeyboardInset",
   tags: ["layer:block", "autodocs"],
-  parameters: { layout: "fullscreen" },
+  parameters: {
+    layout: "fullscreen",
+    docs: {
+      description: {
+        component: [
+          "**Purpose:** `useKeyboardInset()` follows an on-screen keyboard and returns `{ open, inset, top, height }`; on the root it keeps `--di-keyboard-inset`, `--di-visible-top`, `--di-visible-height` and `data-keyboard` while one is in.",
+          '**When to use:** once in a product\'s shell, for its own bottom bars (a composer), which pad their bottom by `--di-keyboard-inset`. `Dialog` and `Toolbar sticky="bottom"` use it themselves.',
+          "**When the keyboard is in:** while a field that takes typing is focused (a textarea, a text-like input, contenteditable) and the visual viewport is shorter than the tallest it was at this width by more than 150px. Turning the phone measures anew. The window's own height is no measure: a Home Screen app on iOS shrinks `innerHeight` with the keyboard, and iOS 26 can leave the visual viewport short and moved down after the keyboard went (WebKit bug 297779), which the focus rules out. A pinch-zoomed page has no keyboard.",
+          "**Inset:** that tallest height less the visual viewport's top and height, never less than 0. `--di-visible-top` and `--di-visible-height` are exactly the visual viewport's `offsetTop` and `height`, keyboard or not.",
+        ].join("\n\n"),
+      },
+    },
+  },
   globals: { viewport: { value: "phone", isRotated: false } },
   beforeEach: simulate,
 } satisfies Meta;
@@ -227,6 +250,25 @@ export const ComposerOnTheKeyboard: Story = {
     const visible = window.innerHeight - keyboard;
     await waitFor(() => expect(Math.round(form.getBoundingClientRect().bottom)).toBe(visible));
     await expect(page.getBoundingClientRect().top).toBe(before);
+  },
+};
+
+/**
+ * In a Home Screen app on iOS the window's `innerHeight` shrinks with the keyboard too; the keyboard is still in
+ * and the composer still rides on it, because the inset is measured from the tallest the visible part was.
+ */
+export const ComposerInAHomeScreenApp: Story = {
+  name: "Composer in a Home Screen app",
+  render: () => <Composer />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("textbox", { name: "Reply" }));
+    openKeyboard({ standalone: true });
+    const visible = screenHeight - keyboard;
+    await waitFor(() => expect(document.documentElement).toHaveAttribute("data-keyboard"));
+    await expect(document.documentElement.style.getPropertyValue("--di-keyboard-inset")).toBe(`${keyboard}px`);
+    const form = canvas.getByRole("form", { name: "Reply" });
+    await waitFor(() => expect(Math.round(form.getBoundingClientRect().bottom)).toBe(visible));
   },
 };
 
