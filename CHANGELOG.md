@@ -2,6 +2,27 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.53.0
+
+- `MenuSubmenu` drills in on a phone or a touch screen (`(max-width: 720px), (pointer: coarse)`), as a phone's own menus do: the menu around it (a `Menu`, or the `role="menu"` of a product's action sheet) shows the submenu's items in its place, under a back row with the item's label and a back chevron, and eases from its height to the submenu's; the items slide in, held still under `prefers-reduced-motion`. The focus goes to the first item; the back row, ArrowLeft or Escape return to the item that opened it. Before, the submenu opened as a box beside its item and covered the sheet, its item and the current choice. At a desk it still opens beside its item. New prop `backLabel` (default "Back"), read before the label on the back row: "Back, Remind me".
+- `MenuSubmenu`'s current choice is a slot, `MenuSubmenuDetail`, written among its items, that holds words or a component (a `StatusPill`); it stays part of the item's name. The `detail` prop is gone.
+
+  ```tsx
+  // before
+  <MenuSubmenu label="Remind me" detail="Off">…</MenuSubmenu>
+  // after
+  <MenuSubmenu label="Remind me" backLabel={t("back")}>
+    <MenuSubmenuDetail>Off</MenuSubmenuDetail>
+    …
+  </MenuSubmenu>
+  ```
+
+- `Menu`: a press on the trigger of an open menu closes it. Before, the press took the focus from the menu, that blur closed it and the click opened it again.
+- `useKeyboardInset()`: when a keyboard comes in, the focused field's form is scrolled into view only where it fits the frame that scrolls around the field (a dialog's body, the page, less its scroll padding); otherwise the field alone, so a field in a tall form no longer ends under a dialog's footer. `--di-visible-top` and `--di-visible-height` are unchanged.
+- `ToastRegion` (and so `Toasts`) at the bottom stands above a bar of the product's own that carries `data-toasts-above` (a composer, a player): while a receipt is shown it measures the bar and follows its size, the window's and the keyboard's. `--di-toast-offset` is the gap above the bar.
+- New stories: `Actions/Menu` → Submenu on a phone, Submenu on a phone open, Trigger closes (Submenu and keys shows a component as the detail); `Shell/KeyboardInset` → Field in a tall form; `Feedback/Toast/Toasts` → Above a bar.
+- Upgrade: replace `detail="…"` with a `MenuSubmenuDetail` child and pass `backLabel` in the product's language; drop a product's own scrolling of a field in a tall form after `useKeyboardInset`; put `data-toasts-above` on a bottom bar and drop a hand-set `--di-toast-offset` that cleared it.
+
 ## 0.52.0
 
 - `FactList layout="stacked"`: a `mono` value longer than its column (a URL, a key) breaks where it would leave the column, and only there; one that fits keeps its parts together.

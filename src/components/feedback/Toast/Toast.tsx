@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { Children, type CSSProperties, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cx } from "../../../internal/cx";
 import { SealMark } from "../../status/SealValue";
+import { useToastLift } from "./useToastLift";
 import "./Toast.css";
 
 /**
@@ -56,6 +57,11 @@ export function ToastAction({ children }: { children: ReactNode }) {
  * live region from the start, mounted before any receipt, so a receipt that
  * appears in it is announced once, by every screen reader. Holds the current
  * Toast, or nothing.
+ *
+ * At the bottom it stands above an on-screen keyboard and above a bar of the
+ * product's own that carries `data-toasts-above` (a composer, a player, a
+ * cookie bar): while a receipt is shown, the region measures the bar and
+ * follows its size. `--di-toast-offset` is the gap above it.
  */
 export function ToastRegion({
   placement = "bottom",
@@ -67,9 +73,11 @@ export function ToastRegion({
   children?: ReactNode;
   className?: string;
 }) {
+  const lift = useToastLift(placement === "bottom" && Children.count(children) > 0);
   return (
     <div
       className={cx("di-toast-region", placement === "top" && "is-top", className)}
+      style={lift > 0 ? ({ "--di-toast-lift": `${lift}px` } as CSSProperties) : undefined}
       role="status"
       aria-live="polite"
       aria-atomic="true"

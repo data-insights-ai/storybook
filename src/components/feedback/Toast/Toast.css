@@ -141,11 +141,11 @@
 }
 
 @layer components {
-  /* At the bottom, above an on-screen keyboard, or at the top (`placement="top"`) where the bottom holds a composer; `--di-toast-offset` moves it clear of a bar of the product's own. */
+  /* At the bottom, above an on-screen keyboard and a bar marked `data-toasts-above` (`--di-toast-lift`, measured), or at the top (`placement="top"`) where the bottom holds a composer; `--di-toast-offset` is the gap. */
   .di-toast-region {
     position: fixed;
     right: var(--di-space-16);
-    bottom: calc(var(--di-toast-offset) + var(--di-keyboard-inset, 0px));
+    bottom: calc(var(--di-toast-offset) + max(var(--di-keyboard-inset, 0px), var(--di-toast-lift, 0px)));
     left: var(--di-space-16);
     z-index: 50;
     display: flex;

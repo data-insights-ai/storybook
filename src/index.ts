@@ -175,7 +175,15 @@ export { FilterBar, FilterBarEnd, FilterBarItem, FilterBarSheet } from "./compon
 export type { FilterBarItemProps, FilterBarProps, FilterPlace } from "./components/actions/FilterBar";
 export { FilterTags } from "./components/actions/FilterTags";
 export { FilterSelect } from "./components/forms/select/FilterSelect";
-export { Menu, MenuCheckboxItem, MenuDivider, MenuGroup, MenuItem, MenuSubmenu } from "./components/actions/Menu";
+export {
+  Menu,
+  MenuCheckboxItem,
+  MenuDivider,
+  MenuGroup,
+  MenuItem,
+  MenuSubmenu,
+  MenuSubmenuDetail,
+} from "./components/actions/Menu";
 export { NewEntries } from "./components/tables/NewEntries";
 export { Notice, NoticeAction, NoticeBody, NoticeIcon, NoticeText, NoticeTitle } from "./components/feedback/Notice";
 export { LoadError } from "./components/feedback/recovery/LoadError";

@@ -5,7 +5,8 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../Button";
 import { Toolbar } from "../Toolbar";
 import { DataTable, TableBody, TableCell, TableRow } from "../../tables/DataTable";
-import { Menu, MenuCheckboxItem, MenuDivider, MenuGroup, MenuItem, MenuSubmenu } from "./Menu";
+import { StatusPill } from "../../status/StatusPill";
+import { Menu, MenuCheckboxItem, MenuDivider, MenuGroup, MenuItem, MenuSubmenu, MenuSubmenuDetail } from "./Menu";
 import { onPanel } from "../../../../.storybook/onPanel";
 
 /**
@@ -437,10 +438,25 @@ function MessageMenu({ initial = false }: { initial?: boolean }) {
         <MenuItem shortcut="Shift+F" onSelect={() => setOpen(false)}>
           Forward
         </MenuItem>
-        <MenuSubmenu label="Remind me" detail="Off">
+        <MenuSubmenu label="Remind me">
+          <MenuSubmenuDetail>Off</MenuSubmenuDetail>
           <MenuItem onSelect={() => setOpen(false)}>In 30 minutes</MenuItem>
           <MenuItem onSelect={() => setOpen(false)}>In 1 hour</MenuItem>
           <MenuItem onSelect={() => setOpen(false)}>Tomorrow</MenuItem>
+        </MenuSubmenu>
+        <MenuSubmenu label="Notify me">
+          <MenuSubmenuDetail>
+            <StatusPill tone="ok">Mentions</StatusPill>
+          </MenuSubmenuDetail>
+          <MenuItem checked={false} onSelect={() => setOpen(false)}>
+            All messages
+          </MenuItem>
+          <MenuItem checked={true} onSelect={() => setOpen(false)}>
+            Mentions
+          </MenuItem>
+          <MenuItem checked={false} onSelect={() => setOpen(false)}>
+            Nothing
+          </MenuItem>
         </MenuSubmenu>
         <MenuDivider />
         <MenuCheckboxItem checked={ack} onCheckedChange={setAck}>
@@ -459,9 +475,10 @@ function MessageMenu({ initial = false }: { initial?: boolean }) {
 }
 
 /**
- * A submenu: ArrowRight or Enter opens it beside its item with the focus on its first item, ArrowLeft or
+ * A submenu: ArrowRight or Enter opens it beside its item (drilled in on a phone) with the focus on its first item, ArrowLeft or
  * Escape closes it and returns to the item; Escape again closes the menu. Each item shows its key, and a
- * screen reader hears it through `aria-keyshortcuts`.
+ * screen reader hears it through `aria-keyshortcuts`. A submenu's current choice after its label is a
+ * `MenuSubmenuDetail`: words, or a component such as a `StatusPill`; it is part of the item's name.
  */
 export const SubmenuAndKeys: StoryObj = {
   name: "Submenu and keys",
@@ -479,11 +496,17 @@ export const SubmenuAndKeys: StoryObj = {
     const times = await canvas.findByRole("menu", { name: "Remind me" });
     await waitFor(() => expect(within(times).getByRole("menuitem", { name: "In 30 minutes" })).toHaveFocus());
     await expect(remind).toHaveAttribute("aria-expanded", "true");
-    // Inside the window; beside its item, after it or, without room there, before it; over it on a phone.
-    const [sub, item] = [times.getBoundingClientRect(), remind.getBoundingClientRect()];
+    // Inside the window; at a desk beside its item, after it or, without room there, before it; on a phone or a
+    // touch screen in the menu's place.
+    const sub = times.getBoundingClientRect();
     await expect(sub.left).toBeGreaterThanOrEqual(0);
     await expect(sub.right).toBeLessThanOrEqual(document.documentElement.clientWidth);
-    if (window.innerWidth > 600) await expect(sub.left >= item.right - 1 || sub.right <= item.left + 1).toBe(true);
+    if (window.matchMedia("(max-width: 720px), (pointer: coarse)").matches) {
+      await expect(remind).not.toBeVisible();
+    } else {
+      const item = remind.getBoundingClientRect();
+      await expect(sub.left >= item.right - 1 || sub.right <= item.left + 1).toBe(true);
+    }
     await userEvent.keyboard("{ArrowDown}");
     await expect(within(times).getByRole("menuitem", { name: "In 1 hour" })).toHaveFocus();
     await userEvent.keyboard("{ArrowLeft}");
@@ -559,5 +582,68 @@ export const FitsTheWindow: StoryObj = {
     const box = last.getBoundingClientRect();
     await expect(last.contains(document.elementFromPoint(box.left + 8, box.top + box.height / 2))).toBe(true);
     await userEvent.keyboard("{Escape}");
+  },
+};
+
+/** Opens the message menu and the Remind me submenu from it with a press, as a finger does. */
+async function drillIntoRemind(canvasElement: HTMLElement) {
+  const canvas = within(canvasElement);
+  const menu = await canvas.findByRole("menu", { name: "Message actions" });
+  await userEvent.click(within(menu).getByRole("menuitem", { name: /Remind me/ }));
+  const times = await canvas.findByRole("menu", { name: "Remind me" });
+  return { canvas, menu, times };
+}
+
+/**
+ * On a phone a submenu drills in, as a phone's own menus do: the menu shows the submenu's items in its place,
+ * under a back row with the item's label, easing from its height to the submenu's. The focus is on the first time; the back row,
+ * ArrowLeft or Escape return to the item. At a desk it opens beside its item (Submenu and keys).
+ */
+export const SubmenuOnAPhone: StoryObj = {
+  name: "Submenu on a phone",
+  globals: { viewport: { value: "phone", isRotated: false } },
+  decorators: [onPanel("Message")],
+  render: () => <MessageMenu initial />,
+  play: async ({ canvasElement }) => {
+    const { menu, times } = await drillIntoRemind(canvasElement);
+    await waitFor(() => expect(within(times).getByRole("menuitem", { name: "In 30 minutes" })).toHaveFocus());
+    await expect(within(menu).queryByRole("menuitem", { name: "Reply" })).toBeNull();
+    const back = within(times).getByRole("menuitem", { name: "Back, Remind me" });
+    await waitFor(() => expect(back).toBeVisible());
+    const [sub, box] = [times.getBoundingClientRect(), menu.getBoundingClientRect()];
+    await expect(sub.left).toBeGreaterThanOrEqual(box.left);
+    await expect(sub.right).toBeLessThanOrEqual(box.right);
+    await userEvent.click(back);
+    await waitFor(() => expect(within(menu).getByRole("menuitem", { name: /Remind me/ })).toHaveFocus());
+    await expect(within(menu).getByRole("menuitem", { name: "Reply" })).toBeVisible();
+  },
+};
+
+/** The submenu a phone drilled into, open: what the reader sees after a press on Remind me. */
+export const SubmenuOnAPhoneOpen: StoryObj = {
+  name: "Submenu on a phone, open",
+  globals: { viewport: { value: "phone", isRotated: false } },
+  decorators: [onPanel("Message")],
+  render: () => <MessageMenu initial />,
+  play: async ({ canvasElement }) => {
+    const { times } = await drillIntoRemind(canvasElement);
+    await waitFor(() => expect(within(times).getByRole("menuitem", { name: "In 30 minutes" })).toHaveFocus());
+  },
+};
+
+/** A press on the trigger of an open menu closes it; the press that takes the focus does not reopen it. */
+export const TriggerCloses: StoryObj = {
+  name: "Trigger closes",
+  decorators: [onPanel("Message")],
+  render: () => <MessageMenu />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const trigger = canvas.getByRole("button", { name: "Message actions" });
+    await userEvent.click(trigger);
+    await waitFor(() => expect(canvas.getByRole("menuitem", { name: "Reply" })).toHaveFocus());
+    await userEvent.click(trigger);
+    await waitFor(() => expect(canvas.queryByRole("menu")).toBeNull());
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toHaveFocus();
   },
 };

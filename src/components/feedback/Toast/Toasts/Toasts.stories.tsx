@@ -103,3 +103,42 @@ export const AtTheTop: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Dismiss" }));
   },
 };
+
+/**
+ * Above a bar of the product's own at the bottom of the window, such as a composer or a player: the bar carries
+ * `data-toasts-above`, and the receipt stands above it, following its height, without the product measuring it.
+ */
+export const AboveABar: Story = {
+  name: "Above a bar",
+  globals: { viewport: { value: "desk", isRotated: false } },
+  render: (args) => (
+    <>
+      <Button variant="secondary" onClick={() => toast({ title: "Draft saved.", body: "It stays on this device." })}>
+        Save draft
+      </Button>
+      <div
+        data-toasts-above
+        role="region"
+        aria-label="Composer"
+        style={{
+          position: "fixed",
+          insetInline: 0,
+          bottom: 0,
+          height: 96,
+          borderTop: "1px solid var(--di-border)",
+          background: "var(--di-bg-surface)",
+        }}
+      />
+      <Toasts {...args} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Save draft" }));
+    const receipt = await canvas.findByText("Draft saved.");
+    await waitFor(() => expect(receipt).toBeVisible());
+    const bar = canvas.getByRole("region", { name: "Composer" }).getBoundingClientRect();
+    await waitFor(() => expect(canvas.getByRole("status").getBoundingClientRect().bottom).toBeLessThan(bar.top));
+    await userEvent.click(canvas.getByRole("button", { name: "Dismiss" }));
+  },
+};
