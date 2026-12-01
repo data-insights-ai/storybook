@@ -141,10 +141,11 @@
 }
 
 @layer components {
+  /* At the bottom, above an on-screen keyboard, or at the top (`placement="top"`) where the bottom holds a composer; `--di-toast-offset` moves it clear of a bar of the product's own. */
   .di-toast-region {
     position: fixed;
     right: var(--di-space-16);
-    bottom: var(--di-space-16);
+    bottom: calc(var(--di-toast-offset) + var(--di-keyboard-inset, 0px));
     left: var(--di-space-16);
     z-index: 50;
     display: flex;
@@ -160,5 +161,12 @@
     min-width: min(100%, var(--di-toast-min));
     max-width: var(--di-toast-max);
     pointer-events: auto;
+  }
+}
+
+@layer components {
+  .di-toast-region.is-top {
+    top: calc(var(--di-toast-offset) + var(--di-visible-top, 0px));
+    bottom: auto;
   }
 }

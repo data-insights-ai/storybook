@@ -59,15 +59,17 @@
     max-width: 100%;
   }
 
-  :is(.di-stack-form, .di-field-stack) > .di-field:has(input[type="number"]) {
+  /* The field keeps the form's width, so its hint reads on the form's measure; only the input is short. */
+  :is(.di-stack-form, .di-field-stack) > .di-field > input[type="number"] {
     width: min(10rem, 100%);
   }
 }
 
 @layer components {
-  /* On a phone a form is one measure: its select and its number take its width, so their labels and help read on it. */
+  /* On a phone a form is one measure: its select and its number take its width. */
   @media (max-width: 720px) {
-    :is(.di-stack-form, .di-field-stack) > .di-field:is(:has(select), :has(input[type="number"])) {
+    :is(.di-stack-form, .di-field-stack) > .di-field:has(select),
+    :is(.di-stack-form, .di-field-stack) > .di-field > input[type="number"] {
       width: 100%;
     }
   }

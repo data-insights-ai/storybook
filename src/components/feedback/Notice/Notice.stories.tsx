@@ -347,6 +347,10 @@ export const LineAllClear: Story = {
   ),
   play: async ({ canvasElement }) => {
     await expect(within(canvasElement).getByRole("note")).toHaveTextContent("Everything is running");
+    // Body size and semibold, in the reading face: never louder than the panel it stands in.
+    const title = within(canvasElement).getByText("Everything is running");
+    await expect(getComputedStyle(title).fontSize).toBe(getComputedStyle(document.body).fontSize);
+    await expect(Number(getComputedStyle(title).fontWeight)).toBeLessThanOrEqual(600);
   },
 };
 

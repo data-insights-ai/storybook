@@ -226,8 +226,9 @@ export const Pairs: Story = {
 
 /**
  * `stacked`: a mono caption above each value, one fact under the other,
- * for a narrow column or the basis of a proposal. Tokens never break
- * inside themselves.
+ * for a narrow column or the basis of a proposal. A token keeps its parts
+ * together; one longer than the column, a URL or a key, breaks where it
+ * would leave it.
  */
 export const Stacked: Story = {
   args: { layout: "stacked" },
@@ -246,6 +247,9 @@ export const Stacked: Story = {
           2026-09-22 → 2026-09-23
         </Fact>
         <Fact label="Reversible">Yes, until the next seal</Fact>
+        <Fact label="Endpoint" mono>
+          https://hooks.example.org/ingest/7f3c9a1e5b2d4f6a8c0e
+        </Fact>
       </FactList>
     </Panel>
   ),
@@ -253,6 +257,9 @@ export const Stacked: Story = {
     const canvas = within(canvasElement);
     await expect(getComputedStyle(canvas.getByText("Matched on")).textTransform).toBe("uppercase");
     await expect(getComputedStyle(canvas.getByText("2026-09-22 → 2026-09-23")).wordBreak).toBe("keep-all");
+    // A token longer than the column breaks where it would leave it, and stays inside.
+    const endpoint = canvas.getByText(/hooks.example.org/);
+    await expect(endpoint.scrollWidth).toBeLessThanOrEqual(endpoint.clientWidth);
   },
 };
 

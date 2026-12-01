@@ -2,6 +2,16 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.52.0
+
+- `FactList layout="stacked"`: a `mono` value longer than its column (a URL, a key) breaks where it would leave the column, and only there; one that fits keeps its parts together.
+- `Notice variant="line"`: the title is set at the body size, semibold, in the reading face (before: 18px in the display face, louder than the panel it stood in).
+- A form's number field (`Stack variant="form"`) keeps the form's width: only its input is short, so its hint reads on the form's measure instead of wrapping at 10rem.
+- `Toasts` and `ToastRegion` take `placement="top"` for a screen whose bottom holds a composer or a Send button; at the bottom the region stands above an on-screen keyboard. New slot `--di-toast-offset` (16px) moves it clear of a bar of the product's own.
+- New stories: `Feedback/Toast/Toasts` → At the top; `Records/FactList` → Stacked checks a long endpoint; `Feedback/Notice` → Line All Clear checks the title's size; `Layout/Stack` → Form checks a number's hint.
+- Upgrade: drop a product's own breaking of stacked mono facts, its smaller line-notice titles and its toast offsets; set `placement="top"` on `Toasts` where the bottom holds a composer.
+- Two story checks wait for their menu and their change instead of reading them at once; on a busy CI runner they failed, so 0.49.0 and 0.50.0 were not published. 0.51.0 carries both.
+
 ## 0.51.0
 
 - `useKeyboardInset()`: follows an on-screen keyboard while any component uses it and returns `{ open, inset, top, height }`. On the root it keeps `--di-keyboard-inset` (what the keyboard covers from the window's bottom edge), `--di-visible-top` and `--di-visible-height` (the part the reader sees) and `data-keyboard` while a keyboard is in; when one comes in, the focused field is scrolled into view with its form. It replaces the dialog's own visual-viewport follower; `Dialog` and `Toolbar sticky="bottom"` use it themselves.
