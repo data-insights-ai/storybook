@@ -148,6 +148,7 @@ const shown = (canvasElement: HTMLElement) =>
 
 /** Auto follows the device; Light and Dark hold whatever the device says. */
 export const Choice: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   play: async ({ canvasElement, globals }) => {
     const canvas = within(canvasElement);
@@ -178,6 +179,7 @@ export const Choice: Story = {
 
 /** The words come with the control in the apps' three languages; the rest of the page is the product's, here in German too. */
 export const German: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   args: { value: "dark", language: "de" },
   play: async ({ canvasElement }) => {

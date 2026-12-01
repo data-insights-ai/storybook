@@ -468,6 +468,7 @@ export const LongGermanLabels: Story = {
 export const Phone: Story = {
   decorators: [onAPage],
   args: { stepOf: (n, total) => `Step ${n} of ${total}` },
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   render: (args) => <Steps {...args}>{progress(2)}</Steps>,
   play: async ({ canvasElement }) => {
@@ -483,6 +484,7 @@ export const Phone: Story = {
 export const InlinePhone: Story = {
   decorators: [onAPage],
   args: { layout: "inline" },
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   render: (args) => <Steps {...args}>{progress(2)}</Steps>,
   play: async ({ canvasElement }) => {

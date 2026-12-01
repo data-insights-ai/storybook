@@ -98,9 +98,7 @@ values.
 - **`readmeHeader: ".design-sync/conventions.md"`** — the design agent's header.
 - **`overrides`** — reasons under Tool limitations: `Tabs` / `Chart` / `AppShell`
   column cards (`AppShell` added 2026-10-16 for `[GRID_OVERFLOW] wide`);
-  `FieldHint/Empty` skipped; `AppShell/MobileNavigationNight` and
-  `ComboBox/Night` skipped because they set `globals: { theme: "dark" }` — see
-  "A story that themes through a global" below. The `Button` and `StatusPill` entries are **gone** —
+  `FieldHint/Empty` skipped. The `Button` and `StatusPill` entries are **gone** —
   their NightSheet stories render a themed region now and photograph cleanly.
 
 **Patterns are not synced.** `src/screens/*` are real components but are not
@@ -130,14 +128,13 @@ not React context.
 decorator is not bundled. The preview renders such a story in daylight, so
 compare grades it `mismatch` for a reason that is not the component.
 
-Two stories still do it: `AppShell/MobileNavigationNight` and `ComboBox/Night`.
-Both are skipped. Every other `*Night` story in the roster renders its own
-`data-theme="dark"` region (`ContextControls theme="dark"`, `LongNameShell
-theme="dark"`, the `NightSheet` stories) and grades `match`, which is how the
-dark contract gets photographed. **The fix is in the story, not here**: render
-the region instead of setting the global, then drop the skip. Until then the
-design agent has no worked example of either component after dark — the skip
-removes the story from `<Name>.prompt.md` too.
+`SignIn/After dark` and `FilterBar/On a phone night` still do; they guard dark
+behaviour in the story tests and grade `mismatch` here. The dark contract is
+photographed through the stories that render their own `data-theme="dark"`
+region (`ContextControls theme="dark"`, `LongNameShell theme="dark"`, the
+`NightSheet` stories), which grade `match`. A story that only showed a component
+after dark through the global is gone: the `storybook-dark` test pass renders
+every story dark.
 
 `grep -rn 'theme: "dark"' src/components --include='*.stories.tsx'` finds any new one.
 
@@ -173,9 +170,7 @@ PascalCase keys off `__dsPreview` — that is what the card's own script does.
 Note it is a top-level `var`, so in a Node `vm` it lands on the context object,
 not on `ctx.window`. Compare against `sb-reference/index.json`, **not**
 `.stories-map.json`, which already excludes skips and hides the very gap you are
-looking for. Today's skips: `FieldHint/Empty` (renders nothing by design),
-`AppShell/MobileNavigationNight` and `ComboBox/Night` (themed through a global,
-above). Re-run the audit on the next sync.
+looking for. Today's skip: `FieldHint/Empty` (renders nothing by design). Re-run the audit on the next sync.
 
 ### Play-function stories are systematically `close`, and that is correct
 

@@ -92,7 +92,7 @@ function OnAPhone({ children }: { children: ReactNode }) {
 
 const meta = {
   title: "Shell/KeyboardInset",
-  tags: ["layer:block", "autodocs"],
+  tags: ["layer:block", "autodocs", "pinned-viewport"],
   parameters: {
     layout: "fullscreen",
     docs: {

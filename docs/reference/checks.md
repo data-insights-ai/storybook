@@ -15,7 +15,7 @@ What each command runs and what fails it. All checks fail on any finding; there 
 | `pnpm build-storybook` | the static site to `dist/storybook` |
 | `pnpm check` | `format:check`, `lint`, `typecheck`, `test`, `build` |
 
-CI (`.github/workflows/ci.yml`) runs `format:check`, `lint`, `typecheck`, `test`, `build` and `build-storybook` on every push; on a tag `v*` it also publishes ([Release](../how-to/release.md)).
+CI (`.github/workflows/ci.yml`) runs on every push: the `check` job runs `format:check`, `lint`, `typecheck`, `build` and `build-storybook`; beside it the `test` job runs `node scripts/test.mjs --shard=n/4` (`pnpm test` split by file) on four runners in the Playwright image, whose tag follows the `playwright` version. On a tag `v*` it publishes once both passed ([Release](../how-to/release.md)).
 
 ## Token rules (`lint:tokens`)
 
@@ -45,13 +45,13 @@ The package ships the lint as `di-lint-tokens <dir>…` for a product's `.css` f
 
 ## Story-test passes (`pnpm test`)
 
-`vitest.config.ts` runs every story as a test in Chromium, in six passes, each check only where it can find something:
+`vitest.config.ts` runs every story as a test in Chromium, in six passes, each check only where it can find something. A story's play, its interaction, runs in every pass, because it brings the story to the state the checks measure (a menu open, a lazy part loaded):
 
 | Project | Theme, width, density | Checks |
 | --- | --- | --- |
 | `storybook` | light, desk | all surface checks, contrast, focus, axe |
-| `storybook-dark` | dark, desk | contrast, axe |
-| `storybook-phone` | light, 390px | all surface checks, contrast, focus, axe |
+| `storybook-dark` | dark, desk | contrast (axe's other rules do not change with the theme) |
+| `storybook-phone` | light, 390px | all surface checks, contrast, focus, axe; not on a story tagged `pinned-viewport`, which sets its own viewport and so would run as in `storybook` |
 | `storybook-compact` | light, desk, compact | surface checks |
 | `storybook-spacious` | light, desk, spacious | surface checks |
 | `storybook-touch` | light, desk, compact, coarse pointer | touch targets: every control at least 44px square (`targets/`) |

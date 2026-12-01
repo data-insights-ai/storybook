@@ -68,6 +68,7 @@ export const German: Story = {
 
 /** Sized by its column, not the window: in half a page the quote is set for half a page. */
 export const HalfColumn: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   parameters: { controls: { disable: true } },
   render: (args) => (

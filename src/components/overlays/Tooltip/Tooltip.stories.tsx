@@ -263,6 +263,7 @@ const rail = [
 export const WithACount: Story = {
   args: { label: "Cases", side: "right" },
   parameters: { layout: "fullscreen" },
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: () => (
     <SidebarProvider defaultExpanded={false}>

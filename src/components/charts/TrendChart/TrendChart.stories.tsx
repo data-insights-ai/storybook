@@ -317,6 +317,7 @@ export const Forecast: Story = {
 
 /** On a phone the axis keeps fewer days, and the last one stays whole at the plot's edge. */
 export const Phone: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   args: { markers: [{ at: days[24]!, label: "Expires", tone: "warn" }] },
   render: (args) => (

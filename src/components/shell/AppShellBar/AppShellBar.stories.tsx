@@ -185,6 +185,7 @@ function at(width: number, words: Words, folds: boolean): Story {
     parameters: {
       viewport: { options: { bar: { name: "Bar", styles: { width: `${width}px`, height: "844px" }, type: "mobile" } } },
     },
+    tags: ["pinned-viewport"],
     globals: { viewport: { value: "bar", isRotated: false } },
     render: () => <Frame words={words} />,
     play: async ({ canvasElement }) => {
@@ -195,14 +196,8 @@ function at(width: number, words: Words, folds: boolean): Story {
       // Spacious takes more room, so a bar may fold at a width where the others do not; one row holds in all three.
       if (document.documentElement.dataset.density !== "spacious") await expect(folded).toBe(folds);
       if (!folded) return;
-      const more = await waitFor(
-        () => {
-          const loaded = canvas.getByRole("button", { name: words.more });
-          expect(loaded).toHaveAttribute("aria-expanded", "false");
-          return loaded;
-        },
-        { timeout: 5000 },
-      );
+      // The button shown while the popover loads is replaced by its trigger: act on the trigger, which says it is closed.
+      const more = await canvas.findByRole("button", { name: words.more, expanded: false }, { timeout: 5000 });
       const bell = canvas.getByRole("button", { name: `${words.notifications}, 3 ${words.unread}` });
       await expect(bell.getBoundingClientRect().left).toBeGreaterThan(more.getBoundingClientRect().right);
       const body = within(canvasElement.ownerDocument.body);
@@ -224,6 +219,7 @@ function at(width: number, words: Words, folds: boolean): Story {
  * one row; the bell is last, at the bar's end.
  */
 export const Product: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: () => <Frame />,
   play: async ({ canvasElement }) => {
@@ -235,6 +231,7 @@ export const Product: Story = {
 /** The same bar in German on a desk: the longer words still sit on one row. */
 export const ProductGerman: Story = {
   name: "Product (German)",
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: () => <Frame words={german} />,
   play: async ({ canvasElement }) => {
@@ -265,6 +262,7 @@ export const TabletGerman: Story = { name: "Tablet (German)", ...at(768, german,
  */
 export const KeepOnly: Story = {
   name: "Keep only",
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   render: () => <Frame keepOnly />,
   play: async ({ canvasElement }) => {
@@ -281,6 +279,7 @@ export const Reflow320: Story = {
 
 /** A search in the bar names its shortcut with a `Kbd` on a desk. A touch screen has no keys, so there it shows none. */
 export const SearchHint: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: () => <Frame search />,
   play: async ({ canvasElement }) => {
@@ -292,6 +291,7 @@ export const SearchHint: Story = {
 
 /** On a phone, with no keyboard to press it, the hint goes and the bar keeps its room. */
 export const SearchHintPhone: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   render: () => <Frame search />,
   play: async ({ canvasElement }) => {

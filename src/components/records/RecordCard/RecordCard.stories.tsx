@@ -600,6 +600,7 @@ function RowMenu({ name }: { name: string }) {
  * state going under the name; a labelled action goes under the name with it.
  */
 export const RowsOnAPhone: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   render: () => (
     <Panel title="Recently heard" heading={2}>
@@ -678,6 +679,7 @@ export const RowsOnAPhone: Story = {
  * running past its edge.
  */
 export const ActionsOnAPhone: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   render: () => (
     <Stack gap={24}>

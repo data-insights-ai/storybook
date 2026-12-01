@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Ellipsis } from "lucide-react";
 import { takeSlot } from "../../../internal/slots";
 import { useOverlayHost } from "../../../internal/useOverlayHost";
@@ -46,6 +46,7 @@ export function AppShellBarEnd({ moreLabel, children }: { moreLabel: string; chi
   const needed = useRef(0);
   const [folded, setFolded] = useState(false);
   const [open, setOpen] = useState(false);
+  const handOffRef = useRef(false);
   const { host, update } = useOverlayHost(anchor, open);
   const foldable = items.some((item) => item !== null && item !== undefined && item !== false);
 
@@ -89,23 +90,19 @@ export function AppShellBarEnd({ moreLabel, children }: { moreLabel: string; chi
     <div ref={anchor} className="di-top-fold">
       <Suspense
         fallback={
-          // A tap before the popover has loaded opens it once it has, rather than being lost.
-          <Button
-            variant="ghost"
-            size="sm"
-            iconOnly
-            aria-label={moreLabel}
-            onClick={() => {
+          <MoreFallback
+            moreLabel={moreLabel}
+            focusedRef={handOffRef}
+            onPress={() => {
               update();
               setOpen(true);
             }}
-          >
-            <Ellipsis aria-hidden />
-          </Button>
+          />
         }
       >
         <AppShellBarMore
           moreLabel={moreLabel}
+          takeFocusRef={handOffRef}
           open={open}
           onOpenChange={(next) => {
             if (next) update();
@@ -124,6 +121,34 @@ export function AppShellBarEnd({ moreLabel, children }: { moreLabel: string; chi
       {fold}
       {keep}
     </div>
+  );
+}
+
+/*
+ * The overflow button until the popover has loaded. A tap on it opens the popover once it has, rather than being lost.
+ * The loaded trigger is a new element; when this one had the focus, `focusedRef` tells the trigger to take it, so a
+ * keyboard does not fall back to the page. The check runs before React removes the button.
+ */
+function MoreFallback({
+  moreLabel,
+  focusedRef,
+  onPress,
+}: {
+  moreLabel: string;
+  focusedRef: RefObject<boolean>;
+  onPress: () => void;
+}) {
+  const button = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const own = button.current;
+    return () => {
+      focusedRef.current = own !== null && own.ownerDocument.activeElement === own;
+    };
+  }, [focusedRef]);
+  return (
+    <Button ref={button} variant="ghost" size="sm" iconOnly aria-label={moreLabel} onClick={onPress}>
+      <Ellipsis aria-hidden />
+    </Button>
   );
 }
 

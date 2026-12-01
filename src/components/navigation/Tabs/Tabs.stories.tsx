@@ -110,6 +110,7 @@ export const OnARecord: Story = {
  * the selected tab is scrolled into view; the edge that hides tabs fades.
  */
 export const LongLabelsOnAPhone: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   args: {
     label: "Ansichten des Eintrags",

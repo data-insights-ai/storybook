@@ -86,11 +86,6 @@ export const DisabledSelected: Story = {
   },
 };
 
-export const DisabledSelectedNight: Story = {
-  ...DisabledSelected,
-  globals: { theme: "dark" },
-};
-
 /**
  * A radio only means anything in a group: one shared `name`, one fieldset,
  * one visible legend. Arrow keys move the choice within it.

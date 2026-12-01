@@ -130,8 +130,6 @@ export const LogarithmicScale: Story = {
 
 export const Medium: Story = { args: { height: "md" } };
 
-export const Night: Story = { globals: { theme: "dark" } };
-
 /** A product's signature chart on its hero: `data-brand` on the region draws the priority trace in the seal's gold and the selected day in the text's ink. */
 export const Brand: Story = {
   args: { selectedAt: "2026-10-02" },
@@ -157,6 +155,7 @@ export const Brand: Story = {
 };
 
 export const Phone: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   play: async ({ canvasElement }) => daysClearTheLowerTrace(canvasElement),
 };

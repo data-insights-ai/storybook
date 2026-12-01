@@ -2,6 +2,13 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.53.2
+
+- `AppShellBarEnd`: the overflow button shown while its popover loads hands the focus to the loaded trigger. Before, a keyboard that had reached the button lost the focus to the page when the trigger replaced it.
+- Removed stories that only showed a component after dark through the theme global, which the dark test pass already renders: `Patterns/Register` → Night, `Forms/Choice/Radio` → Disabled Selected Night, `Forms/Choice/Checkbox` → Disabled Checked Night, `Forms/Select/ComboBox` → Night, `Charts/Seismograph` → Night, `Navigation/Sidebar` → Dark, `Actions/FilterBar` → Night. The toolbar's theme shows any story after dark.
+- Flaky tests failed the tag runs of 0.53.0 and 0.53.1, as they had those of 0.47.0 to 0.50.0, so 0.53.0 was never published; 0.53.2 carries 0.53.0 and 0.53.1. The stories no longer act on the overflow button before its popover has loaded or expect a phone sheet's choice before its history step, the chart motion test no longer runs under a pointer an earlier test left, the browser projects share the cores instead of opening a page per core each, and CI runs the tests on four runners in the Playwright image.
+- Upgrade: nothing to do; take 0.53.0's upgrade notes if coming from 0.52.0.
+
 ## 0.53.1
 
 - `useKeyboardInset()` finds the keyboard in a Home Screen app on iOS. The keyboard is in while a field that takes typing is focused (a textarea, a text-like input, contenteditable, not read-only) and the visual viewport is shorter than the tallest it was at this width by more than 150px; turning the phone measures anew. The inset is that tallest height less the visual viewport's top and height. Before, the keyboard counted as in only below three quarters of `window.innerHeight`, which a Home Screen app shrinks with the keyboard, so `open` stayed false, `--di-keyboard-inset` stayed 0 and a composer padded by it stayed under the keyboard. A visual viewport that iOS 26 leaves short after the keyboard went (WebKit bug 297779) no longer counts as a keyboard once the field is left. `--di-visible-top` and `--di-visible-height` are unchanged: the visual viewport's `offsetTop` and `height`.

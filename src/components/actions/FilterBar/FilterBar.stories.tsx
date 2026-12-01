@@ -78,6 +78,7 @@ function CaseList({ initial = none, sticky }: { initial?: Criteria; sticky?: "to
  * stands on the panel it filters.
  */
 export const AboveAList: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk" } },
   render: () => <CaseList />,
   play: async ({ canvasElement }) => {
@@ -119,6 +120,7 @@ export const AboveAList: Story = {
 
 /** Filters set: each set filter takes the selection look and shows its choice after its name ("Severity: High"); the sort shows its order, never set. */
 export const FiltersSet: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk" } },
   render: () => <CaseList initial={set} />,
   play: async ({ canvasElement }) => {
@@ -134,6 +136,7 @@ export const FiltersSet: Story = {
 
 /** The keyboard alone: Tab to a filter, Arrow Down opens its menu, the arrows move, Enter chooses, focus returns. */
 export const Keyboard: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk" } },
   render: () => <CaseList />,
   play: async ({ canvasElement }) => {
@@ -152,6 +155,7 @@ export const Keyboard: Story = {
 
 /** Sticky over a long list: it takes the ground of the panel it stands on, so rows pass under it unseen. */
 export const Sticky: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk" } },
   render: () => <CaseList sticky="top" />,
   play: async ({ canvasElement }) => {
@@ -162,18 +166,13 @@ export const Sticky: Story = {
   },
 };
 
-/** Dark, filters set: the set look, the icons and the menu hold their contrast on the night surface. */
-export const Night: Story = {
-  globals: { viewport: { value: "desk" }, theme: "dark" },
-  render: () => <CaseList initial={set} />,
-};
-
 /**
  * On a phone, nothing set: one row, the search and the Filters icon (the
  * 44px target on a touch screen); the sheet rises from the bottom edge with
  * every filter and the sort as a group.
  */
 export const OnAPhone: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone" } },
   render: () => <CaseList />,
   play: async ({ canvasElement }) => {
@@ -199,6 +198,7 @@ export const OnAPhone: Story = {
 
 /** On a phone with filters set: the icon carries their count, and its name says it ("Filters, 2 set"); the sort is not counted. */
 export const OnAPhoneFiltersSet: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone" } },
   render: () => <CaseList initial={set} />,
   play: async ({ canvasElement }) => {
@@ -209,6 +209,7 @@ export const OnAPhoneFiltersSet: Story = {
 
 /** On a phone after dark, filters set, the sheet open. */
 export const OnAPhoneNight: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone" }, theme: "dark" },
   render: () => <CaseList initial={set} />,
   play: async ({ canvasElement }) => {
@@ -224,6 +225,7 @@ export const OnAPhoneNight: Story = {
  * the trigger once it folds.
  */
 export const Folding: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk" } },
   render: () => (
     <Page>
@@ -264,6 +266,7 @@ export const Folding: Story = {
 
 /** When the focused control folds, focus moves to the trigger rather than to the page. */
 export const FocusWhenFolding: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk" } },
   render: () => (
     <Page>
@@ -286,6 +289,7 @@ export const FocusWhenFolding: Story = {
 
 /** `overflow` keeps the sheet to what has folded and to its own fields; with neither, no trigger shows. */
 export const OverflowOnly: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk" } },
   args: { sheet: "overflow" },
   render: (args) => (
@@ -322,6 +326,7 @@ export const OverflowOnly: Story = {
 
 /** Fields only the sheet holds (`FilterBarSheet`) keep the trigger in the bar; their count is `count`. */
 export const SheetFields: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk" } },
   args: { sheet: "overflow", count: 1 },
   render: (args) => (
@@ -348,6 +353,7 @@ export const SheetFields: Story = {
 
 /** With no fields of its own the trigger goes once everything is back, and focus moves to the control that returned. */
 export const FocusWhenReturning: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk" } },
   args: { sheet: "overflow" },
   render: (args) => (

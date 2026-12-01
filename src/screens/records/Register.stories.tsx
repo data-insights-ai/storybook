@@ -60,14 +60,6 @@ export const OpenRow: Story = {
   },
 };
 
-/** After dark: the committing button turns paper-white, because navy cannot act against a navy ground. */
-export const Night: Story = {
-  globals: { theme: "dark" },
-  play: async ({ canvasElement }) => {
-    await expect(within(canvasElement).getByRole("table", { name: "Sources on record" })).toBeVisible();
-  },
-};
-
 /** A new workspace: no figures, no table, one way out. */
 export const Empty: Story = {
   name: "No sources yet",
@@ -119,6 +111,7 @@ export const GermanPhone: Story = {
   parameters: {
     viewport: { options: { small: { name: "Small", styles: { width: "360px", height: "780px" }, type: "mobile" } } },
   },
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "small", isRotated: false } },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.ownerDocument.defaultView!.innerWidth).toBe(360);
