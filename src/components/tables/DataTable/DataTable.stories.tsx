@@ -337,6 +337,7 @@ export const Sortable: Story = {
  * meter is the column that can use it.
  */
 export const FillColumn: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   args: { caption: "Load per source" },
   render: (args) => (

@@ -251,6 +251,7 @@ export const RowActions: Story = {
  */
 export const InlineForm: Story = {
   decorators: [onPanel("Grant temporary access")],
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: () => (
     <form onSubmit={(event) => event.preventDefault()}>

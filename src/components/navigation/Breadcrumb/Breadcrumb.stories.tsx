@@ -41,6 +41,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Linked ancestors are underlined, because they open; the current page is not a link. */
 export const Default: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.querySelector("nav")!);
@@ -56,6 +57,7 @@ export const Root: Story = {
 
 /** A deep path folds its middle into one "…" that shows the rest, and stays on one line. */
 export const Folded: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   args: {
     collapseLabel: "Show the full path",
@@ -77,6 +79,7 @@ export const Folded: Story = {
 
 /** A router's link component renders each ancestor's `<a>`, so going up the path needs no page load. */
 export const WithRouterLinks: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   args: {
     items: [
@@ -136,6 +139,7 @@ export const LongLabels: Story = {
 
 /** On a phone, above the title, one line: the way back up to the parent, long labels truncated. */
 export const OnAPhone: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   args: LongLabels.args,
   play: async ({ canvasElement }) => {
@@ -154,6 +158,7 @@ export const OnAPhone: Story = {
  */
 export const PhoneBackLink: Story = {
   name: "Phone back link",
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.querySelector("nav")!);

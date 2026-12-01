@@ -110,6 +110,7 @@ export const AtTheTop: Story = {
  */
 export const AboveABar: Story = {
   name: "Above a bar",
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => (
     <>

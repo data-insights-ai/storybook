@@ -601,6 +601,7 @@ async function drillIntoRemind(canvasElement: HTMLElement) {
  */
 export const SubmenuOnAPhone: StoryObj = {
   name: "Submenu on a phone",
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   decorators: [onPanel("Message")],
   render: () => <MessageMenu initial />,
@@ -622,6 +623,7 @@ export const SubmenuOnAPhone: StoryObj = {
 /** The submenu a phone drilled into, open: what the reader sees after a press on Remind me. */
 export const SubmenuOnAPhoneOpen: StoryObj = {
   name: "Submenu on a phone, open",
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   decorators: [onPanel("Message")],
   render: () => <MessageMenu initial />,

@@ -27,7 +27,7 @@ const clearYear = async (screen: Screen, label: string) => {
 
 const meta = {
   title: "Forms/Dates/DateRangePicker",
-  tags: ["layer:form", "autodocs"],
+  tags: ["layer:form", "autodocs", "pinned-viewport"],
   component: DateRangePicker,
   decorators: [onPanel("Entries")],
   // The popover stories assert the anchored panel; the phone sheet has its own story below.
@@ -364,6 +364,20 @@ const phone = {
   globals: { viewport: { value: "phone", isRotated: false } },
 } as const;
 
+/*
+ * The sheet leaves once its exit animation has run, which a busy page draws late: wait until it is closing (after a
+ * history step, a popstate later), let its animations finish, then expect it gone.
+ */
+const sheetLeft = async (doc: Document) => {
+  const sheet = await waitFor(() => {
+    const found = doc.querySelector<HTMLElement>(".di-date-range-sheet");
+    expect(found === null || found.hasAttribute("data-ending-style")).toBe(true);
+    return found;
+  });
+  if (sheet) await Promise.all(sheet.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+  await waitFor(() => expect(doc.querySelector(".di-date-range-sheet")).toBeNull());
+};
+
 const openSheet = async (canvasElement: HTMLElement) => {
   await userEvent.click(within(canvasElement).getByRole("button", { name: /Period:/ }));
   const doc = canvasElement.ownerDocument;
@@ -401,7 +415,7 @@ export const PhoneSheet: Story = {
     }
     await expect(doc.documentElement.scrollWidth).toBeLessThanOrEqual(doc.documentElement.clientWidth);
     await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(doc.querySelector(".di-date-range-sheet")).toBeNull());
+    await sheetLeft(doc);
     await waitFor(() => expect(within(canvasElement).getByRole("button", { name: /^Period: / })).toHaveFocus());
   },
 };
@@ -410,20 +424,23 @@ export const PhoneSheet: Story = {
 export const PhoneChoose: Story = {
   ...phone,
   args: { timeZone: "UTC" },
+  // On a phone a choice reaches onChange once the sheet's history entry is gone (a popstate later), so the play waits for it.
   play: async ({ canvasElement, args }) => {
     let { doc, page } = await openSheet(canvasElement);
     await userEvent.click(page.getByRole("option", { name: "Last 7 days" }));
     await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith({ preset: "7d" }));
-    await waitFor(() => expect(doc.querySelector(".di-date-range-sheet")).toBeNull());
+    await sheetLeft(doc);
     ({ doc, page } = await openSheet(canvasElement));
     await typeDay(page, "From date", "03102026");
     await typeDay(page, "Through date", "05102026");
     await userEvent.click(page.getByRole("button", { name: "Apply" }));
-    await expect(args.onChange).toHaveBeenLastCalledWith({
-      from: "2026-10-03T00:00:00.000Z",
-      to: "2026-10-06T00:00:00.000Z",
-    });
-    await waitFor(() => expect(doc.querySelector(".di-date-range-sheet")).toBeNull());
+    await waitFor(() =>
+      expect(args.onChange).toHaveBeenLastCalledWith({
+        from: "2026-10-03T00:00:00.000Z",
+        to: "2026-10-06T00:00:00.000Z",
+      }),
+    );
+    await sheetLeft(doc);
   },
 };
 
@@ -433,13 +450,12 @@ export const PhoneDismiss: Story = {
   args: { timeZone: "UTC" },
   play: async ({ canvasElement, args }) => {
     let { doc, sheet, page } = await openSheet(canvasElement);
-    const gone = () => waitFor(() => expect(doc.querySelector(".di-date-range-sheet")).toBeNull());
     doc.defaultView!.history.back();
-    await gone();
+    await sheetLeft(doc);
 
     ({ doc, page } = await openSheet(canvasElement));
     await userEvent.click(page.getByRole("button", { name: "Cancel" }));
-    await gone();
+    await sheetLeft(doc);
 
     ({ doc, sheet } = await openSheet(canvasElement));
     const grip = sheet.querySelector<HTMLElement>(".di-date-range-grip")!;
@@ -451,7 +467,7 @@ export const PhoneDismiss: Story = {
     fireEvent.pointerDown(grip, { pointerId: 1, clientY: y });
     fireEvent.pointerMove(grip, { pointerId: 1, clientY: y + 200 });
     fireEvent.pointerUp(grip, { pointerId: 1, clientY: y + 200 });
-    await gone();
+    await sheetLeft(doc);
     await expect(args.onChange).not.toHaveBeenCalled();
   },
 };
@@ -492,7 +508,7 @@ export const PhoneChoiceKeepsNavigation: Story = {
     const { doc, page } = await openSheet(canvasElement);
     const win = doc.defaultView!;
     await userEvent.click(page.getByRole("option", { name: "Last 30 days" }));
-    await waitFor(() => expect(doc.querySelector(".di-date-range-sheet")).toBeNull());
+    await sheetLeft(doc);
     await new Promise((resolve) => setTimeout(resolve, 300));
     await expect(new URL(win.location.href).searchParams.get("range")).toBe("30d");
     win.history.back();

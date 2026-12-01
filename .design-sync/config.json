@@ -42,9 +42,6 @@
     },
     "AppShellBar": {
       "cardMode": "column"
-    },
-    "ComboBox": {
-      "skip": ["forms-select-combobox--night"]
     }
   },
   "extraEntries": ["recharts"],

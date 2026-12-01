@@ -92,6 +92,7 @@ function SettingsPage({ start }: { start: string }) {
 
 /** On a desk the sections stand in a column beside the open one; a link opens another. */
 export const Default: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: () => <SettingsPage start="Profile" />,
   play: async ({ canvasElement }) => {
@@ -108,6 +109,7 @@ export const Default: Story = {
 
 /** On a phone the page's own address shows the sections alone; a link opens one under its way back. */
 export const OnAPhone: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   render: () => <SettingsPage start="" />,
   play: async ({ canvasElement }) => {

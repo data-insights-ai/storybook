@@ -242,6 +242,7 @@ function Picker(args: Args) {
 /** A picker on a phone rises from the bottom edge, within reach of the thumb; a press on the scrim closes it. */
 export const APhonePicker: Story = {
   args: { placement: "bottom", title: "Show entries from", lede: undefined, eyebrow: undefined },
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   render: (args) => <Picker {...args} />,
   play: async ({ canvasElement }) => {
@@ -273,6 +274,7 @@ async function expectPickerWidth(dialog: HTMLElement) {
 /** The same picker on a wide screen: a form's width, centred, still rising from the bottom edge. */
 export const APickerOnAWideScreen: Story = {
   args: { placement: "bottom", title: "Show entries from", lede: undefined, eyebrow: undefined },
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => <Picker {...args} />,
   play: async ({ canvasElement }) => {

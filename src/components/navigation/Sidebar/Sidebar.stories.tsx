@@ -222,6 +222,7 @@ const settled = (el: Element) =>
   Promise.all(el.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
 
 export const Default: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => <SampleSidebar label={args.label} closeLabel={args.closeLabel} />,
   play: async ({ canvasElement }) => {
@@ -255,6 +256,7 @@ export const Default: Story = {
 };
 
 export const Collapsed: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => <SampleSidebar label={args.label} closeLabel={args.closeLabel} defaultExpanded={false} />,
   play: async ({ canvasElement }) => {
@@ -275,6 +277,7 @@ export const Collapsed: Story = {
 };
 
 export const GroupsAndBadges: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => <SampleSidebar label={args.label} closeLabel={args.closeLabel} />,
   play: async ({ canvasElement }) => {
@@ -290,6 +293,7 @@ export const GroupsAndBadges: Story = {
 };
 
 export const Remembered: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   beforeEach: () => {
     window.localStorage.setItem("di-sidebar-story", "collapsed");
@@ -308,6 +312,7 @@ export const MobileDrawer: Story = {
   parameters: {
     viewport: { options: { phone: { name: "Phone", styles: { width: "390px", height: "844px" }, type: "mobile" } } },
   },
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   render: (args) => <SampleSidebar label={args.label} closeLabel={args.closeLabel} />,
   play: async ({ canvasElement }) => {
@@ -343,6 +348,7 @@ export const MobileDrawer: Story = {
 
 /** The drawer open on a phone: it comes from the inline start over a scrim, with the page behind it. */
 export const MobileDrawerOpen: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   render: (args) => <SampleSidebar label={args.label} closeLabel={args.closeLabel} />,
   play: async ({ canvasElement }) => {
@@ -379,14 +385,17 @@ function phoneBar(width: number, words: Words, folds: boolean): Story {
     parameters: {
       viewport: { options: { bar: { name: "Bar", styles: { width: width + "px", height: "844px" }, type: "mobile" } } },
     },
+    tags: ["pinned-viewport"],
     globals: { viewport: { value: "bar", isRotated: false } },
     render: (args) => <SampleSidebar label={args.label} closeLabel={args.closeLabel} words={words} />,
     play: async ({ canvasElement }) => {
       await barIsOneRow(canvasElement, width);
       const canvas = within(canvasElement);
-      const more = canvas.queryByRole("button", { name: words.more });
-      await expect(more !== null).toBe(folds);
-      if (!more) return;
+      const folded = canvas.queryByRole("button", { name: words.more }) !== null;
+      await expect(folded).toBe(folds);
+      if (!folded) return;
+      // The button shown while the popover loads is replaced by its trigger: act on the trigger, which says it is closed.
+      const more = await canvas.findByRole("button", { name: words.more, expanded: false }, { timeout: 5000 });
       const body = within(canvasElement.ownerDocument.body);
       await userEvent.click(more);
       const panel = await body.findByRole("dialog", { name: words.more });
@@ -412,17 +421,13 @@ export const TabletBarGerman: Story = phoneBar(768, german, false);
 
 /** A desk: the end stays inline on one row, in German too. */
 export const DeskBarGerman: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => <SampleSidebar label={args.label} closeLabel={args.closeLabel} words={german} />,
   play: async ({ canvasElement }) => {
     await barIsOneRow(canvasElement, canvasElement.ownerDocument.defaultView!.innerWidth);
     await expect(within(canvasElement).queryByRole("button", { name: german.more })).toBeNull();
   },
-};
-
-export const Dark: Story = {
-  globals: { theme: "dark" },
-  render: (args) => <SampleSidebar label={args.label} closeLabel={args.closeLabel} />,
 };
 
 function WorkspaceSwitcher() {
@@ -460,6 +465,7 @@ function WorkspaceSwitcher() {
 
 /** The header item opens a menu to switch context; the chevron says so. It sits in the shell, above the sections. */
 export const ContextSwitcher: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => (
     <SidebarProvider>
@@ -570,6 +576,7 @@ function PersonFlyout() {
  * open; the next Escape closes the drawer.
  */
 export const DrawerLayers: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   render: (args) => (
     <SidebarProvider>
@@ -648,6 +655,7 @@ export const DrawerLayers: Story = {
 
 /** `SidebarFooter` is pinned to the end even when it is written first. */
 export const FooterWrittenFirst: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => (
     <SidebarProvider>
@@ -805,6 +813,7 @@ function ArrangedSidebar({
 }
 
 export const ArrangedGroups: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => <ArrangedSidebar label={args.label} closeLabel={args.closeLabel} />,
   play: async ({ canvasElement }) => {
@@ -845,6 +854,7 @@ export const ArrangedGroups: Story = {
 };
 
 export const ArrangedGroupsInTheRail: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => <ArrangedSidebar label={args.label} closeLabel={args.closeLabel} defaultExpanded={false} />,
   play: async ({ canvasElement }) => {

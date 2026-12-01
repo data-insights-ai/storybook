@@ -116,6 +116,7 @@ const led = (
 /** A lead heads the main column; the rail stands beside both from the top. */
 export const Lead: Story = {
   args: { asideFirst: true },
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => <Split {...args}>{led}</Split>,
   play: async ({ canvasElement }) => {
@@ -130,6 +131,7 @@ export const Lead: Story = {
 /** On a phone the lead comes first, then the rail, then the main column. */
 export const LeadPhone: Story = {
   args: { asideFirst: true },
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone" } },
   render: (args) => <Split {...args}>{led}</Split>,
   play: async ({ canvasElement }) => {
@@ -269,6 +271,7 @@ async function paneHugsItsItems(canvasElement: HTMLElement) {
 
 /** Triage: the list as its own pane, the open record beside it, the current item with the navy selection edge. */
 export const List: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "wide" } },
   render: () => <Cases />,
   play: async ({ canvasElement }) => {
@@ -289,6 +292,7 @@ export const List: Story = {
 /** On a phone the halves take turns; the record carries the way back. */
 export const ListPhoneRecord: Story = {
   name: "List, phone, record open",
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone" } },
   render: () => <Cases initial="detail" />,
   play: async ({ canvasElement }) => {
@@ -302,6 +306,7 @@ export const ListPhoneRecord: Story = {
 /** On a phone focus follows the swap: into the record, and back to the item it came from. */
 export const ListPhoneFocus: Story = {
   name: "List, phone, focus follows",
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone" } },
   render: () => <Cases />,
   play: async ({ canvasElement }) => {
@@ -315,6 +320,7 @@ export const ListPhoneFocus: Story = {
 
 /** `SplitListHead` sits above the items even when it is written after them, on the items' text edge. */
 export const ListHeadWrittenLast: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "wide" } },
   render: () => (
     <Page width="full">

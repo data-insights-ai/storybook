@@ -364,7 +364,6 @@ export const Error: Story = {
     await expect(input).toHaveAccessibleDescription("This code is not available here.");
   },
 };
-export const Night: Story = { globals: { theme: "dark" }, play: KeyboardSelection.play };
 
 /**
  * The open list is a popup, not a modal: the page around it stays in the accessibility tree, so the

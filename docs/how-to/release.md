@@ -12,7 +12,7 @@ A release is a version bump and its tag. CI publishes; nobody publishes from a m
    git push origin main v0.35.0
    ```
 
-The `publish` job in `.github/workflows/ci.yml` runs on the tag after the `test` job passed: it checks that the tag matches `package.json`, publishes `@data-insights-ai/ui` to GitHub Packages, and the `deploy` job uploads the built Storybook to <https://storybook.data-insights.ai>. Never run `pnpm publish` or `npm publish` yourself. A push to `main` without a tag runs the checks and publishes nothing.
+The `publish` job in `.github/workflows/ci.yml` runs on the tag after the `check` job and every `test` shard passed: it checks that the tag matches `package.json`, publishes `@data-insights-ai/ui` to GitHub Packages, and the `deploy` job uploads the built Storybook to <https://storybook.data-insights.ai>. Never run `pnpm publish` or `npm publish` yourself. A push to `main` without a tag runs the checks and publishes nothing.
 
 A release comes once per deploy of the products, after the changes for that deploy are merged, so each product moves its version once; only a fix that blocks a deploy or a security fix comes sooner. Push a tag only when a release was asked for.
 

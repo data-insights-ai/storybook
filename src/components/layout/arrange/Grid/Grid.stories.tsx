@@ -83,6 +83,7 @@ export const Panels: Story = {
  */
 export const FillsTheLastRow: Story = {
   args: { min: "240px", gap: 16, fill: true },
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   render: (args) => (
     <div style={{ maxWidth: "800px" }}>

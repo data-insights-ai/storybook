@@ -83,6 +83,7 @@ export const Default: Story = {
 
 /** A settings page on a phone, in German: the strip scrolls on its own and opens with the current section in view. */
 export const LongLabelsOnAPhone: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   args: { label: "Einstellungen" },
   render: (args) => (

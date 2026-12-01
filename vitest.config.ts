@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type TestProjectInlineConfiguration } from "vitest/config";
@@ -14,13 +15,18 @@ const parkPointer: BrowserCommand<[]> = async ({ page }) => {
 };
 
 /*
- * Vitest gives every browser project its own Chromium with a page per core, all at once. A machine short of memory sets
- * TEST_PAGES in its gitignored .env.local: one project runs at a time, on that many pages.
+ * Every browser project has its own Chromium, and all of them run at once. Left to Vitest each would open a page per
+ * core, seven times the cores in all: under that load a click waited seconds for a frame and stories ran into their
+ * timeout. The cores are shared out instead, at least one page per project (one each on a four-core CI runner).
+ * A machine short of memory sets TEST_PAGES in its gitignored .env.local: one project runs at a time, on that many pages.
  */
 const localEnv = path.join(dirname, ".env.local");
 if (existsSync(localEnv)) process.loadEnvFile(localEnv);
 const pages = Number(process.env.TEST_PAGES);
-const paced = (order: number) => (pages > 0 ? { maxWorkers: pages, sequence: { groupOrder: order } } : {});
+const BROWSER_PROJECTS = 7;
+const share = Math.max(1, Math.round(availableParallelism() / BROWSER_PROJECTS));
+const paced = (order: number) =>
+  pages > 0 ? { maxWorkers: pages, sequence: { groupOrder: order } } : { maxWorkers: share };
 
 // A fresh object per project: Vitest names the instances after the project that owns them. `touch` gives the page a coarse pointer.
 const chromium = (touch = false) => ({
@@ -40,9 +46,11 @@ const checkFiles: Record<Check, string[]> = {
 };
 
 /**
- * A test matrix: each check runs in the passes where it can find something. Colour (contrast, axe) runs light and dark;
- * layout (surfaces) runs desk, phone and each density; the focus walk runs desk and phone, where layouts collide differently.
- * The touch pass gives the page a coarse pointer in the tightest density and checks every control is a 44px target.
+ * A test matrix: each check runs in the passes where it can find something. The default pass (light, desk, comfortable)
+ * runs every check and axe. Dark measures colour only, with the contrast check: axe's rules other than contrast do not
+ * change with the theme. The phone pass runs every check at 390px, except on a story that pins its own viewport
+ * (`pinned-viewport`), which would run there exactly as in the default pass. Compact and spacious check the surfaces; the
+ * touch pass gives the page a coarse pointer in the tightest density and checks every control is a 44px target.
  * A pass in dark clears the root theme before each story and checks it is dark after (vitest.dark.setup.ts).
  * `initialGlobals` pins the toolbar globals for the whole project; a story's own `globals` still win.
  * https://storybook.js.org/docs/writing-tests/integrations/vitest-addon
@@ -57,6 +65,8 @@ function stories(
     touch?: boolean;
     checks: Check[];
     axe: boolean;
+    /** Stories with one of these tags run in the default pass only. */
+    skipTags?: string[];
   },
 ): TestProjectInlineConfiguration {
   return {
@@ -64,6 +74,7 @@ function stories(
     plugins: [
       storybookTest({
         configDir: path.join(dirname, ".storybook"),
+        ...(pass.skipTags ? { tags: { exclude: pass.skipTags } } : {}),
         initialGlobals: {
           theme: pass.theme,
           density: pass.density ?? "comfortable",
@@ -78,6 +89,7 @@ function stories(
       // FOCUS_REPORT=1 prints the focus-ring findings per story instead of failing on them.
       provide: { focusReport: process.env.FOCUS_REPORT === "1" },
       setupFiles: [
+        "./.storybook/tests/vitest.resize.setup.ts",
         ...(pass.checks.includes("focus") ? checkFiles.focus : []),
         "./.storybook/tests/vitest.pointer.setup.ts",
         ...pass.checks.filter((check) => check !== "focus").flatMap((check) => checkFiles[check]),
@@ -93,13 +105,14 @@ function stories(
  * so the testing panel in the sidebar can start Vitest itself.
  */
 export default defineConfig({
-  // The lazy chunks (the phone drawer, the rail tooltip) are transformed up front: on a busy run their first
-  // transform mid-story outlasted the play's wait.
+  // The lazy chunks (the phone drawer, the rail tooltip, the bar's overflow popover) are transformed up front: on a
+  // busy run their first transform mid-story outlasted the play's wait.
   server: {
     warmup: {
       clientFiles: [
         "./src/components/navigation/Sidebar/frame/SidebarDrawer.tsx",
         "./src/components/navigation/Sidebar/menu/SidebarRailTooltip.tsx",
+        "./src/components/shell/AppShellBar/AppShellBarMore.tsx",
       ],
     },
   },
@@ -120,16 +133,19 @@ export default defineConfig({
           name: "layout",
           ...paced(1),
           include: ["src/**/*.browser.test.tsx", ".storybook/**/*.browser.test.ts"],
-          browser: chromium(),
+          // The pointer an earlier file left would hover a control here too (a chart's button eased its colours).
+          setupFiles: ["./.storybook/tests/vitest.resize.setup.ts", "./.storybook/tests/vitest.pointer.setup.ts"],
+          browser: { ...chromium(), commands: { parkPointer } },
         },
       },
       stories("storybook", 2, { theme: "light", checks: ["focus", "contrast", "surfaces"], axe: true }),
-      stories("storybook-dark", 3, { theme: "dark", checks: ["contrast"], axe: true }),
+      stories("storybook-dark", 3, { theme: "dark", checks: ["contrast"], axe: false }),
       stories("storybook-phone", 4, {
         theme: "light",
         viewport: "phone",
         checks: ["focus", "contrast", "surfaces"],
         axe: true,
+        skipTags: ["pinned-viewport"],
       }),
       stories("storybook-compact", 5, { theme: "light", density: "compact", checks: ["surfaces"], axe: false }),
       stories("storybook-spacious", 6, { theme: "light", density: "spacious", checks: ["surfaces"], axe: false }),

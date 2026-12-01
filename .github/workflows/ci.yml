@@ -9,9 +9,10 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  # Format, lint, types, the package and the Storybook site: no browser, so beside the tests.
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -20,11 +21,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm format:check
       - run: pnpm lint
       - run: pnpm typecheck
-      - run: pnpm test
       - run: pnpm build
       - run: |
           node --input-type=module <<'EOF'
@@ -50,9 +49,33 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The Vitest projects, split by file over four runners. The Playwright image carries Chromium's libraries and fonts:
+  # installing them with apt took four of the fifteen minutes. Its tag follows the playwright version in the lockfile;
+  # the install step only downloads a browser when the two differ.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      options: --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install chromium-headless-shell
+      - run: node scripts/test.mjs --shard=${{ matrix.shard }}/4
+
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: test
+    needs: [check, test]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -84,10 +107,11 @@ jobs:
   deploy:
     if: |
       always() &&
+      needs.check.result == 'success' &&
       needs.test.result == 'success' &&
       (needs.publish.result == 'success' || needs.publish.result == 'skipped') &&
       (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')))
-    needs: [test, publish]
+    needs: [check, test, publish]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

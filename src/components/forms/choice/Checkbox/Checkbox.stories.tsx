@@ -90,11 +90,6 @@ export const DisabledChecked: Story = {
   },
 };
 
-export const DisabledCheckedNight: Story = {
-  ...DisabledChecked,
-  globals: { theme: "dark" },
-};
-
 /** Several checkboxes under one legend. */
 export const Group: Story = {
   parameters: { controls: { disable: true } },

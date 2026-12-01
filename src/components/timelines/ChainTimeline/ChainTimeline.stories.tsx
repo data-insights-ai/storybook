@@ -82,6 +82,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Six steps over three devices: each hop to the next lane is one stepped line. */
 export const Lateral: Story = {
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "desk", isRotated: false } },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -181,6 +182,7 @@ export const Phone: Story = {
     startLabel: "Oct 30, 2026, 08:12",
     endLabel: "08:34",
   },
+  tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   play: async ({ canvasElement }) => {
     await expect(window.innerWidth).toBe(390);
