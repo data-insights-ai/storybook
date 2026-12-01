@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import {
   Button,
+  Checkbox,
   densityChoices,
   densityLabels,
   Grid,
@@ -10,6 +11,7 @@ import {
   Panel,
   Stack,
   TextField,
+  TextLink,
   Toolbar,
   type Density,
 } from "../../index";
@@ -153,5 +155,71 @@ export const SpaceAndShape: StoryObj = {
     await expect(brokenTokenNames(canvasElement)).toEqual([]);
     const bars = Array.from(canvasElement.querySelectorAll<HTMLElement>(".di-space-bar"), (bar) => bar.offsetWidth);
     await expect(bars).toEqual(space.map((token) => parseInt(token.split("-").pop()!, 10)));
+  },
+};
+
+/** The look's height of each sample, the token it is drawn at. */
+const looks = [
+  { name: "Small", token: "--di-control-h-sm" },
+  { name: "Medium", token: "--di-control-h-md" },
+  { name: "Large", token: "--di-control-h-lg" },
+  { name: "Close", token: "--di-control-h-md" },
+];
+
+function HitAreaPage() {
+  return (
+    <Doc
+      title="Hit area"
+      lede="On a touch screen a control keeps its look and its place; what a finger can hit reaches 44px round its centre."
+    >
+      <Panel title="Look and hit area" heading={2}>
+        <Stack gap={16}>
+          <p className="di-hit-note">
+            The dashed frame is the hit area a coarse pointer gets. The control is drawn at its size in every density,
+            and the row around it does not move: the hit area lies over the space beside it. Rows and options, which
+            touch their neighbours, are 44px tall themselves.
+          </p>
+          <div className="di-hit-specimen">
+            <Button size="sm" variant="secondary">
+              Small
+            </Button>
+            <Button variant="secondary">Medium</Button>
+            <Button size="lg">
+              <Plus /> Large
+            </Button>
+            <Button variant="ghost" iconOnly aria-label="Close">
+              <X />
+            </Button>
+            <TextLink onClick={() => undefined}>Show the log</TextLink>
+            <Checkbox id="hit-area-choice" label="Notify me" />
+          </div>
+        </Stack>
+      </Panel>
+    </Doc>
+  );
+}
+
+const box = (el: Element, which?: string) => {
+  const style = getComputedStyle(el, which);
+  return { width: parseFloat(style.width), height: parseFloat(style.height) };
+};
+
+/** Each control is as tall as its size's token in every density, with or without a coarse pointer; with one, its hit area is at least 44px square. */
+export const HitArea: StoryObj = {
+  name: "Hit area",
+  render: () => <HitAreaPage />,
+  play: async ({ canvasElement }) => {
+    const root = getComputedStyle(document.documentElement);
+    const buttons = [...canvasElement.querySelectorAll<HTMLElement>(".di-hit-specimen .di-btn")];
+    for (const [at, button] of buttons.entries()) {
+      const look = parseFloat(getComputedStyle(button).getPropertyValue(looks[at].token));
+      await expect(button.getBoundingClientRect().height, looks[at].name).toBe(look);
+    }
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    const target = parseFloat(root.getPropertyValue("--di-target"));
+    for (const el of canvasElement.querySelectorAll<HTMLElement>(".di-hit-specimen .di-hit")) {
+      const hit = box(el, "::after");
+      await expect(Math.min(hit.width, hit.height), el.className).toBeGreaterThanOrEqual(target);
+    }
   },
 };

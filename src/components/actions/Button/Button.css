@@ -219,17 +219,20 @@
       display: none;
     }
 
-    /* On a touch screen a button is as tall as a field, so a toolbar or a form row stays one line; a large one is no smaller. */
-    .di-btn-md,
-    .di-btn-lg {
+    /*
+     * On a touch screen a button keeps its look and its box; its hit area (`.di-hit`) reaches the target. Only in a
+     * row with a field, a filter bar or a one-line form, it stands as tall as the field, so the row stays one line.
+     */
+    :is(.di-toolbar, .di-filter-bar):has(input, select, textarea) .di-btn:is(.di-btn-md, .di-btn-lg) {
       height: var(--di-field-height);
     }
 
-    .di-btn-icon:is(.di-btn-md, .di-btn-lg) {
+    :is(.di-toolbar, .di-filter-bar):has(input, select, textarea) .di-btn-icon:is(.di-btn-md, .di-btn-lg) {
       width: var(--di-field-height);
     }
 
-    .di-btn-counted.di-btn-icon:is(.di-btn-md, .di-btn-lg) {
+    :is(.di-toolbar, .di-filter-bar):has(input, select, textarea)
+      .di-btn-counted.di-btn-icon:is(.di-btn-md, .di-btn-lg) {
       width: auto;
       min-width: var(--di-field-height);
     }

@@ -228,8 +228,11 @@ above) or spacious; `DensityProvider` sets `data-density` on the root, and any
 region may set it on its own element. Density scales every size, inset and gap
 inside a component, never the type or the page's frame, and a `size` (sm, md,
 lg) stays a role: never pick a smaller size to make a screen denser. On a touch
-screen every control is a 44px target in every density. `Foundations/Space and
-shape` shows the same panel in all three; `densityLabels` names them in English,
+screen every control is a 44px target in every density, and the hit area is apart
+from the look: a button, a link, a choice, a close button keep their size and
+place, their hit area reaches past them (`Foundations/Space and shape` → Hit
+area); rows and options are 44px tall. `Foundations/Space and shape` shows the
+same panel in all three; `densityLabels` names them in English,
 German and Spanish.
 
 **The index column** — 38px (`--di-index-col`): the ordinal of a row in

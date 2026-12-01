@@ -2,6 +2,13 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.48.0
+
+- The hit area is apart from the look. On a touch screen a control keeps the size and the place it has on a desk, in every density, and its hit area (`.di-hit`) reaches 44px round its centre: `Button` of every size and icon only (before: only `sm` and the link; `md` and `lg` grew to 44px), `TextLink`, a `Checkbox`'s or `Radio`'s label, `Dialog`'s close (before: grew to 44px), the sidebar drawer's close (before: grew to 44px) and a collapsible `SidebarGroup`'s heading. Compact no longer draws its controls at the comfortable heights on a touch screen. A field is still the 44px target itself (its frame is where a finger writes), and so are rows and options, which touch their neighbours, and the command bar's input row; a button in a `FilterBar` or a `Toolbar` that holds a field stands as tall as the field, so the row stays one line.
+- A collapsible `SidebarGroup`'s heading is at least 24px tall everywhere (`--di-target-min`), with a group action beside it or not.
+- New story: `Foundations/Space and shape` → Hit area, the controls with their hit area drawn.
+- Upgrade: drop a product's own hit areas around the controls above and its own 44px target property; for a control of its own, use `--di-target` (44px on every screen). A layout that counted on a 44px `md` button on a phone gets the desk height, 32px.
+
 ## 0.47.0
 
 - Density has a third step: `data-density="spacious"` beside `compact` and `comfortable` (still the default). Spacious is about 8/7 of comfortable: controls 32 / 36 / 40px, a row 48px, an option 36px, icons 14 to 28px, the surface inset 32px, and every gap one rung up the space ramp. `Density` is `"compact" | "comfortable" | "spacious"`, `densityChoices` lists them from the tightest, and the new `densityLabels` names them in English, German and Spanish. The Storybook toolbar, `Foundations/Space and shape` and `Shell/DensityProvider` (new story: Spacious) show all three.

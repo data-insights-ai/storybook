@@ -146,10 +146,9 @@
     border-radius: var(--di-radius-control);
   }
 
-  @media (pointer: coarse) {
-    .di-sb-group-toggle {
-      min-height: var(--di-target);
-    }
+  /* Never smaller than the smallest target (WCAG 2.5.8), with a group action beside it or not; on a touch screen its hit area (`.di-hit`) reaches the target. */
+  .di-sb-group-toggle {
+    min-height: var(--di-target-min);
   }
 
   .di-sb-group-toggle:hover {
@@ -295,12 +294,6 @@
 
   .di-sb-close:hover {
     background: color-mix(in srgb, var(--di-sidebar-fg) 6%, transparent);
-  }
-
-  @media (pointer: coarse) {
-    .di-sb-drawer {
-      --di-sb-close-size: var(--di-target);
-    }
   }
 
   .di-sb-drawer .di-sb-header > :first-child {
