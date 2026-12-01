@@ -229,3 +229,54 @@ export const ComposerOnTheKeyboard: Story = {
     await expect(page.getBoundingClientRect().top).toBe(before);
   },
 };
+
+function TallFormSheet() {
+  const [open, setOpen] = useState(false);
+  const fields = ["Name", "Host", "Port", "Region", "Owner", "Contact", "Review", "Reason"];
+  return (
+    <OnAPhone>
+      <Page>
+        <Button onClick={() => setOpen(true)}>Edit status</Button>
+      </Page>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Edit status" closeLabel="Close">
+        <form aria-label="Status" onSubmit={(event) => event.preventDefault()}>
+          <Stack variant="form">
+            {fields.map((label) => (
+              <TextField key={label} id={`kb-tall-${label}`} label={label} />
+            ))}
+          </Stack>
+        </form>
+        <DialogFooter>
+          <Button variant="secondary" onClick={() => setOpen(false)}>
+            Cancel
+          </Button>
+          <Button onClick={() => setOpen(false)}>Save status</Button>
+        </DialogFooter>
+      </Dialog>
+    </OnAPhone>
+  );
+}
+
+/**
+ * A form taller than the dialog's body once the keyboard is in: the field written into is scrolled into view
+ * alone, above the dialog's footer, not the form's top with the field left under the footer. A form that fits its
+ * frame is scrolled into view whole, with its buttons (Sheet above the keyboard).
+ */
+export const FieldInATallForm: Story = {
+  name: "Field in a tall form",
+  render: () => <TallFormSheet />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Edit status" }));
+    const dialog = await body.findByRole("dialog", { name: "Edit status" });
+    await waitFor(() => expect(dialog.getBoundingClientRect().width).toBe(document.documentElement.clientWidth));
+    const field = within(dialog).getByLabelText("Contact");
+    await userEvent.click(field);
+    openKeyboard();
+    const visible = window.innerHeight - keyboard;
+    await waitFor(() => expect(Math.round(dialog.getBoundingClientRect().bottom)).toBe(visible));
+    const footer = within(dialog).getByRole("button", { name: "Save status" }).getBoundingClientRect();
+    await waitFor(() => expect(field.getBoundingClientRect().bottom).toBeLessThanOrEqual(footer.top));
+    await expect(field.getBoundingClientRect().top).toBeGreaterThanOrEqual(dialog.getBoundingClientRect().top);
+  },
+};

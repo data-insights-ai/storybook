@@ -151,3 +151,43 @@
     display: flex;
   }
 }
+
+@layer components {
+  /*
+   * A submenu drilled in on a phone: the menu around it shows only the submenu, which stands in its
+   * place without a plane of its own. Important, so a product's own rows in an action sheet's menu
+   * give way too.
+   */
+  [role="menu"][data-drilled] :not(.di-menu-sub.is-drilled, .di-menu-sub.is-drilled *, :has(.di-menu-sub.is-drilled)),
+  .di-menu-sub.is-drilled > .di-menu-item {
+    display: none !important;
+  }
+
+  .di-menu-sub.is-drilled {
+    flex-direction: column;
+  }
+
+  /* From the menu's height to the submenu's, as a phone's sheet does. */
+  [role="menu"][data-drilled] {
+    transition: min-height var(--di-duration-slow) var(--di-ease);
+  }
+
+  .di-menu-drill {
+    animation: di-menu-drill-in var(--di-duration-slow) var(--di-ease) both;
+  }
+
+  @keyframes di-menu-drill-in {
+    from {
+      opacity: 0;
+      translate: var(--di-space-16) 0;
+    }
+  }
+
+  /* The way back: the item's label beside a back chevron, set apart from the choices under it. */
+  .di-menu-back {
+    margin-bottom: var(--di-gap-4);
+    border-bottom: 1px solid var(--di-rule-hairline);
+    border-radius: 0;
+    font-weight: var(--di-weight-semibold);
+  }
+}

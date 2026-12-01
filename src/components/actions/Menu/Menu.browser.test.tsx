@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
+import { useState } from "react";
 import "../../../styles/styles.css";
-import { Menu, MenuItem } from "./Menu";
+import { Dialog } from "../../overlays/Dialog";
+import { Menu, MenuItem, MenuSubmenu, MenuSubmenuDetail } from "./Menu";
 
 let root: Root | undefined;
 
@@ -120,5 +122,109 @@ describe("menu keys", () => {
     expect(document.activeElement).toBe(item("Light"));
     await userEvent.keyboard("a");
     expect(document.activeElement).toBe(item("Auto"));
+  });
+});
+
+function Toggled() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Menu open={open} onOpenChange={setOpen} label="Theme" trigger={(props) => <button {...props}>Theme</button>}>
+      <MenuItem onSelect={() => setOpen(false)}>Light</MenuItem>
+      <MenuSubmenu label="Remind me" backLabel="Back">
+        <MenuSubmenuDetail>
+          <strong>Off</strong>
+        </MenuSubmenuDetail>
+        <MenuItem onSelect={() => setOpen(false)}>In 1 hour</MenuItem>
+        <MenuItem onSelect={() => setOpen(false)}>Tomorrow</MenuItem>
+      </MenuSubmenu>
+    </Menu>
+  );
+}
+
+function renderToggled() {
+  const host = document.createElement("div");
+  host.style.cssText = "position: fixed; top: 8px; left: 16px";
+  document.body.append(host);
+  root = createRoot(host);
+  flushSync(() => root!.render(<Toggled />));
+  return page.getByRole("button", { name: "Theme" });
+}
+
+describe("menu trigger", () => {
+  test("a press on the trigger of an open menu closes it, with the real pointer", async () => {
+    await page.viewport(1280, 800);
+    const trigger = renderToggled();
+    await userEvent.click(trigger);
+    await expect.element(page.getByRole("menuitem", { name: "Light" })).toHaveFocus();
+    await userEvent.click(trigger);
+    await expect.element(page.getByRole("menu", { name: "Theme" })).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(trigger);
+    await expect.element(page.getByRole("menu", { name: "Theme" })).toBeVisible();
+  });
+});
+
+describe("submenu", () => {
+  test("its detail, a component, is part of the item's name", async () => {
+    await page.viewport(1280, 800);
+    await userEvent.click(renderToggled());
+    await expect.element(page.getByRole("menuitem", { name: "Remind me Off" })).toBeVisible();
+  });
+
+  test("on a phone it drills in, in the menu's place, and the back row returns to its item", async () => {
+    await page.viewport(390, 844);
+    await userEvent.click(renderToggled());
+    const menu = page.getByRole("menu", { name: "Theme" });
+    const remind = page.getByRole("menuitem", { name: "Remind me Off" });
+    await userEvent.click(remind);
+    await expect.element(page.getByRole("menuitem", { name: "In 1 hour" })).toHaveFocus();
+    await expect.element(page.getByRole("menuitem", { name: "Light" })).not.toBeInTheDocument();
+    const back = page.getByRole("menuitem", { name: "Back, Remind me" });
+    await expect.element(back).toBeVisible();
+    // In the menu's place, not a box beside it.
+    const sub = page.getByRole("menu", { name: "Remind me" }).element().getBoundingClientRect();
+    const box = menu.element().getBoundingClientRect();
+    expect(sub.left).toBeGreaterThanOrEqual(box.left);
+    expect(sub.right).toBeLessThanOrEqual(box.right);
+    await userEvent.click(back);
+    await expect.element(remind).toHaveFocus();
+    await expect.element(page.getByRole("menuitem", { name: "Light" })).toBeVisible();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.element(page.getByRole("menuitem", { name: "In 1 hour" })).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(remind).toHaveFocus();
+    await expect.element(menu).toBeVisible();
+  });
+});
+
+describe("submenu in an action sheet", () => {
+  test("drills in within the sheet's menu, and Escape returns without closing the sheet", async () => {
+    await page.viewport(390, 844);
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    flushSync(() =>
+      root!.render(
+        <Dialog open placement="bottom" title="Message actions" closeLabel="Close" onClose={() => {}}>
+          <div role="menu" aria-label="More actions">
+            <MenuItem onSelect={() => {}}>Reply with quote</MenuItem>
+            <MenuSubmenu label="Remind me">
+              <MenuItem onSelect={() => {}}>In 1 hour</MenuItem>
+            </MenuSubmenu>
+            <MenuItem onSelect={() => {}}>Copy link</MenuItem>
+          </div>
+        </Dialog>,
+      ),
+    );
+    const menu = page.getByRole("menu", { name: "More actions" });
+    await userEvent.click(page.getByRole("menuitem", { name: "Remind me" }));
+    await expect.element(page.getByRole("menuitem", { name: "In 1 hour" })).toHaveFocus();
+    await expect.element(page.getByRole("menuitem", { name: "Copy link" })).not.toBeInTheDocument();
+    await expect.element(page.getByRole("menuitem", { name: "Reply with quote" })).not.toBeInTheDocument();
+    const sub = page.getByRole("menu", { name: "Remind me" }).element().getBoundingClientRect();
+    expect(sub.top).toBeGreaterThanOrEqual(menu.element().getBoundingClientRect().top);
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByRole("menuitem", { name: "Remind me" })).toHaveFocus();
+    await expect.element(page.getByRole("dialog", { name: "Message actions" })).toBeVisible();
   });
 });
