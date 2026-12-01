@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.53.1
+
+- `useKeyboardInset()` finds the keyboard in a Home Screen app on iOS. The keyboard is in while a field that takes typing is focused (a textarea, a text-like input, contenteditable, not read-only) and the visual viewport is shorter than the tallest it was at this width by more than 150px; turning the phone measures anew. The inset is that tallest height less the visual viewport's top and height. Before, the keyboard counted as in only below three quarters of `window.innerHeight`, which a Home Screen app shrinks with the keyboard, so `open` stayed false, `--di-keyboard-inset` stayed 0 and a composer padded by it stayed under the keyboard. A visual viewport that iOS 26 leaves short after the keyboard went (WebKit bug 297779) no longer counts as a keyboard once the field is left. `--di-visible-top` and `--di-visible-height` are unchanged: the visual viewport's `offsetTop` and `height`.
+- New story: `Shell/KeyboardInset` → Composer in a Home Screen app; the page's docs say when the keyboard counts as in.
+- Upgrade: drop a product's own keyboard detection for Home Screen apps.
+
 ## 0.53.0
 
 - `MenuSubmenu` drills in on a phone or a touch screen (`(max-width: 720px), (pointer: coarse)`), as a phone's own menus do: the menu around it (a `Menu`, or the `role="menu"` of a product's action sheet) shows the submenu's items in its place, under a back row with the item's label and a back chevron, and eases from its height to the submenu's; the items slide in, held still under `prefers-reduced-motion`. The focus goes to the first item; the back row, ArrowLeft or Escape return to the item that opened it. Before, the submenu opened as a box beside its item and covered the sheet, its item and the current choice. At a desk it still opens beside its item. New prop `backLabel` (default "Back"), read before the label on the back row: "Back, Remind me".
