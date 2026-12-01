@@ -1,22 +1,77 @@
+datAInsights Design System License
+
 Copyright © 2026 datAInsights GmbH
 
-All rights reserved.
+1. Definitions
 
-This repository is public so the datAInsights brand and its component
-workbench can be read. Making the files public does not grant a licence
-to use them.
+"Licensor" is datAInsights GmbH. The "Design System" is the material in
+this repository and in the package published from it: the source, the
+design, the tokens, the component interfaces, the styles and the
+documentation, except the third-party material named in section 7. A
+"datAInsights Product" is software that the Licensor publishes as its
+own product. A "Modified Product" is a datAInsights Product that someone
+other than the Licensor has changed. "You" is the person or legal entity
+exercising rights under this licence.
 
-Except for the third-party notices below, you may not copy, modify,
-distribute, sublicense, sell, or use the source, the design, the tokens,
-the component interfaces, or the brand assets in another product or
-publication. The brand assets include the mark, the wordmark, and the
-logo files in this repository. Written permission from datAInsights GmbH
-is required before any of that use.
+2. Grant
 
-Dependencies installed from the lockfile keep their own licences. Those
-licences are not changed by this file. The woff2 files published with
-the package are Space Grotesk, IBM Plex Sans and IBM Plex Mono, shipped under the SIL Open Font
-License, Version 1.1. Lucide icons remain under their own licence.
+Subject to the conditions below, the Licensor grants you a worldwide,
+non-exclusive, royalty-free, non-transferable licence to use, copy and
+modify the Design System, solely to build, run and distribute
+datAInsights Products and Modified Products, and to distribute it as
+part of them.
 
-The people, companies, and addresses in the stories are fictional
+3. Conditions
+
+a. Any other use is not permitted. In particular, you may not use the
+   Design System, or a part or a modified version of it, in your own
+   products or in products of third parties, or distribute it on its own.
+b. Whoever receives the Design System, or a part or a modified version
+   of it, from you must receive a copy of this licence. You may not
+   remove or change copyright and licence notices.
+c. You must state prominently in a modified version of the Design System
+   that you have changed it.
+
+4. Names and logos
+
+This licence grants no rights in the names and logos of datAInsights or
+of its products, including the mark, the wordmark and the logo files in
+this repository. A Modified Product built with the Design System must
+not suggest that the Licensor made or endorses the modification.
+
+5. No warranty
+
+As far as the law allows, the Design System is provided as is, without
+warranty or condition of any kind, express or implied, including
+merchantability, fitness for a particular purpose and non-infringement.
+
+6. Liability
+
+As far as the law allows, the Licensor is not liable for any damage
+arising from this licence or from the use of the Design System, whatever
+the legal ground. This does not limit liability for intent or gross
+negligence, for injury to life, body or health, or under mandatory
+product liability law.
+
+7. Third-party material
+
+Dependencies installed from the lockfile keep their own licences, which
+this licence does not change. The woff2 files published with the package
+are Space Grotesk, IBM Plex Sans and IBM Plex Mono, under the SIL Open
+Font License, Version 1.1. Lucide icons remain under their own licence.
+The people, companies and addresses in the stories are fictional
 placeholders.
+
+8. Termination
+
+If you use the Design System in breach of this licence, your licence
+ends automatically. If you stop the breach within 30 days of a notice
+from the Licensor, your licence is reinstated; a further breach after
+that ends it for good. Copies you received lawfully under this licence
+before it ended keep their licence for the recipients who did not breach
+it.
+
+9. Other rights
+
+All rights not expressly granted here are reserved. For any other use,
+ask datAInsights GmbH for written permission.

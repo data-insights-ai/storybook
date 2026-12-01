@@ -45,7 +45,7 @@ A release is the version bump, its `CHANGELOG.md` entry and the tag `vX.Y.Z` pus
 
 The git repository is public: https://github.com/data-insights-ai/storybook. A commit is world-readable and stays so after a later edit. The package `@data-insights-ai/ui` on GitHub Packages is public too: any GitHub account installs it with a token that has `read:packages`.
 
-Commit what can stay public: brand tokens, components, stories, invented sample copy, the licence. Keep out of files, stories, comments, commit messages and workflow logs: real people, their companies, domains and personal addresses; customer names and data; unpublished product or project names; credentials, tokens, `.env` values and internal hostnames; paths or links into private repositories; screenshots or exports that show a real account. Sample people use invented names with `name@data-insights.ai` addresses; the current sample operator is Nora Feld, `nora.feld@data-insights.ai`. `LICENSE` stays the datAInsights GmbH notice; do not replace it with an open-source licence.
+Commit what can stay public: brand tokens, components, stories, invented sample copy, the licence. Keep out of files, stories, comments, commit messages and workflow logs: real people, their companies, domains and personal addresses; customer names and data; unpublished product or project names; credentials, tokens, `.env` values and internal hostnames; paths or links into private repositories; screenshots or exports that show a real account. Sample people use invented names with `name@data-insights.ai` addresses; the current sample operator is Nora Feld, `nora.feld@data-insights.ai`. `LICENSE` is the datAInsights Design System License; do not replace it with an open-source licence.
 
 ## Documentation
 
