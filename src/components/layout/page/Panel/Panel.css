@@ -29,6 +29,15 @@
     min-width: 0;
   }
 
+  /*
+   * Beside a labelled action the title takes the width the action leaves and wraps balanced; the action drops below
+   * only when that is narrower than `--di-panel-title-min`.
+   */
+  .di-panel-header:has(> .di-panel-actions .di-btn:not(.di-btn-icon)) > .di-panel-titles {
+    flex-basis: 0;
+    min-width: min(var(--di-panel-title-min), 100%);
+  }
+
   .di-panel-title-row {
     display: flex;
     flex-wrap: wrap;
@@ -79,6 +88,7 @@
 
   .di-panel-actions {
     display: flex;
+    flex: 0 1 auto;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--di-gap-8);
@@ -99,6 +109,26 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+  }
+
+  /*
+   * A list on the card: the filter bar (or the selection bar in its place) belongs to the list under it, at the
+   * rhythm a page keeps for it, and the next page loading at the rows' end keeps a row's gap from them. The filter
+   * bar's sheet, a closed dialog, stands between the bar and the list in the markup.
+   */
+  .di-panel-content > :is(.di-filter-bar, .di-toolbar.is-list) + :not(dialog),
+  .di-panel-content > :is(.di-filter-bar, .di-toolbar.is-list) + dialog + * {
+    margin-top: var(--di-rhythm-toolbar);
+  }
+
+  /* Rows that open their records reach their target a gap above the first: the rhythm runs to the target. */
+  .di-panel-content > :is(.di-filter-bar, .di-toolbar.is-list) + :has(> .di-record-row.is-linked:first-child),
+  .di-panel-content > :is(.di-filter-bar, .di-toolbar.is-list) + dialog + :has(> .di-record-row.is-linked:first-child) {
+    margin-top: calc(var(--di-rhythm-toolbar) + var(--di-gap-8));
+  }
+
+  .di-panel-content > * + .di-loading-inline {
+    margin-top: var(--di-gap-12);
   }
 
   /* A table in a panel sits on the panel's surface: it drops a surface of its own. */

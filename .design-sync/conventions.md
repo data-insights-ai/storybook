@@ -89,6 +89,7 @@ Every example shows a component where it lives: content (a fact list, a figure, 
 | A list's own actions beside its search (create, export) | `ToolbarAction` in `FilterBarEnd`, a link with `href` or `render` when it opens a page: the icon alone on a phone | a `Button` with its label, which squeezes the search on a phone |
 | Records in a list that each open their own page | `RecordCard layout="row"` with `href` or `render`: the whole row is the target, a chevron at its end | an "Open" button in every row |
 | A message that stays on the page | `Notice` | `Toast`, the receipt of an action that already ran |
+| A list of records on its card | `Panel` with its title and one `PanelActions`, a `FilterBar`, `RecordCard layout="row"`s, and `EmptyState` or `Loading` in the rows' place, all inside the panel | a wrapper of its own around the rows or the states, a gap or padding by hand |
 | Nothing to show yet | `EmptyState` in the panel | an empty table, a `Notice` |
 | A label for a control without one | `Tooltip` | a tooltip holding a fact that is nowhere else |
 | A record read beside the decisions about it | `Split`, with what is read first (a verdict) in `SplitLead` | |

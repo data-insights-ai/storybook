@@ -203,6 +203,8 @@
     /* The sticky row above a list, the filter bar or the selection bar in its place: one field high with the air it needs. */
     --di-list-bar-h: calc(var(--di-field-height) + 2 * var(--di-gap-8));
     /* The search in a filter bar gives up width down to this before a filter folds; a phone of 360px in spacious keeps it, the Filters button and an action on one row. */
+    /* A panel's title keeps this much beside its actions before they drop below it. */
+    --di-panel-title-min: 12rem;
     --di-filter-bar-grow-min: 140px;
     /* A filter's button in the bar cuts a longer choice; its menu shows it whole. */
     --di-filter-select-max: 240px;
