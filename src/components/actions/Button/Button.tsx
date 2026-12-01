@@ -129,8 +129,10 @@ const unpressed: Partial<ButtonHTMLAttributes<HTMLButtonElement>> = {
  * `loading` sets `aria-busy` and `aria-disabled` and keeps the focus where
  * it was, its press (its click, double-click, key, pointer, mouse and touch
  * handlers, and a form's
- * submit through it) does nothing; `disabled`
- * is native and leaves the tab order; `shortcut` sets `aria-keyshortcuts`. On a
+ * submit through it) does nothing; `aria-disabled` does the same without
+ * the spinner: the button looks disabled, stays in the tab order, so a
+ * person can reach it and hear why it waits, and its press does nothing;
+ * `disabled` is native and leaves the tab order; `shortcut` sets `aria-keyshortcuts`. On a
  * touch screen every button, a small one and a link too, has a hit area of
  * at least 44px.
  */
@@ -218,22 +220,28 @@ export function Button(props: ButtonProps | LinkProps | RenderProps) {
     );
   }
 
-  const { type = "button", onClick, ...buttonRest } = rest as ButtonHTMLAttributes<HTMLButtonElement>;
+  const {
+    type = "button",
+    onClick,
+    "aria-disabled": ariaDisabled,
+    ...buttonRest
+  } = rest as ButtonHTMLAttributes<HTMLButtonElement>;
   /*
    * A native `disabled` would drop the focus to the page the moment the
-   * press starts the work; a busy button keeps it and swallows the press
-   * instead, including the click a form's implicit submit sends it.
+   * press starts the work, and takes the button out of the tab order; a busy
+   * button, or one the caller marks `aria-disabled`, keeps it and swallows
+   * the press instead, including the click a form's implicit submit sends it.
    */
-  const busy = loading && !disabled;
+  const held = !disabled && (loading || ariaDisabled === true || ariaDisabled === "true");
   return (
     <button
       {...buttonRest}
-      {...(busy ? unpressed : undefined)}
+      {...(held ? unpressed : undefined)}
       {...own}
       type={type}
       disabled={disabled}
-      aria-disabled={busy || undefined}
-      onClick={busy ? (event) => event.preventDefault() : onClick}
+      aria-disabled={held || undefined}
+      onClick={held ? (event) => event.preventDefault() : onClick}
     >
       {content}
     </button>

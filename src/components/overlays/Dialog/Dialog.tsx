@@ -41,6 +41,15 @@ export type DialogProps = {
   placement?: "side" | "center" | "bottom";
   /** `sm` a short question; `md` a form or a record; `lg` a table or two columns; `xl` a record read beside its source. */
   size?: "sm" | "md" | "lg" | "xl";
+  /**
+   * Where the focus lands when it opens, unless an element is marked
+   * `data-autofocus`: `field`, the first field, or the title with none;
+   * `title`, the title, so a screen reader reads the dialog first and no
+   * keyboard comes up. Default: `field`, but `title` for a `bottom` sheet
+   * on a touch screen, where a field would raise the keyboard over its
+   * choices.
+   */
+  initialFocus?: "field" | "title";
   /** With it the body and footer are one form: Enter in a field submits, the footer's submit button commits. */
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
   /** The body, and optionally one `DialogFooter`. */
@@ -67,8 +76,9 @@ export type DialogProps = {
  * `DialogFooter` — Cancel, then the one action that commits. All rows sit
  * on one surface at one inset, with no rule and no band.
  *
- * Built on the native `<dialog>`: focus moves in, to the first field or,
- * with none, to the title (never the close button), and is trapped; the
+ * Built on the native `<dialog>`: focus moves in, to the element marked
+ * `data-autofocus`, else by `initialFocus` to the first field or the
+ * title (never the close button), and is trapped; the
  * page behind is inert; Escape closes, and so does a press on the scrim
  * beside a `side` or `bottom` dialog; focus returns to what opened it.
  * Docked, the page is not inert, but focus lands and returns the same way,
@@ -103,7 +113,7 @@ function ModalDialog(props: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
-  useModalDialog(ref, open, ".di-dialog-title");
+  useModalDialog(ref, open, ".di-dialog-title", props.initialFocus);
   // Sized to the part the reader sees, so an on-screen keyboard neither slides the sheet away nor covers its footer.
   useKeyboardInset();
 
@@ -150,10 +160,12 @@ function DockedDialog(props: DialogProps & { side: HTMLElement }) {
   const opener = useRef<HTMLElement | null>(null);
   const toggle = useRef<HTMLElement | null>(null);
   const close = useRef(onClose);
+  const start = useRef(props.initialFocus);
   const shown = useRef(false);
   // Read before any other effect, before the dialog takes focus, as the modal one does.
   useInsertionEffect(() => {
     close.current = onClose;
+    start.current = props.initialFocus;
     if (open && !shown.current) {
       toggle.current = takePress();
       const active = document.activeElement;
@@ -174,7 +186,7 @@ function DockedDialog(props: DialogProps & { side: HTMLElement }) {
     const panel = ref.current;
     const marked = panel?.querySelector<HTMLElement>("[data-autofocus]");
     if (marked) marked.focus({ preventScroll: true });
-    else if (!focusFirstField(panel))
+    else if (!((start.current ?? "field") === "field" && focusFirstField(panel)))
       panel?.querySelector<HTMLElement>(".di-dialog-title")?.focus({ preventScroll: true });
     return () => {
       const target = opener.current;

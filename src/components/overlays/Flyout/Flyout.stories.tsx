@@ -6,6 +6,9 @@ import { Button } from "../../actions/Button";
 import { AppShellBar, AppShellBarEnd, AppShellBarKeep } from "../../shell/AppShellBar";
 import { Flyout, FlyoutFooter, FlyoutItem, FlyoutItems, FlyoutTrigger } from "./Flyout";
 import { TextLink } from "../../text/TextLink";
+import { TextField } from "../../forms/text/TextField";
+import { Stack } from "../../layout/arrange/Stack";
+import { Dialog, DialogFooter } from "../Dialog";
 import { FactList, Fact } from "../../records/FactList";
 import { onPanel } from "../../../../.storybook/onPanel";
 
@@ -185,5 +188,117 @@ export const InAScrollFrame: StoryObj = {
     await expect(panel.contains(document.elementFromPoint(middle.x, middle.y))).toBe(true);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
+  },
+};
+
+const people = ["Nora Feld", "Jonas Brandt", "Lea Hoffmann"];
+
+/*
+ * A panel that holds a field and opens a dialog of the page's own, as a product's composer does. The page passes a
+ * new `onOpenChange` on every render, which a keystroke in the field causes.
+ */
+function People({ marked = false }: { marked?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [renaming, setRenaming] = useState<string | null>(null);
+  return (
+    <div style={{ minHeight: 460 }}>
+      <AppShellBar>
+        <AppShellBarEnd moreLabel="More">
+          <AppShellBarKeep>
+            <Flyout id="people" title="People" open={open} onOpenChange={(next) => setOpen(next)}>
+              <FlyoutTrigger>
+                <Button variant="secondary" aria-expanded={open} aria-controls="people" onClick={() => setOpen(!open)}>
+                  People
+                </Button>
+              </FlyoutTrigger>
+              <Stack gap={8}>
+                <TextField
+                  id="people-search"
+                  label="Find a person"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                {people
+                  .filter((name) => name.toLowerCase().includes(query.toLowerCase()))
+                  .map((name, at) => (
+                    <Button
+                      key={name}
+                      variant="ghost"
+                      data-autofocus={marked && at === 1 ? "" : undefined}
+                      onClick={() => setRenaming(name)}
+                    >
+                      Rename {name}
+                    </Button>
+                  ))}
+              </Stack>
+            </Flyout>
+          </AppShellBarKeep>
+        </AppShellBarEnd>
+      </AppShellBar>
+      <Dialog
+        open={renaming !== null}
+        onClose={() => setRenaming(null)}
+        title={`Rename ${renaming ?? ""}`}
+        closeLabel="Close"
+        placement="center"
+      >
+        <TextField id="people-name" label="Name" defaultValue={renaming ?? ""} />
+        <DialogFooter>
+          <Button variant="secondary" onClick={() => setRenaming(null)}>
+            Cancel
+          </Button>
+        </DialogFooter>
+      </Dialog>
+    </div>
+  );
+}
+
+/**
+ * A panel with a field opens on it, and typing keeps the focus there: the page passes a new `onOpenChange` with every
+ * keystroke, which moves nothing.
+ */
+export const OpensOnItsField: StoryObj = {
+  render: () => <People />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "People" }));
+    const panel = await canvas.findByRole("dialog", { name: "People" });
+    const field = within(panel).getByRole("searchbox", { name: "Find a person" });
+    await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.type(field, "no");
+    await expect(field).toHaveValue("no");
+    await expect(field).toHaveFocus();
+    await expect(within(panel).getAllByRole("button", { name: /^Rename/ })).toHaveLength(1);
+  },
+};
+
+/** An element marked `data-autofocus` takes the focus in place of the first field. */
+export const OpensOnAMarkedElement: StoryObj = {
+  render: () => <People marked />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "People" }));
+    const panel = await canvas.findByRole("dialog", { name: "People" });
+    await waitFor(() => expect(within(panel).getByRole("button", { name: "Rename Jonas Brandt" })).toHaveFocus());
+  },
+};
+
+/** A dialog opened from the panel is the panel's layer: a press in it leaves the panel open beneath. */
+export const KeepsOpenUnderItsDialog: StoryObj = {
+  render: () => <People />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(canvas.getByRole("button", { name: "People" }));
+    const panel = await canvas.findByRole("dialog", { name: "People" });
+    await userEvent.click(within(panel).getByRole("button", { name: "Rename Nora Feld" }));
+    const dialog = await body.findByRole("dialog", { name: "Rename Nora Feld" });
+    await userEvent.click(within(dialog).getByRole("textbox", { name: "Name" }));
+    await expect(panel).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(body.queryByRole("dialog", { name: "Rename Nora Feld" })).toBeNull());
+    await expect(canvas.getByRole("dialog", { name: "People" })).toBeInTheDocument();
   },
 };

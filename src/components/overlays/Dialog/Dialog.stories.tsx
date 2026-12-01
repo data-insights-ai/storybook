@@ -294,6 +294,67 @@ export const APhonePickerAboveTheHomeIndicator: Story = {
   },
 };
 
+function SearchPicker(args: Args) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  return (
+    <Panel title="Activity" heading={2}>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Choose a source
+      </Button>
+      <Dialog {...args} open={open} onClose={() => setOpen(false)}>
+        <TextField
+          id="source-search"
+          label="Find a source"
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <ChoiceGroup legend="Source">
+          {sources.map((s) => (
+            <Radio key={s.name} id={`source-${s.host}`} name="source" label={s.name} />
+          ))}
+        </ChoiceGroup>
+      </Dialog>
+    </Panel>
+  );
+}
+
+/**
+ * A picker with a search above its choices. On a touch screen it opens on
+ * its title, so no keyboard comes up over the choices; a tap on the search
+ * brings it. With a mouse or a keyboard, the search takes the focus.
+ */
+export const APhonePickerWithASearch: Story = {
+  args: { placement: "bottom", title: "Choose a source", lede: undefined, eyebrow: undefined },
+  tags: ["pinned-viewport"],
+  globals: { viewport: { value: "phone", isRotated: false } },
+  render: (args) => <SearchPicker {...args} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Choose a source" }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Choose a source" });
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    await waitFor(() =>
+      expect(
+        coarse
+          ? within(dialog).getByRole("heading", { name: "Choose a source" })
+          : within(dialog).getByRole("searchbox", { name: "Find a source" }),
+      ).toHaveFocus(),
+    );
+  },
+};
+
+/** `initialFocus="title"` opens a form on its title: a screen reader reads what the dialog is before its first field. */
+export const OpensOnItsTitle: Story = {
+  args: { title: "Rename source", initialFocus: "title", lede: undefined, eyebrow: undefined },
+  render: (args) => <EditForm {...args} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Edit source" }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Rename source" });
+    await waitFor(() => expect(within(dialog).getByRole("heading", { name: "Rename source" })).toHaveFocus());
+  },
+};
+
 /** On a phone the picker spans the screen; above 600px it keeps a form's width, centred on the bottom edge. */
 async function expectPickerWidth(dialog: HTMLElement) {
   const page = dialog.ownerDocument.documentElement.clientWidth;
