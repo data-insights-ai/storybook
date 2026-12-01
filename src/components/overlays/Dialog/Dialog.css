@@ -73,6 +73,13 @@
     translate: 100% 0;
   }
 
+  /* On a phone a side dialog is a screen of its own: the whole width, its head on top and its footer pinned. */
+  @media (max-width: 720px) {
+    .di-dialog[data-placement="side"] {
+      width: 100vw;
+    }
+  }
+
   /* In the middle: a decision. It fades and settles down one step. */
   .di-dialog[data-placement="center"] {
     --di-dialog-width: var(--di-dialog-width-md);

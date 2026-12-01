@@ -1,11 +1,16 @@
 @layer components {
   /*
    * A row of the danger panel: the action and its cost at the start, the
-   * button at the end, dropping under the text on a narrow panel. Why the
+   * button at the end; in a narrow panel the button stands under the text,
+   * at its start, where the eye goes on. Why the
    * button is blocked sits under it, on its end edge. Rows are
    * a step of space apart, not ruled; only the panel's title is bold, so the
    * action's name is medium weight.
    */
+  .di-panel.is-danger {
+    container: di-danger / inline-size;
+  }
+
   .di-danger-action {
     display: flex;
     flex-wrap: wrap;
@@ -51,5 +56,28 @@
     flex-direction: column;
     align-items: flex-end;
     margin-inline-start: auto;
+  }
+}
+
+@layer components {
+  @container di-danger (max-width: 36rem) {
+    .di-danger-action {
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--di-gap-12);
+    }
+
+    .di-danger-action-text {
+      flex: none;
+    }
+
+    .di-danger-action-control {
+      align-items: flex-start;
+      margin-inline-start: 0;
+    }
+
+    .di-danger-action-note {
+      text-align: start;
+    }
   }
 }
