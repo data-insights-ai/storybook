@@ -36,6 +36,11 @@ function writing() {
   return field instanceof HTMLElement && field.isContentEditable;
 }
 
+/** A Home Screen app, whose window iOS shrinks with the keyboard (`display-mode: standalone`). */
+function standalone() {
+  return window.matchMedia("(display-mode: standalone)").matches;
+}
+
 /** The element that scrolls around `el`: a dialog's body, a feed, or else the page. */
 function frameOf(el: Element): Element | null {
   for (let at = el.parentElement; at; at = at.parentElement)
@@ -68,17 +73,21 @@ function showFocusedField(viewport: VisualViewport) {
  * was at this width by more than a browser bar. The window's own height is no measure: a Home Screen app on iOS
  * shrinks `innerHeight` with the keyboard too, and iOS 26 can leave the visible part short (and moved down) after
  * the keyboard went (WebKit bug 297779), which the focus rules out.
+ *
+ * Turning the phone starts the tallest anew from the visible part. Only a turn while typing outside a Home Screen app
+ * starts from the window's height, which a browser tab keeps whole under a keyboard, so a keyboard that stays in
+ * through the turn stays counted. Without typing, the window's height would make a part that iOS 26 left short count
+ * as a keyboard at the next focus; in a Home Screen app the window is as short as the visible part.
  */
 function follow(viewport: VisualViewport) {
   const root = document.documentElement;
   const zoomed = viewport.scale > 1.01;
   const width = Math.round(viewport.width * viewport.scale);
-  if (width !== across) {
-    // Turning the phone starts anew; a Safari tab's window still has its full height while a keyboard is in.
-    across = width;
-    tallest = Math.max(viewport.height, window.innerHeight);
-  }
   const typing = writing();
+  if (width !== across) {
+    across = width;
+    tallest = Math.max(viewport.height, typing && !standalone() ? window.innerHeight : 0);
+  }
   if (!typing && !zoomed) tallest = Math.max(tallest, viewport.height);
   const open = typing && !zoomed && viewport.height < tallest - keyboardMin;
   const inset = open ? Math.max(0, Math.round(tallest - viewport.offsetTop - viewport.height)) : 0;
@@ -155,9 +164,11 @@ function subscribe(listener: () => void) {
  * The keyboard is in while a field that takes typing is focused (a
  * textarea, a text-like input, contenteditable) and the visual viewport is
  * shorter than the tallest it was at this width by more than 150px; the
- * inset is measured from that tallest height, never from the window's,
- * which a Home Screen app on iOS shrinks with the keyboard. A pinch-zoomed
- * page has no keyboard.
+ * inset is measured from that tallest height. Turning the phone measures
+ * it anew from the visual viewport; only a turn while typing in a browser
+ * tab starts from the window's height, which a tab keeps whole under the
+ * keyboard, never in a Home Screen app, whose window iOS shrinks with it.
+ * A pinch-zoomed page has no keyboard.
  *
  * `Dialog` and the unsaved-changes bar (`Toolbar sticky="bottom"`) use it
  * themselves: a sheet is as tall as the part the reader sees and its footer

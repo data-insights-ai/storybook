@@ -258,6 +258,42 @@ export const APhonePicker: Story = {
   },
 };
 
+/** The home indicator of an iPhone's Home Screen app; a browser here has none, so the story sets the slot. */
+const homeIndicator = 34;
+
+/**
+ * In an iPhone's Home Screen app the picker stands over the home indicator,
+ * where a swipe leaves the app: its last row keeps that room under it. With
+ * a keyboard in, the sheet stands on the keyboard and keeps its inset only.
+ */
+export const APhonePickerAboveTheHomeIndicator: Story = {
+  args: { placement: "bottom", title: "Show entries from", lede: undefined, eyebrow: undefined },
+  tags: ["pinned-viewport"],
+  globals: { viewport: { value: "phone", isRotated: false } },
+  beforeEach: () => {
+    const root = document.documentElement;
+    root.style.setProperty("--di-safe-bottom", `${homeIndicator}px`);
+    return () => root.style.removeProperty("--di-safe-bottom");
+  },
+  render: (args) => <Picker {...args} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Last 7 days" }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Show entries from" });
+    await waitFor(() => expect(dialog.getAnimations().length).toBe(0));
+    const apply = within(dialog).getByRole("button", { name: "Apply" });
+    const room = () => dialog.getBoundingClientRect().bottom - apply.getBoundingClientRect().bottom;
+    await expect(room()).toBeGreaterThanOrEqual(homeIndicator);
+    const root = document.documentElement;
+    const inset = parseFloat(getComputedStyle(dialog).getPropertyValue("--di-dialog-inset"));
+    root.toggleAttribute("data-keyboard", true);
+    try {
+      await expect(Math.round(room())).toBe(Math.round(inset));
+    } finally {
+      root.toggleAttribute("data-keyboard", false);
+    }
+  },
+};
+
 /** On a phone the picker spans the screen; above 600px it keeps a form's width, centred on the bottom edge. */
 async function expectPickerWidth(dialog: HTMLElement) {
   const page = dialog.ownerDocument.documentElement.clientWidth;

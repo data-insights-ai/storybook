@@ -264,6 +264,16 @@ export function measureSpacing(surface: HTMLElement, surfaceOf: (el: Element) =>
   });
 }
 
+/*
+ * A surface on the window's bottom edge keeps the screen's safe area
+ * (`--di-safe-bottom`, an iPhone's home indicator) under its content where
+ * that is more than its inset: room for the screen, not an inset.
+ */
+function safeBelow(surface: HTMLElement): number {
+  if (surface.getBoundingClientRect().bottom < document.documentElement.clientHeight - 1) return 0;
+  return parseFloat(getComputedStyle(surface).getPropertyValue("--di-safe-bottom")) || 0;
+}
+
 export function spacingFindings(root: Element): string[] {
   const findings: string[] = [];
   const known = new Map<Element, boolean>();
@@ -277,7 +287,7 @@ export function spacingFindings(root: Element): string[] {
     const measured = measureSpacing(surface, surfaceOf);
     if (!measured) continue;
     const { above, below, edgeToEdge, gaps } = measured;
-    if (!edgeToEdge && above >= 0 && below >= 0 && Math.abs(above - below) > TOLERANCE)
+    if (!edgeToEdge && above >= 0 && below >= 0 && Math.abs(Math.max(above, safeBelow(surface)) - below) > TOLERANCE)
       findings.push(`${describe(surface)}: ${above.toFixed(0)}px above its content, ${below.toFixed(0)}px below`);
     for (const { from, to, gap } of gaps)
       if (gap >= -1 && !onScale(gap))

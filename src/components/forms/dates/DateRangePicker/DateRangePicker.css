@@ -307,7 +307,7 @@
     position: sticky;
     bottom: 0;
     margin-top: auto;
-    padding: var(--di-gap-12) var(--di-gap-16) calc(var(--di-gap-12) + env(safe-area-inset-bottom));
+    padding: var(--di-gap-12) var(--di-gap-16) calc(var(--di-gap-12) + var(--di-safe-bottom));
     border-top: 1px solid var(--di-border);
     background: var(--di-bg-surface);
   }

@@ -1,7 +1,18 @@
 import { useState, type AnchorHTMLAttributes, type MouseEvent } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { Archive, Bell, Building2, FileSearch, Gauge, RefreshCw, Settings, ShieldAlert, UserRound } from "lucide-react";
+import {
+  Archive,
+  Bell,
+  Building2,
+  FileSearch,
+  Gauge,
+  Plus,
+  RefreshCw,
+  Settings,
+  ShieldAlert,
+  UserRound,
+} from "lucide-react";
 import { AppShellBar, AppShellBarEnd } from "../../shell/AppShellBar";
 import { AppShellContent } from "../../shell/AppShellContent";
 import { Button } from "../../actions/Button";
@@ -850,6 +861,96 @@ export const ArrangedGroups: Story = {
     await userEvent.click(canvas.getByRole("menuitem", { name: "Move up" }));
     const headings = [...nav.querySelectorAll(".di-sb-group-toggle")].map((h) => h.textContent);
     await expect(headings).toEqual(["Pinned", "Records", "Monitor"]);
+  },
+};
+
+/* Headings with two actions beside them, one a single long word, as a product's messaging sidebar has them. */
+const headed = [
+  { name: "Channels", items: ["overview", "findings"] },
+  { name: "Direct messages", items: ["alerts"] },
+  { name: "Weitergeleitete Benachrichtigungen", items: ["archive"] },
+];
+
+function HeadedSidebar({ label, closeLabel }: { label: string; closeLabel: string }) {
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  const all = [...sections, ...records];
+  return (
+    <SidebarProvider skipLabel="Skip to content">
+      <Sidebar label={label} closeLabel={closeLabel}>
+        <SidebarContent>
+          {headed.map((group) => (
+            <SidebarGroup
+              key={group.name}
+              collapsed={collapsed.includes(group.name)}
+              onCollapsedChange={(c) =>
+                setCollapsed((cs) => (c ? [...cs, group.name] : cs.filter((n) => n !== group.name)))
+              }
+            >
+              <SidebarGroupLabel>{group.name}</SidebarGroupLabel>
+              <SidebarGroupAction>
+                <Button variant="ghost" size="sm" iconOnly aria-label={`Add to ${group.name}`}>
+                  <Plus aria-hidden />
+                </Button>
+                <Button variant="ghost" size="sm" iconOnly aria-label={`Options for ${group.name}`}>
+                  <Settings aria-hidden />
+                </Button>
+              </SidebarGroupAction>
+              <SidebarMenu>
+                {collapsed.includes(group.name)
+                  ? null
+                  : group.items.map((id) => {
+                      const item = all.find((i) => i.id === id)!;
+                      return (
+                        <SidebarMenuItem key={id}>
+                          <SidebarMenuButton label={item.label} href={`#/${id}`}>
+                            {item.icon}
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <AppShellContent>
+          <PageHeader eyebrow="Record">
+            <PageHeaderTitle>Headings beside actions</PageHeaderTitle>
+          </PageHeader>
+        </AppShellContent>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
+
+/**
+ * A group's heading with its actions beside it stays on one line in every
+ * density and never breaks inside a word: a heading longer than its room
+ * ends in an ellipsis, and its button keeps the whole name.
+ */
+export const HeadingsBesideActions: Story = {
+  tags: ["pinned-viewport"],
+  globals: { viewport: { value: "wide", isRotated: false } },
+  render: (args) => <HeadedSidebar label={args.label} closeLabel={args.closeLabel} />,
+  play: async ({ canvasElement }) => {
+    const nav = within(canvasElement).getByRole("navigation", { name: "Sections" });
+    for (const { name } of headed) {
+      const heading = within(nav).getByRole("button", { name }).querySelector<HTMLElement>(".di-sb-group-name")!;
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      const lines = new Set([...range.getClientRects()].filter((r) => r.width >= 1).map((r) => Math.round(r.top)));
+      await expect(lines.size, `${name} on one line`).toBe(1);
+      if (heading.scrollWidth > heading.clientWidth)
+        await expect(getComputedStyle(heading).textOverflow, `${name} cut with an ellipsis`).toBe("ellipsis");
+    }
+    // A short name has its room in every density; "Direct messages" beside a chevron and two actions is cut in spacious only.
+    const whole =
+      document.documentElement.dataset.density === "spacious" ? ["Channels"] : ["Channels", "Direct messages"];
+    for (const name of whole) {
+      const heading = within(nav).getByRole("button", { name }).querySelector<HTMLElement>(".di-sb-group-name")!;
+      await expect(heading.scrollWidth, `${name} whole`).toBeLessThanOrEqual(heading.clientWidth);
+    }
   },
 };
 

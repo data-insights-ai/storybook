@@ -103,8 +103,16 @@
     font-weight: var(--di-mono-label-weight);
     letter-spacing: var(--di-mono-label-tracking);
     text-transform: uppercase;
-    /* A heading longer than the sidebar ("En todos los espacios de trabajo") takes a second line instead of being cut at the edge. */
+    /*
+     * A heading longer than the sidebar ("En todos los espacios de trabajo")
+     * takes a second line instead of being cut at the edge, between words:
+     * never inside one, which the sidebar allows its items; a word of
+     * twelve letters or more hyphenates, as in any heading.
+     */
     text-wrap: balance;
+    overflow-wrap: normal;
+    hyphens: auto;
+    hyphenate-limit-chars: 12 5 5;
     color: var(--di-sidebar-muted);
   }
 
@@ -121,9 +129,29 @@
     min-width: 0;
   }
 
+  /*
+   * Beside its actions a heading is one line, as the row it heads: the
+   * row's gap stands between it and the actions, and a name longer than its
+   * room ends in an ellipsis; its button still carries the whole name.
+   */
+  .di-sb-group-head:has(> .di-sb-group-action) > .di-sb-group-label {
+    padding-inline-end: 0;
+    white-space: nowrap;
+  }
+
+  .di-sb-group-name {
+    min-width: 0;
+  }
+
+  .di-sb-group-head:has(> .di-sb-group-action) :is(.di-sb-group-label:not(.di-sb-group-toggle), .di-sb-group-name) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .di-sb-group-action {
     display: flex;
     flex: none;
+    gap: var(--di-gap-4);
     padding-bottom: var(--di-gap-6);
   }
 
