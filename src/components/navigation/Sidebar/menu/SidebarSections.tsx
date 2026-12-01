@@ -168,7 +168,7 @@ export function SidebarGroupLabel({
         <span className="di-sb-trailing" aria-hidden>
           {group.collapsed ? <ChevronRight /> : <ChevronDown />}
         </span>
-        {children}
+        <span className="di-sb-group-name">{children}</span>
       </button>
     );
   return (

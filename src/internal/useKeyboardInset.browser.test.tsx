@@ -25,9 +25,13 @@ const screenHeight = window.innerHeight;
 const saved = {
   viewport: Object.getOwnPropertyDescriptor(window, "visualViewport"),
   innerHeight: Object.getOwnPropertyDescriptor(window, "innerHeight"),
+  matchMedia: Object.getOwnPropertyDescriptor(window, "matchMedia"),
 };
+const matchMedia = window.matchMedia.bind(window);
 let viewport: SimulatedViewport;
 let innerHeight: number;
+/** The page runs as a Home Screen app: `display-mode: standalone` matches. */
+let homeScreen: boolean;
 let root: Root | undefined;
 let seen: KeyboardInset;
 
@@ -42,7 +46,13 @@ function Probe() {
 beforeEach(() => {
   viewport = new SimulatedViewport();
   innerHeight = screenHeight;
+  homeScreen = false;
   Object.defineProperty(window, "visualViewport", { configurable: true, get: () => viewport });
+  Object.defineProperty(window, "matchMedia", {
+    configurable: true,
+    value: (query: string) =>
+      query === "(display-mode: standalone)" ? { ...matchMedia(query), matches: homeScreen } : matchMedia(query),
+  });
   Object.defineProperty(window, "innerHeight", { configurable: true, get: () => innerHeight });
   const host = document.createElement("div");
   document.body.append(host);
@@ -69,6 +79,18 @@ function resize(height: number, offsetTop = 0) {
   viewport.dispatchEvent(new Event("resize"));
 }
 
+/** The screen's width upright, which is its height once the phone is turned. */
+const across = window.innerWidth;
+
+/** The phone is turned: the visual viewport is as wide as the screen was tall, the window as tall as it was wide. */
+function turn() {
+  viewport.width = screenHeight;
+  innerHeight = across;
+}
+
+/** Two frames, after which a focus has been measured. */
+const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+
 /** The keyboard comes in over a focused field; a Home Screen app shrinks the window with it. */
 function openKeyboard(standalone: boolean, offsetTop = 0) {
   field().focus();
@@ -80,6 +102,10 @@ describe.each([
   { mode: "a Safari tab, whose window keeps its height", standalone: false },
   { mode: "a Home Screen app, whose window shrinks with the keyboard", standalone: true },
 ])("in $mode", ({ standalone }) => {
+  beforeEach(() => {
+    homeScreen = standalone;
+  });
+
   test("the keyboard is in over a focused field and its inset is its height", async () => {
     openKeyboard(standalone);
     await expect.poll(() => seen.open).toBe(true);
@@ -107,6 +133,34 @@ describe.each([
     expect(rootStyle("--di-visible-top")).toBe("40px");
     expect(rootStyle("--di-visible-height")).toBe(`${screenHeight - keyboard}px`);
   });
+
+  test("a visible part left short after the keyboard went, then turned, is no keyboard at the next focus (iOS 26)", async () => {
+    openKeyboard(standalone);
+    await expect.poll(() => seen.open).toBe(true);
+    field().blur();
+    innerHeight = screenHeight;
+    await expect.poll(() => seen.open).toBe(false);
+    turn();
+    resize(across - keyboard);
+    await expect.poll(() => seen.height).toBe(across - keyboard);
+    field().focus();
+    await frames();
+    expect(seen.open).toBe(false);
+    expect(document.documentElement.hasAttribute("data-keyboard")).toBe(false);
+    // A keyboard that does come in takes the visible part further down.
+    resize(across - keyboard - 200);
+    await expect.poll(() => seen.open).toBe(true);
+  });
+});
+
+test("in a Safari tab a keyboard kept in through a turn still counts", async () => {
+  openKeyboard(false);
+  await expect.poll(() => seen.open).toBe(true);
+  turn();
+  resize(across - keyboard);
+  await expect.poll(() => seen.height).toBe(across - keyboard);
+  expect(seen.open).toBe(true);
+  expect(seen.inset).toBe(keyboard);
 });
 
 test("a shorter visible part with no field focused is the browser's bars, not a keyboard", async () => {
@@ -135,9 +189,7 @@ test("a pinch-zoomed page has no keyboard", async () => {
 });
 
 test("turning the phone measures the visible part anew", async () => {
-  const across = window.innerWidth;
-  viewport.width = screenHeight;
-  innerHeight = across;
+  turn();
   resize(across);
   await expect.poll(() => seen.height).toBe(across);
   field().focus();

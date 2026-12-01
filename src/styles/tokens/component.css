@@ -207,6 +207,8 @@
     --di-panel-title-min: 12rem;
     /* How far the toast region stands from the window's edge; a product with a bar of its own there raises it. */
     --di-toast-offset: var(--di-space-16);
+    /* What a surface on the window's bottom edge keeps free under its last row: an iPhone's home indicator. */
+    --di-safe-bottom: env(safe-area-inset-bottom, 0px);
     --di-filter-bar-grow-min: 140px;
     /* A filter's button in the bar cuts a longer choice; its menu shows it whole. */
     --di-filter-select-max: 240px;

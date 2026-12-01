@@ -2,6 +2,14 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.53.3
+
+- `Dialog` at the bottom (and at the side, which also stands on the window's bottom edge) keeps the screen's safe area under its last row: on an iPhone in a Home Screen app the row no longer lies on the home indicator, where a swipe leaves the app. The room is the larger of the dialog's inset and the new slot `--di-safe-bottom` (`env(safe-area-inset-bottom)`); while a keyboard is in, the sheet stands on the keyboard and keeps its inset only. `DateRangePicker`'s phone sheet reads the same slot.
+- `useKeyboardInset()`: turning the phone starts the tallest visible height from the visual viewport. Only a turn while typing in a browser tab starts from `window.innerHeight`, which a tab keeps whole under the keyboard, so a keyboard kept through the turn still counts. Before, every turn started from the window's height, and a visible part that iOS 26 left short (WebKit bug 297779) counted as a keyboard at the next focus: `data-keyboard` was set and `--di-keyboard-inset` held the missing part.
+- `SidebarGroupLabel` beside a `SidebarGroupAction` stays on one line in every density and never breaks inside a word: it gives up its end padding to the actions, a name longer than its room ends in an ellipsis, and the label keeps the whole name as its accessible name. With a chevron and two icon-only actions, "Direct messages" fits in compact and comfortable and is cut in spacious, whose mono labels keep their 0.1em tracking. A heading without actions still wraps, between words only, and hyphenates a word of twelve letters or more. Two actions in a heading stand a gap apart.
+- New stories: `Overlays/Dialog` → A Phone Picker Above The Home Indicator; `Navigation/Sidebar` → Headings Beside Actions.
+- Upgrade: drop a product's own padding of a bottom dialog for the home indicator; give a group heading's actions `iconOnly`.
+
 ## 0.53.2
 
 - `AppShellBarEnd`: the overflow button shown while its popover loads hands the focus to the loaded trigger. Before, a keyboard that had reached the button lost the focus to the page when the trigger replaced it.
