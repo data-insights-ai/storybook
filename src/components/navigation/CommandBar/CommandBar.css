@@ -173,8 +173,12 @@
     white-space: nowrap;
   }
 
-  /* A touch screen has no keys to press. */
+  /* A touch screen has no keys to press; the input row is a field, the 44px target in every density. */
   @media (pointer: coarse) {
+    .di-command-input {
+      height: max(var(--di-command-input-h), var(--di-target));
+    }
+
     .di-command-field {
       font-size: var(--di-font-size-500);
     }

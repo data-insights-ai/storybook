@@ -239,12 +239,6 @@
     transition: background-color var(--di-duration) var(--di-ease);
   }
 
-  @media (pointer: coarse) {
-    .di-dialog-close {
-      --di-dialog-close-hit: var(--di-target);
-    }
-  }
-
   .di-dialog-close:hover {
     background: var(--di-row-hover-bg);
     color: var(--di-text);

@@ -184,7 +184,7 @@ export function Button(props: ButtonProps | LinkProps | RenderProps) {
         "di-btn",
         `di-btn-${variant}`,
         `di-btn-${size}`,
-        size === "sm" && "di-hit",
+        "di-hit",
         iconOnly && "di-btn-icon",
         count !== null && "di-btn-counted",
         loading && "di-btn-loading",

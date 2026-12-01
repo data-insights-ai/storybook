@@ -24,7 +24,7 @@ export function ChoiceText({
 }) {
   return (
     <span className={cx("di-choice-text", hidden && "di-sr")}>
-      <label className="di-choice-label" htmlFor={id}>
+      <label className="di-choice-label di-hit" htmlFor={id}>
         {label}
       </label>
       {description === "" ? null : (

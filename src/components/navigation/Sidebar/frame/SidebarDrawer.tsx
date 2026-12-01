@@ -34,7 +34,7 @@ export default function SidebarDrawer({
         <Drawer.Backdrop className="di-sb-backdrop" />
         <Drawer.Viewport className="di-sb-viewport">
           <Drawer.Popup id={sidebarId} className="di-sb di-sb-drawer" aria-label={label} data-state="expanded">
-            <Drawer.Close className="di-sb-close" aria-label={closeLabel}>
+            <Drawer.Close className="di-sb-close di-hit" aria-label={closeLabel}>
               <X aria-hidden />
             </Drawer.Close>
             <nav className="di-sb-drawer-nav" aria-label={label}>

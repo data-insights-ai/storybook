@@ -129,8 +129,9 @@
 
   /*
    * A finger needs the target whatever the person chose: a row and an
-   * option are the target, and compact keeps its air but draws its
-   * controls at the comfortable heights.
+   * option, which touch their neighbours, are the target. Every other
+   * control keeps its look in every density; its hit area (`.di-hit`)
+   * reaches the target.
    */
   @media (pointer: coarse) {
     :root,
@@ -141,12 +142,6 @@
 
     [data-density="spacious"] {
       --di-row-h: 48px;
-    }
-
-    [data-density="compact"] {
-      --di-control-h-sm: 28px;
-      --di-control-h-md: 32px;
-      --di-control-h-lg: 36px;
     }
   }
 }

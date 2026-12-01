@@ -90,3 +90,40 @@
   align-items: center;
   gap: var(--di-gap-8);
 }
+
+/* The controls whose hit area the page draws, side by side as in a row. */
+.di-hit-specimen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--di-space-24);
+}
+
+.di-hit-note {
+  margin: 0;
+  max-inline-size: var(--di-measure-prose);
+  color: var(--di-text-muted);
+}
+
+/* The hit area drawn: a coarse pointer has it; a fine one sees where it would lie. */
+.di-hit-specimen .di-hit {
+  position: relative;
+}
+
+.di-hit-specimen .di-hit::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--di-target));
+  height: max(100%, var(--di-target));
+  translate: -50% -50%;
+  box-sizing: border-box;
+  border: 1px dashed var(--di-focus);
+}
+
+@media not (pointer: coarse) {
+  .di-hit-specimen .di-hit::after {
+    pointer-events: none;
+  }
+}

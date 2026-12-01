@@ -158,7 +158,7 @@ export function SidebarGroupLabel({
     return (
       <button
         type="button"
-        className="di-sb-group-label di-sb-group-toggle"
+        className="di-sb-group-label di-sb-group-toggle di-hit"
         id={group.labelId}
         aria-expanded={!group.collapsed}
         aria-controls={group.bodyId}

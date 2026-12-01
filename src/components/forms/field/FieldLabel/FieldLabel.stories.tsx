@@ -203,7 +203,8 @@ const frames: [string, string][] = [
 
 /**
  * Every input frame beside a Button of the same size: one tone, one border,
- * one radius, one height in each density, and icons and keys centred in
+ * one radius, one height in each density (on a touch screen the field is the
+ * 44px target and the button keeps its look), and icons and keys centred in
  * the frame. The play measures it, so a frame that drifts fails here.
  */
 export const FramesBesideAButton: Story = {
@@ -319,7 +320,11 @@ export const FramesBesideAButton: Story = {
     await Promise.all(document.getAnimations().map((a) => a.finished));
     const button = canvasElement.querySelector<HTMLElement>(".di-btn")!;
     const b = getComputedStyle(button);
-    const height = Math.round(button.getBoundingClientRect().height);
+    // Every frame is the field height; on a desk the button is too, and on a touch screen the field is the 44px
+    // target while the button keeps its look, its hit area reaching the target.
+    const height = Math.round(parseFloat(b.getPropertyValue("--di-field-height")));
+    if (!window.matchMedia("(pointer: coarse)").matches)
+      await expect(Math.round(button.getBoundingClientRect().height)).toBe(height);
     const first = canvasElement.querySelector<HTMLElement>(frames[0][1])!;
     const probe = document.createElement("div");
     probe.style.border = "1px solid var(--di-border-input)";
