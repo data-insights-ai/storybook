@@ -1,14 +1,12 @@
 @layer components {
   /*
-   * The control rides the trailing edge so a column of switches lines up.
-   * The column is a reading width, not the container's: in a wide form or
-   * dialog the switch stays within reach of its label.
+   * The control rides the trailing edge of its container, so a column of
+   * switches lines up with the other actions at the end of a card or a form.
    */
   .di-switch-row.is-row {
     flex-direction: row-reverse;
     justify-content: space-between;
     gap: var(--di-gap-16);
-    max-width: var(--di-switch-row-width, 36rem);
   }
 
   /* The track is a pill's height and nine fifths of it wide; the thumb travels the difference. */

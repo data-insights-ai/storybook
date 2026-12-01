@@ -2,6 +2,15 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.49.0
+
+- A list composes on its card by default. In a `Panel` the `FilterBar` (or the selection bar in its place) keeps the page's rhythm (`--di-rhythm-toolbar`) to what follows it, also with its sheet's dialog between them in the markup and when the first row is a linked `RecordCard`, whose target reaches above it; before, the bar touched the first row and its focus ring. The same holds on a `Page`. `Loading` after the rows keeps a row's gap from them. The filter bar and the empty state draw no band, frame or inset of their own on the card.
+- `RecordCard layout="row"` in a list (beside other rows) is at least the density's row height (`--di-row-h`, 44px on a touch screen), its content centred.
+- `Switch layout="row"` reaches its container's end, so its switch lines up with a card's other actions (before: at most 36rem wide; `--di-switch-row-width` is gone).
+- A `Panel`'s title beside a labelled action takes the width they leave and wraps balanced; the actions drop under it only when that is less than `--di-panel-title-min` (12rem). Before, a long title could break after its first word.
+- New stories: `Patterns/List on a card` (List on a card, Empty, Loading, Loading more), `Layout/Panel` → Long title beside an action, `Forms/Switch` → Row in a card.
+- Upgrade: drop a product's own gaps between a filter bar and its rows, its own padding around an empty state or a loading line on a card, and any `--di-switch-row-width`.
+
 ## 0.48.1
 
 - The first published release since 0.46.0: it carries 0.47.0 and 0.48.0, whose tags did not publish because a check failed on CI.

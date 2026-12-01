@@ -101,6 +101,19 @@ export const Row: Story = {
   args: { layout: "row" },
 };
 
+/** In a card the row reaches the card's end, so the switch lines up with the card's other actions. */
+export const RowInACard: Story = {
+  name: "Row in a card",
+  args: { layout: "row", title: "Notify on failure", description: "One message per failed batch." },
+  play: async ({ canvasElement }) => {
+    const row = canvasElement.querySelector<HTMLElement>(".di-switch-row")!;
+    const track = canvasElement.querySelector<HTMLElement>(".di-switch")!;
+    await expect(Math.round(track.getBoundingClientRect().right)).toBe(
+      Math.round(row.parentElement!.getBoundingClientRect().right),
+    );
+  },
+};
+
 /** Which is what `row` is for: several switches sharing one column. */
 export const SettingsColumn: Story = {
   parameters: { controls: { disable: true } },

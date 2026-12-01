@@ -39,8 +39,10 @@
   }
 
   /* A list page: the filter bar (or the selection bar in its place) belongs to the list under it. */
-  .di-page > :is(.di-filter-bar, .di-toolbar.is-list) + *,
-  .di-page-body > :is(.di-filter-bar, .di-toolbar.is-list) + * {
+  .di-page > :is(.di-filter-bar, .di-toolbar.is-list) + :not(dialog),
+  .di-page > :is(.di-filter-bar, .di-toolbar.is-list) + dialog + *,
+  .di-page-body > :is(.di-filter-bar, .di-toolbar.is-list) + :not(dialog),
+  .di-page-body > :is(.di-filter-bar, .di-toolbar.is-list) + dialog + * {
     margin-top: calc(var(--di-rhythm-toolbar) - var(--di-rhythm-section));
   }
 

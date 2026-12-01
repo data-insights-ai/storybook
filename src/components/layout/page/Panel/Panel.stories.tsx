@@ -462,6 +462,39 @@ export const ActionInHead: Story = {
   },
 };
 
+/** A long title beside a labelled action takes the width the action leaves and wraps balanced, never one word a line. */
+export const LongTitleBesideAnAction: Story = {
+  name: "Long title beside an action",
+  args: {
+    title: "Retention of sealed entries in the cold archive",
+    children: "Entries are kept for 400 days, then sealed into the cold archive.",
+  },
+  render: (args) => (
+    <div style={{ maxWidth: "26rem" }}>
+      <Panel {...args}>
+        <PanelActions>
+          <Button variant="secondary" size="sm">
+            Edit retention
+          </Button>
+        </PanelActions>
+        {args.children}
+      </Panel>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const title = canvas.getByText("Retention of sealed entries in the cold archive");
+    const edit = canvas.getByRole("button", { name: "Edit retention" }).getBoundingClientRect();
+    const titles = canvasElement.querySelector<HTMLElement>(".di-panel-titles")!.getBoundingClientRect();
+    const lines = Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight));
+    if (edit.top < titles.bottom) {
+      // Beside the action, the title reaches it.
+      await expect(edit.left - titles.right).toBeLessThanOrEqual(24);
+    }
+    await expect(lines).toBeLessThanOrEqual(3);
+  },
+};
+
 /** What a panel holds in practice: a measured value under its seal. */
 export const WithSealedValue: Story = {
   args: { title: "Manifest" },

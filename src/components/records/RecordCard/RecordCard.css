@@ -13,6 +13,13 @@
     padding: var(--di-inset-group);
   }
 
+  /* A row in a list is the density's row height at least, 44px on a touch screen, its content centred in it. */
+  .di-record-row:not(:only-child) {
+    box-sizing: border-box;
+    justify-content: center;
+    min-height: var(--di-row-h);
+  }
+
   /* Rows in a list keep the list's gap between them, and none outside the first and the last. */
   .di-record-row:not(:first-child) {
     padding-top: var(--di-gap-8);
