@@ -271,6 +271,8 @@ export { DensityProvider, densityChoices, densityLabels, useDensity } from "./co
 export type { Density, DensityLabels } from "./components/shell/DensityProvider";
 export type { ResolvedTheme, ThemeChoice } from "./components/shell/ThemeProvider";
 export { SkipLink } from "./components/shell/SkipLink";
+export { useKeyboardInset } from "./components/shell/KeyboardInset";
+export type { KeyboardInset } from "./components/shell/KeyboardInset";
 export { BrandLogo } from "./components/shell/BrandLogo";
 export type { BrandLogoShape, BrandLogoSize } from "./components/shell/BrandLogo";
 export { SignIn, SignInVersion } from "./components/shell/SignIn";

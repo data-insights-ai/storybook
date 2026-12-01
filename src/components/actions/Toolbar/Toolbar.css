@@ -54,7 +54,7 @@
     --di-surface-bg: var(--di-bg-chrome);
     --di-surface-shadow: var(--di-shadow-foot);
     position: sticky;
-    bottom: 0;
+    bottom: var(--di-keyboard-inset, 0px);
     z-index: 3;
     border-top: 1px solid var(--di-border);
   }
@@ -63,22 +63,25 @@
   .di-content .di-toolbar[data-sticky="bottom"] {
     position: fixed;
     inset-inline: var(--di-shell-start, 0px) 0;
-    bottom: 0;
+    bottom: var(--di-keyboard-inset, 0px);
     padding-inline: var(--di-content-pad);
     transition: inset-inline-start var(--di-duration-slow) var(--di-ease);
   }
 
-  /* The page keeps the band's height free at its end, so its last block always scrolls clear of it. */
+  /* The page keeps the band's height free at its end, and an on-screen keyboard's, so its last block always scrolls clear of both. */
   .di-content:has(.di-toolbar[data-sticky="bottom"]) {
     /* di-lint-allow density: the page's frame below its last block. */
-    padding-bottom: calc(var(--di-foot-bar-h, var(--di-foot-bar-min)) + var(--di-space-32));
+    padding-bottom: calc(
+      var(--di-foot-bar-h, var(--di-foot-bar-min)) + var(--di-space-32) + var(--di-keyboard-inset, 0px)
+    );
   }
 
-  /* Tab scrolls a field clear of the band, its ring included. */
+  /* Tab scrolls a field clear of the band and an on-screen keyboard under it, its ring included. */
   html:has(.di-toolbar[data-sticky="bottom"]) {
     --di-foot-bar-min: calc(var(--di-field-height) + 2 * var(--di-inset-group) + 1px);
     scroll-padding-bottom: calc(
-      var(--di-foot-bar-h, var(--di-foot-bar-min)) + var(--di-gap-8) + var(--di-focus-ring-reach)
+      var(--di-foot-bar-h, var(--di-foot-bar-min)) + var(--di-gap-8) + var(--di-focus-ring-reach) +
+        var(--di-keyboard-inset, 0px)
     );
   }
 

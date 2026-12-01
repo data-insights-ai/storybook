@@ -97,7 +97,8 @@ export const InAPanel: Story = {
 /**
  * A form read down one column, inside the panel that holds it: text and
  * email span the column, a select fits its options, a number is short, and
- * the buttons close it.
+ * the buttons close it. On a phone the select and the number take the
+ * column too, so their labels and help read on one measure.
  */
 export const Form: Story = {
   args: { variant: "form" },
@@ -124,8 +125,13 @@ export const Form: Story = {
     const canvas = within(canvasElement);
     const email = canvas.getByLabelText("Billing email").getBoundingClientRect().width;
     const seats = canvas.getByLabelText("Seats").getBoundingClientRect().width;
-    await expect(email).toBeGreaterThan(seats * 2);
     const role = canvas.getByLabelText("Default role for new members").getBoundingClientRect().width;
+    if (window.innerWidth <= 720) {
+      await expect(Math.round(seats)).toBe(Math.round(email));
+      await expect(Math.round(role)).toBe(Math.round(email));
+      return;
+    }
+    await expect(email).toBeGreaterThan(seats * 2);
     await expect(role).toBeLessThan(email);
   },
 };

@@ -303,10 +303,36 @@ export const Danger: Story = {
     await expect(leave).toHaveAccessibleDescription(note.textContent!);
     const [button, under] = [leave.getBoundingClientRect(), note.getBoundingClientRect()];
     await expect(under.top).toBeGreaterThanOrEqual(button.bottom);
-    await expect(Math.abs(under.right - button.right)).toBeLessThan(1);
+    // On its end edge beside the text; at its start where a narrow panel stacks the row.
+    await expect(Math.min(Math.abs(under.right - button.right), Math.abs(under.left - button.left))).toBeLessThan(1);
     // An opener stays quiet: the filled danger is only the final commit.
     const opener = canvas.getByRole("button", { name: "Delete organization" });
     await expect(getComputedStyle(opener).backgroundColor).not.toBe(resolve("--di-status-danger-dot"));
+  },
+};
+
+/** In a narrow danger panel (a phone, a side column) each row stacks: what it does, then its button under the text at its start. */
+export const DangerNarrow: Story = {
+  name: "Danger in a narrow panel",
+  args: { tone: "danger", title: "Danger zone", heading: 2, children: null },
+  render: (args) => (
+    <div style={{ maxWidth: "22rem" }}>
+      <Panel {...args}>
+        <DangerAction
+          title="Delete organization"
+          body="Members, invitations, connections and seats are removed. This cannot be undone."
+        >
+          <Button variant="danger">Delete organization</Button>
+        </DangerAction>
+      </Panel>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const text = canvas.getByText("Delete organization", { selector: "p" }).getBoundingClientRect();
+    const button = canvas.getByRole("button", { name: "Delete organization" }).getBoundingClientRect();
+    await expect(button.top).toBeGreaterThanOrEqual(text.bottom);
+    await expect(Math.abs(button.left - text.left)).toBeLessThan(1);
   },
 };
 

@@ -20,7 +20,7 @@ import { surfaceClass } from "../../../internal/surface";
 import { Eyebrow } from "../../text/Eyebrow";
 import { useShortcut } from "../../../internal/useShortcut";
 import { useModalDialog } from "../useModalDialog";
-import { useVisibleViewport } from "../../../internal/useVisibleViewport";
+import { useKeyboardInset } from "../../../internal/useKeyboardInset";
 import "./Dialog.css";
 
 export type DialogProps = {
@@ -104,7 +104,8 @@ function ModalDialog(props: DialogProps) {
   const titleId = useId();
 
   useModalDialog(ref, open, ".di-dialog-title");
-  useVisibleViewport(ref, open);
+  // Sized to the part the reader sees, so an on-screen keyboard neither slides the sheet away nor covers its footer.
+  useKeyboardInset();
 
   return (
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Esc and a press on the scrim close the dialog

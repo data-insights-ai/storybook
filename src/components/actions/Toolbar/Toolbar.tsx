@@ -1,6 +1,7 @@
 import { Children, isValidElement, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { cx } from "../../../internal/cx";
 import { takeSlot } from "../../../internal/slots";
+import { useKeyboardInset } from "../../../internal/useKeyboardInset";
 import { useListBarHeight } from "../../../internal/useListBarHeight";
 import { ToolbarEnd, ToolbarNote, ToolbarSelection } from "./ToolbarParts";
 import "./Toolbar.css";
@@ -119,12 +120,19 @@ export function Toolbar({
         className,
       )}
     >
+      {sticky === "bottom" ? <AboveTheKeyboard /> : null}
       {rest}
       {end}
       {note}
     </div>
   );
   return fillFirst ? <div className="di-toolbar-frame">{row}</div> : row;
+}
+
+/** The unsaved-changes bar stands above an on-screen keyboard (`--di-keyboard-inset`). */
+function AboveTheKeyboard() {
+  useKeyboardInset();
+  return null;
 }
 
 /* The page keeps room for the band at its foot and scrolls a focused field clear of it, so it needs the band's height. */

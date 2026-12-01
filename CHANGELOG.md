@@ -2,6 +2,16 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.51.0
+
+- `useKeyboardInset()`: follows an on-screen keyboard while any component uses it and returns `{ open, inset, top, height }`. On the root it keeps `--di-keyboard-inset` (what the keyboard covers from the window's bottom edge), `--di-visible-top` and `--di-visible-height` (the part the reader sees) and `data-keyboard` while a keyboard is in; when one comes in, the focused field is scrolled into view with its form. It replaces the dialog's own visual-viewport follower; `Dialog` and `Toolbar sticky="bottom"` use it themselves.
+- `Dialog` sheets are as tall as the part the reader sees, so their footer stays above the keyboard; the unsaved-changes bar (`Toolbar sticky="bottom"`) stands on the keyboard, and the page keeps the keyboard's height free at its end and in its scroll padding, so Tab and a tap bring a field clear of both.
+- A side `Dialog` is the whole width on a screen up to 720px (before: 400 or 480px of a wider phone).
+- On a screen up to 720px a form's select and number take the form's width.
+- A `DangerAction` in a narrow `Panel tone="danger"` (under 36rem) stacks: its text, then its button under it at the start.
+- New stories: `Shell/KeyboardInset` → Sheet above the keyboard, Bar above the keyboard, Composer on the keyboard (a phone with a simulated keyboard); `Layout/Panel` → Danger in a narrow panel; `Layout/Stack` → Form checks the phone measure.
+- Upgrade: set `interactive-widget=resizes-visual` in the viewport meta, call `useKeyboardInset()` once in the shell, pad a bar of your own by `--di-keyboard-inset` and read `data-keyboard` on the root for layouts of your own; drop a product's own visual-viewport hook, its full-width side dialog, form field and danger-row rules for phones.
+
 ## 0.50.0
 
 - `Menu` and `Flyout` open in the top layer (a manual popover) beside their trigger, tied to it by CSS anchor positioning where the browser has it and placed by script elsewhere, so no scroll frame, transformed row or stacking context cuts them off or covers them. Before, `Flyout` was absolutely positioned under its trigger.
