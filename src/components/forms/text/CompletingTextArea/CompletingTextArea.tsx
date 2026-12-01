@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useRef, useState } from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../../../../internal/cx";
 import type { LabelTrack } from "../../field/Field";
 import { FieldHint, type HintTone } from "../../field/FieldHint";
@@ -67,6 +67,14 @@ export function CompletingTextArea({
   // a value set from outside drops it, so Enter and Tab never splice elsewhere.
   const [open, setOpen] = useState<{ completion: Completion; text: string; caret: number }>();
   const [active, setActive] = useState(0);
+  // Where the caret goes once the taken completion is in the field: set in the commit that writes the text, before
+  // the next key can land, never in a later frame that could move a caret the reader has typed on from.
+  const caret = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    if (caret.current === null || ref.current?.value !== value) return;
+    ref.current.setSelectionRange(caret.current, caret.current);
+    caret.current = null;
+  }, [value]);
   const listId = `${id}-suggestions`;
   const shown = open && open.text === value && open.completion.items.length > 0 ? open.completion : undefined;
 
@@ -75,7 +83,8 @@ export function CompletingTextArea({
     const next = shown.apply(choice);
     onValueChange(next.text);
     setOpen(undefined);
-    requestAnimationFrame(() => ref.current?.setSelectionRange(next.caret, next.caret));
+    if (next.text === value) ref.current?.setSelectionRange(next.caret, next.caret);
+    else caret.current = next.caret;
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (!shown) return;
