@@ -2,6 +2,11 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.48.1
+
+- The first published release since 0.46.0: it carries 0.47.0 and 0.48.0, whose tags did not publish because a check failed on CI.
+- A `DataTable`'s foot keeps its text 12px from its edge in compact too (`--di-inset-tight`; before 8px).
+
 ## 0.48.0
 
 - The hit area is apart from the look. On a touch screen a control keeps the size and the place it has on a desk, in every density, and its hit area (`.di-hit`) reaches 44px round its centre: `Button` of every size and icon only (before: only `sm` and the link; `md` and `lg` grew to 44px), `TextLink`, a `Checkbox`'s or `Radio`'s label, `Dialog`'s close (before: grew to 44px), the sidebar drawer's close (before: grew to 44px) and a collapsible `SidebarGroup`'s heading. Compact no longer draws its controls at the comfortable heights on a touch screen. A field is still the 44px target itself (its frame is where a finger writes), and so are rows and options, which touch their neighbours, and the command bar's input row; a button in a `FilterBar` or a `Toolbar` that holds a field stands as tall as the field, so the row stays one line.
