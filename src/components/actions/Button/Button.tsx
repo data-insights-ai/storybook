@@ -132,7 +132,7 @@ const unpressed: Partial<ButtonHTMLAttributes<HTMLButtonElement>> = {
  * submit through it) does nothing; `disabled`
  * is native and leaves the tab order; `shortcut` sets `aria-keyshortcuts`. On a
  * touch screen every button, a small one and a link too, has a hit area of
- * at least 40px.
+ * at least 44px.
  */
 export function Button(props: ButtonProps | LinkProps | RenderProps) {
   const {
@@ -166,6 +166,8 @@ export function Button(props: ButtonProps | LinkProps | RenderProps) {
     <>
       {loading && !link ? <span className="di-btn-spinner" aria-hidden /> : null}
       {children}
+      {/* A space between the label and the count, so the text that is seen reads "Filters 1", as the name does. */}
+      {count !== null ? " " : null}
       {count !== null ? (
         <span className="di-btn-badge" aria-hidden="true">
           <Badge tone="neutral">{count}</Badge>

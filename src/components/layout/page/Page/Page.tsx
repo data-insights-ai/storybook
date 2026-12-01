@@ -112,13 +112,15 @@ function useWideFrame(page: HTMLElement | null) {
  * head does: under the app bar and the toolbar.
  */
 const ABOVE_CONTENT = ".di-page-head, .di-tabs";
+/** The row above a list: the filter bar, or the selection bar in its place. */
+const LIST_BAR = ".di-filter-bar, .di-toolbar.is-list";
 
 function useContentTop(page: HTMLElement | null, body: HTMLElement | null, side: HTMLElement | null, wide: boolean) {
   useLayoutEffect(() => {
     if (!page || !body || !side || !wide) return;
     const measure = () => {
       const origin = body.getBoundingClientRect().top;
-      const toolbar = body.querySelector<HTMLElement>(".di-toolbar.is-list");
+      const toolbar = body.querySelector<HTMLElement>(LIST_BAR);
       const toolbarList = toolbar ? listAfter(body, toolbar) : null;
       const sheetList = side.querySelector(".di-page-companion") ? null : body.querySelector(`[${SIDE_LIST}]`);
       const list = sheetList ?? toolbarList;
@@ -147,7 +149,7 @@ function useContentTop(page: HTMLElement | null, body: HTMLElement | null, side:
     measure();
     const observer = new ResizeObserver(() => measure());
     observer.observe(body);
-    for (const el of body.querySelectorAll(`:scope > :is(${ABOVE_CONTENT}), .di-toolbar.is-list`)) observer.observe(el);
+    for (const el of body.querySelectorAll(`:scope > :is(${ABOVE_CONTENT}), ${LIST_BAR}`)) observer.observe(el);
     const opened = new MutationObserver(() => {
       if (measure()) side.scrollIntoView({ block: "nearest" });
     });

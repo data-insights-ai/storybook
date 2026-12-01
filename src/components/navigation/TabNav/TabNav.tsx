@@ -29,7 +29,7 @@ import "./TabNav.css";
  *
  * Accessibility: a `nav` named by `label`; each link is a tab stop, and
  * the current one has `aria-current="page"`; a group is a `group` named by
- * its label. On a touch screen each link is 40px tall.
+ * its label. On a touch screen each link is 44px tall.
  */
 export function TabNav({
   label,

@@ -130,7 +130,7 @@
     color: var(--di-text-subtle);
   }
 
-  /* A finger gets the 40px target whatever the density; seven slots still fit a phone. */
+  /* A finger gets the 44px target whatever the density; seven slots still fit a phone. */
   @media (pointer: coarse) {
     .di-pages {
       --di-pages-glyph-inset: calc((var(--di-target) - var(--di-icon-sm)) / 2);

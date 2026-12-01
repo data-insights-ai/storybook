@@ -233,7 +233,7 @@
       min-width: var(--di-field-height);
     }
 
-    /* A small button keeps its look; the target around it grows to 40px. */
+    /* A small button keeps its look; the target around it grows to 44px. */
     .di-btn-sm,
     .di-btn-link {
       position: relative;

@@ -42,7 +42,7 @@ export function CursorTableFailed({ children }: { children: ReactNode }) {
  * set, pass a `TableEmpty` child: a list it empties keeps the table and its
  * head, with that line in its body.
  *
- * **Anatomy:** children as `InfiniteTable` takes them (`Toolbar`,
+ * **Anatomy:** children as `InfiniteTable` takes them (`FilterBar`,
  * `TableHead`, a `TableEmpty`), plus `CursorTableEmpty` and
  * `CursorTableFailed`.
  */

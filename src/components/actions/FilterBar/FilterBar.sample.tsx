@@ -1,24 +1,38 @@
 import { Ellipsis } from "lucide-react";
 import { useState } from "react";
 import { ChoiceGroup } from "../../forms/choice/ChoiceGroup";
+import { FilterSelect } from "../../forms/select/FilterSelect";
 import { SearchField } from "../../forms/text/SearchField";
-import { Select } from "../../forms/select/Select";
 import { TextField } from "../../forms/text/TextField";
 import { Menu, MenuItem } from "../Menu";
 import { Button } from "../Button";
 import { FilterBar, FilterBarEnd, FilterBarItem, FilterBarSheet, type FilterBarProps } from "./FilterBar";
 
-export type Criteria = { q: string; severity: string; owner: string; view: string; tag: string };
+export type Criteria = {
+  q: string;
+  severity: "" | "critical" | "high";
+  owner: "" | "me" | "none";
+  view: string;
+  sort: "newest" | "oldest" | "severity";
+  tag: string;
+};
+
+export const none: Criteria = { q: "", severity: "", owner: "", view: "", sort: "newest", tag: "" };
 
 const idFor = (id: string, place: string) => (place === "sheet" ? `${id}-sheet` : id);
 
-/** A list's filters: the search, two selects and a quick view inline, a tag only in the sheet. */
+/**
+ * A list's filters: the search, two filters, a quick view and the sort
+ * inline, a tag only in the sheet, a menu at the end.
+ */
 export function CaseFilterBar({
-  initial = { q: "", severity: "", owner: "", view: "", tag: "" },
+  initial = none,
   sheet = "complete",
+  sticky,
 }: {
   initial?: Criteria;
   sheet?: FilterBarProps["sheet"];
+  sticky?: FilterBarProps["sticky"];
 }) {
   const [criteria, setCriteria] = useState(initial);
   const [menu, setMenu] = useState(false);
@@ -33,13 +47,15 @@ export function CaseFilterBar({
       clearLabel="Clear all"
       count={criteria.tag ? 1 : 0}
       sheet={sheet}
-      onClear={() => setCriteria({ q: "", severity: "", owner: "", view: "", tag: "" })}
+      sticky={sticky}
+      onClear={() => setCriteria(none)}
     >
       <FilterBarItem name="search" keep grow>
         {(place) => (
           <SearchField
             id={idFor("case-search", place)}
             label="Search cases"
+            placeholder="Title, host or operator"
             value={criteria.q}
             onChange={(event) => set({ q: event.target.value })}
           />
@@ -47,32 +63,34 @@ export function CaseFilterBar({
       </FilterBarItem>
       <FilterBarItem name="severity" active={criteria.severity !== ""}>
         {(place) => (
-          <Select
-            id={idFor("case-severity", place)}
+          <FilterSelect
+            id="case-severity"
+            place={place}
             label="Severity"
-            hideLabel={place === "bar"}
+            all="Any severity"
             value={criteria.severity}
-            onChange={(event) => set({ severity: event.target.value })}
-          >
-            <option value="">Any severity</option>
-            <option value="critical">Critical</option>
-            <option value="high">High</option>
-          </Select>
+            options={[
+              { value: "critical", label: "Critical" },
+              { value: "high", label: "High" },
+            ]}
+            onChange={(severity) => set({ severity })}
+          />
         )}
       </FilterBarItem>
       <FilterBarItem name="owner" active={criteria.owner !== ""}>
         {(place) => (
-          <Select
-            id={idFor("case-owner", place)}
+          <FilterSelect
+            id="case-owner"
+            place={place}
             label="Owner"
-            hideLabel={place === "bar"}
+            all="Anyone"
             value={criteria.owner}
-            onChange={(event) => set({ owner: event.target.value })}
-          >
-            <option value="">Anyone</option>
-            <option value="me">Assigned to me</option>
-            <option value="none">Unassigned</option>
-          </Select>
+            options={[
+              { value: "me", label: "Assigned to me" },
+              { value: "none", label: "Unassigned" },
+            ]}
+            onChange={(owner) => set({ owner })}
+          />
         )}
       </FilterBarItem>
       <FilterBarItem name="view" active={criteria.view !== ""}>
@@ -90,6 +108,23 @@ export function CaseFilterBar({
             ]}
             value={criteria.view}
             onChange={(view: string) => set({ view })}
+          />
+        )}
+      </FilterBarItem>
+      <FilterBarItem name="sort">
+        {(place) => (
+          <FilterSelect
+            id="case-sort"
+            place={place}
+            kind="sort"
+            label="Sort by"
+            value={criteria.sort}
+            options={[
+              { value: "newest", label: "Newest" },
+              { value: "oldest", label: "Oldest" },
+              { value: "severity", label: "Severity" },
+            ]}
+            onChange={(sort) => set({ sort: sort || "newest" })}
           />
         )}
       </FilterBarItem>

@@ -1,0 +1,35 @@
+@layer components {
+  /* The button reads as a filter, not a form field: its choice in the label, the icons quiet. */
+  .di-filter-select {
+    max-width: var(--di-filter-select-max);
+  }
+
+  .di-filter-select > svg {
+    color: var(--di-text-muted);
+  }
+
+  /* A long choice is cut; the menu shows it whole. */
+  .di-filter-select-value {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Set to anything but everything: the selection look of a set filter tag, inside its 2px edge. */
+  .di-btn.di-filter-select.is-set,
+  .di-btn.di-filter-select.is-set:hover:not(:disabled) {
+    border-color: var(--di-choice-selected-edge);
+    background: var(--di-choice-selected-bg);
+    box-shadow: inset 0 0 0 1px var(--di-choice-selected-edge);
+    color: var(--di-choice-selected-fg);
+  }
+
+  .di-filter-select.is-set > svg {
+    color: currentColor;
+  }
+
+  /* The ring sits on the set edge, so the two read as one thicker edge, never two rings. */
+  .di-filter-select.is-set:focus-visible {
+    outline-offset: 0;
+  }
+}

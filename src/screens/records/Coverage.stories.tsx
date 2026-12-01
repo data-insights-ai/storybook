@@ -28,12 +28,19 @@ export const Sources: Story = {
   },
 };
 
-/** The filter removed: every table, the arriving ones after the gaps. */
+/** The filter removed: every table, the arriving ones after the gaps. On a phone the filter is in the sheet. */
 export const AllTables: Story = {
   name: "All tables",
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Show every table" }));
+    const inBar = canvas.queryByRole("button", { name: "Show every table" });
+    if (inBar) await userEvent.click(inBar);
+    else {
+      await userEvent.click(canvas.getByRole("button", { name: "Filters, 1 set" }));
+      const sheet = within(await within(document.body).findByRole("dialog", { name: "Filters" }));
+      await userEvent.click(sheet.getByRole("button", { name: "Show every table" }));
+      await userEvent.click(sheet.getByRole("button", { name: "Done" }));
+    }
     await waitFor(() => expect(canvas.getAllByRole("row")).toHaveLength(13));
   },
 };

@@ -6,9 +6,9 @@ import "./LoadingTable.css";
 const widths = [132, 98, 154, 112, 140, 88, 120];
 
 /**
- * The `DataTable` frame with its toolbar, head and rules drawn, bars for the
+ * The `DataTable` frame with its filter bar, head and rules drawn, bars for the
  * values. Given a `status`, the rows are the status region and wait for the
- * delay, while the frame and the toolbar stand from the first frame.
+ * delay, while the frame and the filter bar stand from the first frame.
  */
 export function LoadingTable({
   rows,
@@ -21,7 +21,7 @@ export function LoadingTable({
   index: boolean;
   status?: { label: string; shown: boolean };
   className?: string;
-  /** The table's `Toolbar`. */
+  /** The table's `FilterBar`. */
   children?: ReactNode;
 }) {
   return (

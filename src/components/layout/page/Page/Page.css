@@ -37,9 +37,9 @@
     margin-bottom: calc(var(--di-rhythm-header) - var(--di-rhythm-section));
   }
 
-  /* A list page: the toolbar belongs to the list under it. */
-  .di-page > .di-toolbar.is-list + *,
-  .di-page-body > .di-toolbar.is-list + * {
+  /* A list page: the filter bar (or the selection bar in its place) belongs to the list under it. */
+  .di-page > :is(.di-filter-bar, .di-toolbar.is-list) + *,
+  .di-page-body > :is(.di-filter-bar, .di-toolbar.is-list) + * {
     margin-top: calc(var(--di-rhythm-toolbar) - var(--di-rhythm-section));
   }
 
@@ -68,7 +68,7 @@
 
   /* Level with the list (or, without one, the content), not with the
      header and filters above it; Page measures that line. Scrolled, it sticks
-     with the table's head, under the app bar and the list's toolbar.
+     with the table's head, under the app bar and the list's filter bar.
      From wherever it stands it ends a page's end padding above the window's
      edge, so it adds no scroll to a short page. In a very short window it
      stays as tall as it is wide, and the page scrolls to show the rest. */

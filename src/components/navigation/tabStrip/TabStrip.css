@@ -88,7 +88,7 @@
     display: inline-flex;
   }
 
-  /* A finger gets the 40px target whatever the density. */
+  /* A finger gets the 44px target whatever the density. */
   @media (pointer: coarse) {
     .di-tab {
       height: var(--di-target);

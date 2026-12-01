@@ -43,11 +43,11 @@ const meta = {
         component: [
           "**Purpose:** one record, read at a glance: what it is, its state, and what is on record against it.",
           "**When to use:** a few records side by side (sources, watched entities, channels), a measured value with what a model read into it, or a list of records as rows (sessions, devices). **When not to:** many rows to scan, sort or select are a `DataTable`; the facts of the one record a page is about are a `FactList` in a `Panel`; a proposal that asks for a decision is a `ProposalPanel`; a lone number is a `Figure`.",
-          '**Anatomy:** the head (`RecordMark`, the title with `RecordBadge` beside it and `RecordCount` or `RecordDetail` under it, then `RecordStatus` and `RecordActions` at the end), the body in the order written (`RecordValue`, `RecordBody` with a `Figure` and a `Sparkline`, `RecordLines`, a `FactList layout="pairs"`, `RecordInsight` with `RecordBasis` and its actions), and `RecordFooter` last.',
+          '**Anatomy:** the head (`RecordMark`, the title with `RecordBadge` beside it and `RecordCount` or `RecordDetail` and the `description` under it, then `RecordStatus` and `RecordActions` at the end), the body in the order written (`RecordValue`, `RecordBody` with a `Figure` and a `Sparkline`, `RecordLines`, a `FactList layout="pairs"`, `RecordInsight` with `RecordBasis` and its actions), and `RecordFooter` last.',
           '**Variants:** `layout="card"` stands on its own surface; `layout="row"` is one line of a list inside a `Panel`, without a surface. `heading` sets the title\'s level (2, 3) or `false` when the record is not a section of the page (a row, a channel in a grid). A record that opens its own page takes `href` (or a router\'s link in `render`): the title is the link and the whole record the target, tinted on hover; a linked row without actions ends in a chevron.',
           "**Narrow:** below 400px the name keeps its line. The state and the labelled actions move under the name, where the actions wrap onto as many lines as they need; a control that is only an icon (a play button, a menu, the chevron) stays at the record's end, beside the name.",
           "**States:** the state is a `StatusPill` in `RecordStatus` (running, paused, failed, this device). A label for the reader rather than the record's state (new, beta) is a `Badge` in `RecordBadge`, beside the name. A record without an insight has no `RecordInsight`; a claim waiting for review keeps it, with the asked-for action first.",
-          '**Content rules:** the title names the record (a host, a person, a device), not its kind. Under it one count or one detail line; a detail string breaks only between its " · " items, so a timestamp never splits. An insight is one or two sentences; its basis names the sources and the confidence. One primary action, the one the insight asks for; the others are secondary.',
+          '**Content rules:** the title names the record (a host, a person, a device), not its kind. Under it one count or one detail line; a detail string breaks only between its " · " items, so a timestamp never splits. A sentence (what a channel is for, the first line of a message) is the `description`, in the reading face; never a detail line, which is the meta track for facts. An insight is one or two sentences; its basis names the sources and the confidence. One primary action, the one the insight asks for; the others are secondary.',
           "**Accessibility:** a card is an `article` named by its heading; a row is a `div` in the list it belongs to. The state is a word, never a colour alone. The sparkline names its shape in its label. A linked record is announced by its title as a link; the chevron is hidden from screen readers, and the record's own controls keep their own names and press.",
         ].join("\n\n"),
       },
@@ -409,6 +409,40 @@ export const Channels: Story = {
       range.selectNodeContents(term);
       await expect(new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size).toBe(1);
     }
+  },
+};
+
+/**
+ * A list of rows with a sentence each: the `description` sits under the
+ * name in the reading face, the trailing control stays centred on the row.
+ */
+export const WithDescription: Story = {
+  render: () => (
+    <Panel title="Channels" heading={2}>
+      <div>
+        <RecordCard
+          title="#engineering"
+          layout="row"
+          heading={false}
+          description="Builds, reviews and releases. Ask here before you merge to main."
+        >
+          <RecordActions>
+            <Button variant="secondary" size="sm">
+              Join
+            </Button>
+          </RecordActions>
+        </RecordCard>
+        <RecordCard title="#random" layout="row" heading={false} href="#random" description="Anything goes." />
+      </div>
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    const text = canvasElement.querySelector(".di-record-description")!;
+    await expect(getComputedStyle(text).fontFamily).not.toMatch(/Mono/);
+    const row = canvasElement.querySelector(".di-record-head")!.getBoundingClientRect();
+    const join = within(canvasElement).getByRole("button", { name: "Join" }).getBoundingClientRect();
+    if (window.innerWidth > 600)
+      await expect(Math.abs(join.top + join.height / 2 - (row.top + row.height / 2))).toBeLessThanOrEqual(1);
   },
 };
 

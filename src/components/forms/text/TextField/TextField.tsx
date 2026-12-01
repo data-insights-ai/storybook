@@ -47,7 +47,7 @@ export function TextField({
   labelTrack?: LabelTrack;
   /**
    * Keeps the label for assistive technology only, for a field whose
-   * place already names it, such as a date in a list toolbar.
+   * place already names it, such as a date in a filter bar.
    */
   hideLabel?: boolean;
   /** Identifiers, hashes and timestamps are typed in the mono track. */

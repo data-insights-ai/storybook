@@ -19,7 +19,7 @@ const DensityContext = createContext<DensityState>({ density: "comfortable", set
  * Density is not size: a `Button size="lg"` stays the larger button in
  * either density. A region that must differ from the person's choice (a
  * dense log inside a comfortable page) sets `data-density` on its own
- * element; on a touch screen compact never shrinks a hit area below 40px.
+ * element; on a touch screen compact never shrinks a hit area below 44px.
  */
 export function DensityProvider({
   value = "comfortable",

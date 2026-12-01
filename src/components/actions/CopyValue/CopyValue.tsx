@@ -24,7 +24,7 @@ import "./CopyValue.css";
  * whole.
  *
  * **Accessibility:** the button is named by `copyLabel`; the copied word is
- * read from a polite live region. On a touch screen its hit area is 40px.
+ * read from a polite live region. On a touch screen its hit area is 44px.
  */
 export function CopyValue({
   value,

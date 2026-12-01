@@ -11,7 +11,7 @@ import "./SearchField.css";
  * page (the first visible one answers); the key sits inside the control
  * because that is where the operator looks for it. Any other `shortcut`
  * is decoration only, bound by the caller. It is as tall as every other
- * field, so a toolbar of a search, selects and buttons is one height.
+ * field, so a filter bar of a search, filters and buttons is one height.
  */
 export function SearchField({
   id = "search",

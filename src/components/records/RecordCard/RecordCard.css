@@ -99,6 +99,15 @@
     overflow-wrap: anywhere;
   }
 
+  /* A sentence a person reads, under the name: the reading face, not the meta track. */
+  .di-record-description {
+    font-size: var(--di-font-size-400);
+    line-height: var(--di-leading-snug);
+    color: var(--di-text-muted);
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+
   .di-record-count,
   .di-record-detail,
   .di-record-footer,

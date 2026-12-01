@@ -94,11 +94,13 @@
   }
 
   /*
-   * The smallest hit area on a touch screen, in either density, and the
-   * smallest anywhere (WCAG 2.2 SC 2.5.8), compact included.
+   * The smallest hit area on a touch screen, in either density: 44px, the
+   * size of WCAG 2.2 SC 2.5.5 and the platforms' own guidelines, so a
+   * finger hits a field, a button or a row without aiming. `--di-target-min`
+   * is the smallest anywhere (SC 2.5.8), compact included.
    */
   :root {
-    --di-target: 40px;
+    --di-target: 44px;
     --di-target-min: 24px;
   }
 }

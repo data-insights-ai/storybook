@@ -14,6 +14,10 @@ import {
   DialogFooter,
   Fact,
   FactList,
+  FilterBar,
+  FilterBarEnd,
+  FilterBarItem,
+  FilterSelect,
   Loading,
   Notice,
   NoticeAction,
@@ -36,9 +40,7 @@ import {
   TableFooter,
   TableHead,
   TableRow,
-  Toolbar,
   ToolbarAction,
-  ToolbarEnd,
   useShortcut,
 } from "../..";
 import { listWords, members, type Member, type Role } from "./members.sample";
@@ -47,7 +49,7 @@ const pageSize = 6;
 
 /**
  * A list page: the header orients and holds the one primary action, the
- * search toolbar narrows the list, the table sits on a panel with its count
+ * filter bar narrows the list, the table sits on a panel with its count
  * and pages under it, and a row opens its member beside the list. While the
  * list loads it keeps its shape; when it fails it says so in its place.
  */
@@ -92,33 +94,47 @@ export function ListPageScreen({
           </PageHeaderAside>
         </PageHeader>
 
-        <Toolbar label={w.filter} role="search">
-          <SearchField
-            ref={search}
-            id="screen-members-search"
-            label={w.search}
-            placeholder={w.searchHint}
-            shortcut="/"
-            value={q}
-            onChange={(e) => (setQ(e.target.value), setPage(1))}
-          />
-          <Select
-            id="screen-members-role"
-            label={w.role}
-            hideLabel
-            mono={false}
-            value={role}
-            onChange={(e) => (setRole(e.target.value as Role | ""), setPage(1))}
-          >
-            <option value="">{w.allRoles}</option>
-            <option value="owner">{w.roleFilter.owner}</option>
-            <option value="admin">{w.roleFilter.admin}</option>
-            <option value="member">{w.roleFilter.member}</option>
-          </Select>
-          <ToolbarEnd>
+        <FilterBar
+          label={w.filter}
+          filtersLabel={w.filters}
+          countUnit={w.filtersSet}
+          closeLabel={w.close}
+          doneLabel={w.done}
+        >
+          <FilterBarItem name="search" keep grow>
+            {() => (
+              <SearchField
+                ref={search}
+                id="screen-members-search"
+                label={w.search}
+                placeholder={w.searchHint}
+                shortcut="/"
+                value={q}
+                onChange={(e) => (setQ(e.target.value), setPage(1))}
+              />
+            )}
+          </FilterBarItem>
+          <FilterBarItem name="role" active={role !== ""}>
+            {(place) => (
+              <FilterSelect
+                id="screen-members-role"
+                place={place}
+                label={w.role}
+                all={w.allRoles}
+                value={role}
+                options={[
+                  { value: "owner", label: w.roleFilter.owner },
+                  { value: "admin", label: w.roleFilter.admin },
+                  { value: "member", label: w.roleFilter.member },
+                ]}
+                onChange={(next) => (setRole(next), setPage(1))}
+              />
+            )}
+          </FilterBarItem>
+          <FilterBarEnd>
             <ToolbarAction icon={<Download aria-hidden />} label={w.export} />
-          </ToolbarEnd>
-        </Toolbar>
+          </FilterBarEnd>
+        </FilterBar>
 
         {state === "loading" ? (
           <Loading label={w.loading} shape="table" rows={pageSize} delay={0} />

@@ -168,7 +168,7 @@
     outline-offset: var(--di-focus-ring-inset);
   }
 
-  /* A finger needs a 40px row, in either density. */
+  /* A finger needs a 44px row, in either density. */
   @media (pointer: coarse) {
     .di-option {
       min-height: var(--di-target);

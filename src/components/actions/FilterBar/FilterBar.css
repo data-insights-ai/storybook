@@ -1,12 +1,27 @@
 @layer components {
-  /* One row at every width: what does not fit folds into the sheet instead of wrapping. */
+  /*
+   * One row at every width: what does not fit folds into the sheet instead of
+   * wrapping. No ground and no inset of its own: it stands on the surface it is in.
+   */
   .di-filter-bar {
     display: flex;
     flex-wrap: nowrap;
     align-items: center;
     gap: var(--di-gap-8);
     min-width: 0;
-    min-height: var(--di-control-h-md);
+  }
+
+  /*
+   * Rows pass under it, so it takes the ground of the surface it stands on (the page's on the bare ground) and
+   * the air above and below that keeps them clear; it is then as tall as the selection bar that takes its place.
+   */
+  .di-filter-bar[data-sticky="top"] {
+    position: sticky;
+    top: var(--di-sticky-top);
+    min-height: var(--di-list-bar-h);
+    padding-block: var(--di-gap-8);
+    z-index: 2;
+    background: var(--di-surface-bg, var(--di-bg-page));
   }
 
   .di-filter-bar > * {

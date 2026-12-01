@@ -170,7 +170,7 @@
     gap: 0;
   }
 
-  /* On a touch screen the input itself grows to a 40px target round the mark. */
+  /* On a touch screen the input itself grows to a 44px target round the mark. */
   @media (pointer: coarse) {
     .di-choice-input {
       inset: calc((var(--di-choice-mark) - var(--di-target)) / 2);

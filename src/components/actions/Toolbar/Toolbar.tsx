@@ -1,23 +1,24 @@
 import { Children, isValidElement, useLayoutEffect, useRef, type ReactNode, type RefObject } from "react";
 import { cx } from "../../../internal/cx";
 import { takeSlot } from "../../../internal/slots";
+import { useListBarHeight } from "../../../internal/useListBarHeight";
 import { ToolbarEnd, ToolbarNote, ToolbarSelection } from "./ToolbarParts";
 import "./Toolbar.css";
 
-export type ToolbarRole = "group" | "search" | "region";
+export type ToolbarRole = "group" | "region";
 
 export type ToolbarProps = {
   /** Names the toolbar for assistive technology: "Filter members", "Actions on the selected assets", "Unsaved changes". */
   label?: string;
   /**
-   * `search` for the search and filters above a list, `region` for a bar a
-   * reader should find again (unsaved changes), `group` otherwise. A label
-   * without a role makes a `group`.
+   * `region` for a bar a reader should find again (unsaved changes), `group`
+   * otherwise. A label without a role makes a `group`. The search and
+   * filters above a list are a `FilterBar`.
    */
   role?: ToolbarRole;
   /**
-   * `top` stays under the app bar while the list under it scrolls, and tells
-   * the list's sticky head how tall it is; `bottom` is the band at the foot of
+   * `top` is the selection bar over a list that stays under the app bar while
+   * the list scrolls, and tells the list's sticky head how tall it is; `bottom` is the band at the foot of
    * the content column while a long form scrolls.
    */
   sticky?: "top" | "bottom";
@@ -43,14 +44,14 @@ export type ToolbarProps = {
 };
 
 /**
- * A row of controls: the search and filters above a list, the actions on a
- * selection, unsaved changes, the buttons that close a form, a one-line
- * form, a row's quick actions. One row that wraps, one gap, the trailing
- * group in `ToolbarEnd`.
+ * A row of controls: the actions on a selection, unsaved changes, the
+ * buttons that close a form, a one-line form, a row's quick actions. One
+ * row that wraps, one gap, the trailing group in `ToolbarEnd`.
  *
  * **When to use:** controls that belong together on one line.
- * **When not to:** a stack of fields → `Stack variant="form"`; places to go
- * → `Tabs` or `TabNav`; one choice among options → `ChoiceGroup`; a row's
+ * **When not to:** the search, filters and sort above a list →
+ * `FilterBar`; a stack of fields → `Stack variant="form"`; places to go →
+ * `Tabs` or `TabNav`; one choice among options → `ChoiceGroup`; a row's
  * full set of actions → `Menu` (beside the quick ones here).
  *
  * **Anatomy:** `ToolbarStatus` (what is selected or unsaved, announced) ·
@@ -60,14 +61,10 @@ export type ToolbarProps = {
  * (one muted line under the row).
  *
  * **Variants:**
- * - list toolbar: `label role="search" sticky="top"`; a filter names itself
- *   in its first option, so field labels are read, not shown, and a search
- *   field takes the free width. On a phone it is two rows: the search with
- *   `ToolbarEnd` beside it (write its actions as `ToolbarAction`, so they
- *   fold to an icon), then the filters sharing one row;
  * - selection bar: `label frame="bar" sticky="top"` with `ToolbarStatus`,
- *   `ToolbarSelection` and the actions in `ToolbarEnd`; it takes the list
- *   toolbar's place at the same height, so nothing moves;
+ *   `ToolbarSelection` and the actions in `ToolbarEnd`; it takes a sticky
+ *   `FilterBar`'s place at the same height (`--di-list-bar-h`), so the list
+ *   does not move;
  * - unsaved changes: `label role="region" frame="bar" sticky="bottom"` with
  *   `ToolbarStatus` and Discard (ghost), Save (primary) in `ToolbarEnd`; a
  *   band in the chrome tone across the foot of the content column (fixed
@@ -79,12 +76,12 @@ export type ToolbarProps = {
  *   Fields and their button share the control row, so a button lines up with
  *   the input and an error line under a field does not move it.
  *
- * **Content:** a toolbar is one height. Beside a field or a search every
+ * **Content:** a toolbar is one height. Beside a field every
  * button is `md`, the field's height (a field has no smaller size); `sm` is
  * for a row of buttons alone, such as a table row's actions. One primary at
  * most, the action asked for.
  *
- * **Accessibility:** a `group` (or `search`, `region`) named by `label`.
+ * **Accessibility:** a `group` (or a `region`) named by `label`.
  * Every control is its own tab stop: it is not an ARIA `toolbar`, which
  * would promise arrow keys between them. The status is a polite live region.
  */
@@ -100,12 +97,12 @@ export function Toolbar({
   children,
 }: ToolbarProps) {
   const ref = useRef<HTMLDivElement>(null);
-  useListToolbarHeight(ref, sticky === "top");
+  useListBarHeight(ref, sticky === "top");
   useFootBarHeight(ref, sticky === "bottom");
   const [end, withoutEnd] = takeSlot(children, ToolbarEnd);
   const [note, rest] = takeSlot(withoutEnd, ToolbarNote);
   const selecting = Children.toArray(rest).some((child) => isValidElement(child) && child.type === ToolbarSelection);
-  const list = role === "search" || sticky === "top" || selecting;
+  const list = sticky === "top" || selecting;
   const row = (
     <div
       ref={ref}
@@ -128,23 +125,6 @@ export function Toolbar({
     </div>
   );
   return fillFirst ? <div className="di-toolbar-frame">{row}</div> : row;
-}
-
-/* The list under a sticky toolbar keeps its own sticky head under it, so it needs the toolbar's height. */
-function useListToolbarHeight(ref: RefObject<HTMLDivElement | null>, on: boolean) {
-  useLayoutEffect(() => {
-    const el = ref.current;
-    const parent = el?.parentElement;
-    if (!el || !parent || !on) return;
-    const set = () => parent.style.setProperty("--di-list-toolbar-h", `${el.offsetHeight}px`);
-    set();
-    const observer = new ResizeObserver(set);
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      parent.style.removeProperty("--di-list-toolbar-h");
-    };
-  }, [ref, on]);
 }
 
 /* The page keeps room for the band at its foot and scrolls a focused field clear of it, so it needs the band's height. */
