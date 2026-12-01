@@ -198,9 +198,9 @@
     min-width: 0;
   }
 
-  /* A token keeps its parts together: a range breaks at its arrow, not inside a date. */
+  /* A token keeps its parts together: a range breaks at its arrow, not inside a date; one longer than the column (a URL, a key) breaks where it would leave it, and only there. */
   .di-facts-stacked .di-fact-value.di-fact-mono {
-    overflow-wrap: normal;
+    overflow-wrap: break-word;
     word-break: keep-all;
   }
 

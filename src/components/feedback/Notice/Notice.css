@@ -173,8 +173,12 @@
     display: none;
   }
 
+  /* A line notice speaks at the body size, semibold, in the reading face: never louder than the panel it stands in. */
   .di-notice-line .di-notice-title {
-    font-size: var(--di-font-size-550);
+    font-family: var(--di-font-ui);
+    font-size: var(--di-font-size-400);
+    font-weight: var(--di-weight-semibold);
+    letter-spacing: normal;
   }
 
   .di-notice-line .di-notice-title::before {

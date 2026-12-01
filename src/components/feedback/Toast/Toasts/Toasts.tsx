@@ -10,7 +10,16 @@ import { dismissToast, holdToast, setToastDuration, useCurrentToast } from "./to
  * points at it or a control in it has focus; a tap on a touch screen holds
  * it until it is dismissed (WCAG 2.2.1).
  */
-export function Toasts({ dismissLabel, duration = 6000 }: { dismissLabel: string; duration?: number }) {
+export function Toasts({
+  dismissLabel,
+  duration = 6000,
+  placement = "bottom",
+}: {
+  dismissLabel: string;
+  duration?: number;
+  /** As on `ToastRegion`: `top` where the bottom of the screen holds a composer or a Send button. */
+  placement?: "bottom" | "top";
+}) {
   const message = useCurrentToast();
   // The receipt a finger tapped: it stays until it is dismissed, whatever the pointer does after.
   const tapped = useRef<number | undefined>(undefined);
@@ -24,7 +33,7 @@ export function Toasts({ dismissLabel, duration = 6000 }: { dismissLabel: string
     dismissToast();
   };
   return (
-    <ToastRegion>
+    <ToastRegion placement={placement}>
       {message ? (
         <div
           onPointerDown={(event) => {

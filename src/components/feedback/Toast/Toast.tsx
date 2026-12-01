@@ -52,14 +52,28 @@ export function ToastAction({ children }: { children: ReactNode }) {
 }
 
 /**
- * Where receipts appear: fixed at the bottom of the view. It is a polite
+ * Where receipts appear: fixed at the bottom of the view, or at its top. It is a polite
  * live region from the start, mounted before any receipt, so a receipt that
  * appears in it is announced once, by every screen reader. Holds the current
  * Toast, or nothing.
  */
-export function ToastRegion({ children, className }: { children?: ReactNode; className?: string }) {
+export function ToastRegion({
+  placement = "bottom",
+  children,
+  className,
+}: {
+  /** `bottom` (above an on-screen keyboard), or `top` where the bottom holds a composer or a Send button. */
+  placement?: "bottom" | "top";
+  children?: ReactNode;
+  className?: string;
+}) {
   return (
-    <div className={cx("di-toast-region", className)} role="status" aria-live="polite" aria-atomic="true">
+    <div
+      className={cx("di-toast-region", placement === "top" && "is-top", className)}
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
       {children}
     </div>
   );

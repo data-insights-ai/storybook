@@ -81,3 +81,25 @@ export const AnnouncedAndHeld: Story = {
     await waitFor(() => expect(within(region).queryByText("Key rotated.")).toBeNull());
   },
 };
+
+/** At the top, for a screen whose bottom holds a composer or a Send button: the receipt never covers them. */
+export const AtTheTop: Story = {
+  name: "At the top",
+  args: { placement: "top" },
+  render: (args) => (
+    <>
+      <Button variant="secondary" onClick={() => toast({ title: "Message sent.", body: "Delivered to #operations." })}>
+        Send message
+      </Button>
+      <Toasts {...args} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Send message" }));
+    const receipt = await canvas.findByText("Message sent.");
+    await waitFor(() => expect(receipt).toBeVisible());
+    await expect(receipt.getBoundingClientRect().top).toBeLessThan(window.innerHeight / 2);
+    await userEvent.click(canvas.getByRole("button", { name: "Dismiss" }));
+  },
+};

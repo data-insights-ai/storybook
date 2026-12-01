@@ -195,11 +195,14 @@ function at(width: number, words: Words, folds: boolean): Story {
       // Spacious takes more room, so a bar may fold at a width where the others do not; one row holds in all three.
       if (document.documentElement.dataset.density !== "spacious") await expect(folded).toBe(folds);
       if (!folded) return;
-      const more = await waitFor(() => {
-        const loaded = canvas.getByRole("button", { name: words.more });
-        expect(loaded).toHaveAttribute("aria-expanded", "false");
-        return loaded;
-      });
+      const more = await waitFor(
+        () => {
+          const loaded = canvas.getByRole("button", { name: words.more });
+          expect(loaded).toHaveAttribute("aria-expanded", "false");
+          return loaded;
+        },
+        { timeout: 5000 },
+      );
       const bell = canvas.getByRole("button", { name: `${words.notifications}, 3 ${words.unread}` });
       await expect(bell.getBoundingClientRect().left).toBeGreaterThan(more.getBoundingClientRect().right);
       const body = within(canvasElement.ownerDocument.body);

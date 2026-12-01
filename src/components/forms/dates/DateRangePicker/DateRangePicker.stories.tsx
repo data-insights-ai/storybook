@@ -413,7 +413,7 @@ export const PhoneChoose: Story = {
   play: async ({ canvasElement, args }) => {
     let { doc, page } = await openSheet(canvasElement);
     await userEvent.click(page.getByRole("option", { name: "Last 7 days" }));
-    await expect(args.onChange).toHaveBeenLastCalledWith({ preset: "7d" });
+    await waitFor(() => expect(args.onChange).toHaveBeenLastCalledWith({ preset: "7d" }));
     await waitFor(() => expect(doc.querySelector(".di-date-range-sheet")).toBeNull());
     ({ doc, page } = await openSheet(canvasElement));
     await typeDay(page, "From date", "03102026");

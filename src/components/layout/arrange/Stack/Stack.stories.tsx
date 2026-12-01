@@ -112,7 +112,13 @@ export const Form: Story = {
             <option value="member">Member</option>
             <option value="admin">Administrator</option>
           </Select>
-          <TextField id="st-seats" type="number" label="Seats" defaultValue="25" />
+          <TextField
+            id="st-seats"
+            type="number"
+            label="Seats"
+            defaultValue="25"
+            hint="The paid seats; a member over them waits for one to free up."
+          />
           <Toolbar align="end">
             <Button variant="secondary">Cancel</Button>
             <Button type="submit">Save</Button>
@@ -132,6 +138,9 @@ export const Form: Story = {
       return;
     }
     await expect(email).toBeGreaterThan(seats * 2);
+    // The number is short; its hint reads on the form's measure, not the field's.
+    const hint = canvas.getByText(/The paid seats/).getBoundingClientRect().width;
+    await expect(hint).toBeGreaterThan(seats);
     await expect(role).toBeLessThan(email);
   },
 };
