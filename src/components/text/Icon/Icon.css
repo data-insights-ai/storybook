@@ -48,7 +48,7 @@
     align-items: center;
     gap: var(--di-gap-8);
     margin: 0;
-    padding: var(--di-space-12) var(--di-space-8);
+    padding: var(--di-gap-12) var(--di-gap-8);
     border: 1px solid var(--di-rule);
     background: var(--di-bg-surface);
   }

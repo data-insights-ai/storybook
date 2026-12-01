@@ -5,6 +5,10 @@ import {
   CellStack,
   DataTable,
   Figure,
+  FilterBar,
+  FilterBarEnd,
+  FilterBarItem,
+  FilterTags,
   FigureNote,
   FigureRow,
   Loading,
@@ -23,8 +27,7 @@ import {
   TableHead,
   TableRow,
   Tag,
-  Toolbar,
-  ToolbarEnd,
+  ToolbarAction,
 } from "../..";
 import { ProductShell } from "../shell/ProductShell";
 import { tables, type Arrival } from "./coverage.sample";
@@ -46,28 +49,35 @@ export function CoverageScreen({ state = "ready" }: { state?: CoverageState }) {
       `${row.table} ${row.source}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
   const toolbar = (
-    <Toolbar label="Filter the tables" role="search">
-      <SearchField
-        id="coverage-search"
-        label="Search tables"
-        placeholder="Table or source"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      {onlyGaps ? (
-        <Tag pressed onRemove={() => setOnlyGaps(false)} removeLabel="Show every table">
-          Not arriving ({tables.filter((row) => row.arrival !== "arriving").length})
-        </Tag>
-      ) : (
-        <Tag onClick={() => setOnlyGaps(true)}>Not arriving</Tag>
-      )}
-      <ToolbarEnd>
-        <Button variant="secondary">
-          <Download aria-hidden />
-          Export
-        </Button>
-      </ToolbarEnd>
-    </Toolbar>
+    <FilterBar label="Filter the tables" filtersLabel="Filters" countUnit="set" closeLabel="Close" doneLabel="Done">
+      <FilterBarItem name="search" keep grow>
+        {() => (
+          <SearchField
+            id="coverage-search"
+            label="Search tables"
+            placeholder="Table or source"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        )}
+      </FilterBarItem>
+      <FilterBarItem name="gaps" active={onlyGaps}>
+        {(place) => (
+          <FilterTags label="Arrival" place={place}>
+            {onlyGaps ? (
+              <Tag pressed onRemove={() => setOnlyGaps(false)} removeLabel="Show every table">
+                Not arriving ({tables.filter((row) => row.arrival !== "arriving").length})
+              </Tag>
+            ) : (
+              <Tag onClick={() => setOnlyGaps(true)}>Not arriving</Tag>
+            )}
+          </FilterTags>
+        )}
+      </FilterBarItem>
+      <FilterBarEnd>
+        <ToolbarAction icon={<Download aria-hidden />} label="Export" />
+      </FilterBarEnd>
+    </FilterBar>
   );
 
   return (

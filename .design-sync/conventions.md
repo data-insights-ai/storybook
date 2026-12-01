@@ -46,10 +46,10 @@ A `SidebarGroup` holds a `SidebarGroupLabel` and, at the heading's end, a **`Sid
 The Storybook sidebar is grouped by the question a developer asks, one group per job:
 
 - `Foundations/`: the brand and the tokens, shown (Start here, Color, Type, Space and shape, Our look, Logo). No component lives here.
-- `Actions/`: let someone do something: `Button` (with `badge` for a count and `badgeUnit` for the word after it in its name, "3 unread", "99+ unread"), `FilterBar` (the filters above a list on one row, folding into a sheet; `FilterTags` for toggle tags in it), `Toolbar` (list toolbar, selection bar, unsaved changes, row actions), `Menu`, `CopyValue`, `LinkRow` (a few links side by side: a footer's pages, the legal pages).
-- `Forms/`: let someone enter or choose: `TextField`, `TextArea`, `SearchField`, `FileField`, `Select` (`FilterSelect` in a filter bar), `ComboBox`, `ChoiceGroup`, `Switch`, `Checkbox`, the date fields (`RangeFilter`, a list's period in its filter bar) and `CreateFlow`.
+- `Actions/`: let someone do something: `Button` (with `badge` for a count and `badgeUnit` for the word after it in its name, "3 unread", "99+ unread"), `FilterBar` (the search, filters and sort above a list on one row at every width, on the ground of the surface it stands on, folding into a sheet that rises from the bottom on a phone; `FilterTags` for toggle tags in it), `Toolbar` (selection bar, unsaved changes, a form's end, row actions), `Menu`, `CopyValue`, `LinkRow` (a few links side by side: a footer's pages, the legal pages).
+- `Forms/`: let someone enter or choose: `TextField`, `TextArea`, `SearchField`, `FileField`, `Select` (`FilterSelect` in a filter bar: a button that names the filter, "Severity", and once set its choice, "Severity: High", in the selection look; `kind="sort"` for the sort order, "Sort by: Newest"; it opens a menu of checkmarked choices), `ComboBox`, `ChoiceGroup`, `Switch`, `Checkbox`, the date fields (`RangeFilter`, a list's period in its filter bar) and `CreateFlow`.
 - `Tables/`: many rows to scan, sort and filter: `DataTable`, `InfiniteTable`, `CursorTable` (an `InfiniteTable` fed by a server cursor, with its loading, empty, no-match and failed states), `NewEntries`.
-- `Records/`: one record or a short list of them: `RecordCard` (a label for the reader, such as "new", is a `Badge` in `RecordBadge` beside its name; its state is `RecordStatus` at the end; its labelled actions in `RecordActions` wrap under the name on a narrow record), `FactList`, `ProposalPanel`, `AttentionList`, `IconTile`, `ResourcePath` (where a record lives, in prose), `TechnicalDetails` (raw identifiers to copy).
+- `Records/`: one record or a short list of them: `RecordCard` (a label for the reader, such as "new", is a `Badge` in `RecordBadge` beside its name; its state is `RecordStatus` at the end; its labelled actions in `RecordActions` wrap under the name on a narrow record; a sentence under the name, such as what a channel is for or a message's first line, is its `description`, never a `RecordDetail`, which is the mono meta track for facts), `FactList`, `ProposalPanel`, `AttentionList`, `IconTile`, `ResourcePath` (where a record lives, in prose), `TechnicalDetails` (raw identifiers to copy).
 - `Figures/`: a number: `Figure`, `FigureRow`, `Sparkline`.
 - `Text/`: how text is set: `Eyebrow`, `MetaLine`, `TextLink`, `Kbd`, `Highlight`, `Icon`, and the blocks `CodeBlock`, `PointList`, `PullQuote`, `TickRule`, `Prose` (running text for reading, with `ProseLede`), `CiteMark` and `SourceList` (numbered citations and the sources they lead to), `DiffMark` (what a change removed and added, inline or as a block).
 - `Status/`: the state of a thing: inline, or a page's verdict: `StatusPill`, `SeverityMark`, `SealValue`, `Badge`, `Tag` (`mono` for a filter, a version or a hash), `LevelMeter`, and `Verdict`, a record page's state with its one sentence and summary (`VerdictStatus`, `VerdictLine`, `VerdictBody`).
@@ -84,9 +84,9 @@ Every example shows a component where it lives: content (a fact list, a figure, 
 | A panel dropping from a topbar control | `Flyout` | |
 | Views of one record | `Tabs` | `TabNav`, whose tabs are places with their own URL |
 | A settings page of many sections, each its own URL | `PageSections` with a vertical `TabNav` in `TabNavGroup`s | a horizontal strip that scrolls most sections out of sight |
-| The search and filters above a list or a chart | `FilterBar`: `FilterBarItem`s that fold into the Filters sheet as the bar narrows, the sheet holding every filter | a `Toolbar` that wraps onto a second row |
+| The search, filters and sort above a list or a chart | `FilterBar`: the `SearchField` that grows, a `FilterSelect` per filter and one `kind="sort"`, each in a `FilterBarItem`; they fold into the Filters sheet as the bar narrows, and on a phone only the search and the Filters icon with its count stay | a `Toolbar`, a native select drawn in the bar, a band behind the row, a second row of filters |
 | A row's actions | `Menu` or `Toolbar variant="row"` | buttons repeated in every row |
-| A list's own actions beside its search (create, export) | `ToolbarAction` in `ToolbarEnd`, a link with `href` or `render` when it opens a page: the icon alone on a phone | a `Button` with its label, which squeezes the search on a phone |
+| A list's own actions beside its search (create, export) | `ToolbarAction` in `FilterBarEnd`, a link with `href` or `render` when it opens a page: the icon alone on a phone | a `Button` with its label, which squeezes the search on a phone |
 | Records in a list that each open their own page | `RecordCard layout="row"` with `href` or `render`: the whole row is the target, a chevron at its end | an "Open" button in every row |
 | A message that stays on the page | `Notice` | `Toast`, the receipt of an action that already ran |
 | Nothing to show yet | `EmptyState` in the panel | an empty table, a `Notice` |
@@ -124,8 +124,8 @@ There is no utility-class system. Style your own layout glue with `var(--di-*)`;
 | Record marks | `--di-mark`, `--di-mark-ring`, `--di-mark-surface`, `--di-mark-ink` (neutral; gold inside `data-brand`, which also draws `--di-chart-series` in the seal's gold and `--di-chart-highlight` in the text's ink for a product's signature chart); `--di-seal` only in a brand moment |
 | Marked match | `--di-highlight-tint`, `--di-highlight-ink`, `--di-highlight-weight` (`Highlight`) |
 | Motion | `--di-duration` (120ms), `--di-duration-slow` (200ms), `--di-ease` |
-| Control height | `--di-control-h-sm` (28), `--di-control-h-md` (32, the standard), `--di-control-h-lg` (36), `--di-row-h` (40); compact 24 / 28 / 32 / 32 |
-| Density | `--di-inset`, `--di-inset-group`, `--di-gap-*`, `--di-icon-*`, `--di-option-h`, `--di-pill-h` — one value per density (`data-density`) |
+| Control height | `--di-control-h-sm` (28), `--di-control-h-md` (32, the standard), `--di-control-h-lg` (36), `--di-row-h` (40); compact 24 / 28 / 32 / 32, spacious 32 / 36 / 40 / 48 |
+| Density | `--di-inset`, `--di-inset-group`, `--di-inset-tight`, `--di-gap-*`, `--di-icon-*`, `--di-option-h`, `--di-pill-h`, `--di-tip-h` — one value per density (`data-density`: compact, comfortable, spacious); `--di-target` (44) the touch target in every density |
 | On navy | `--di-inverse-bg`, `-raised`, `-border`, `-text`, `-muted`, `-seal` — a surface sitting on navy re-points its roles from these |
 
 Rules that make output look native rather than approximate:
@@ -149,7 +149,7 @@ Rules that make output look native rather than approximate:
 - **`tone` means one thing: status on the shared ramp** — `neutral | ok | warn | danger`, plus `recorded` and `inferred` on `StatusPill`. Anything that is not a status gets its own name: `surface` (`Panel`), `level` (a field’s `confidence`), `variant` (`Button`, `IconTile`, `Eyebrow`), `tier` (`PageHeader`, `Disclosure`, `FactList`), `layout` (`FactList`, `Switch`), `labelTrack` (`TextField`, `Select`), `size` (`Button`, `Notice`), `gap` (`Stack`). `neutral` is the word for "nothing special" — never `default`, never `info`.
 - **One name per thing.** The hollow ring is `inferred` everywhere: `SealMark`, `StatusPill`, `Button`. Never `ai`. Gold as a value is `seal`, never `gold` — a public prop does not name a colour.
 - **Every visible string is a prop.** Nothing has baked-in language.
-- **`DataTable` takes no `rows` array.** Map your own data into `TableHead`, `TableBody`, `TableRow`, `TableIndex`, `TableCell`; a `Toolbar` and `TableFooter` are slots. A grid wider than its frame scrolls sideways inside it: the row's name (the column marked `pinned`, else the first headed by words) stays at the inline start with every column before it, and a shade marks each side that hides columns. `narrow="stack"` turns each row into a block under 600px of frame instead, for a log, a list of events or a list of people read row by row; a row's actions (its last cell, unlabelled, `align="end"`) close the name's line. A `TableCell colSpan="all"` runs across every column, for a separator row between rows. A `TableGroupRow label` heads each run of rows that share a value the list is ordered by (seen in the last 24 hours, the last 7 days); a group with no rows gets none. `InfiniteTable` takes `groupOf(index)` instead and keeps the open group's row under its head while the page scrolls; after a page that did not arrive it asks no more until the reader presses its `retryLabel` button.
+- **`DataTable` takes no `rows` array.** Map your own data into `TableHead`, `TableBody`, `TableRow`, `TableIndex`, `TableCell`; a `FilterBar` (or the selection bar, a `Toolbar`, in its place) and `TableFooter` are slots. A grid wider than its frame scrolls sideways inside it: the row's name (the column marked `pinned`, else the first headed by words) stays at the inline start with every column before it, and a shade marks each side that hides columns. `narrow="stack"` turns each row into a block under 600px of frame instead, for a log, a list of events or a list of people read row by row; a row's actions (its last cell, unlabelled, `align="end"`) close the name's line. A `TableCell colSpan="all"` runs across every column, for a separator row between rows. A `TableGroupRow label` heads each run of rows that share a value the list is ordered by (seen in the last 24 hours, the last 7 days); a group with no rows gets none. `InfiniteTable` takes `groupOf(index)` instead and keeps the open group's row under its head while the page scrolls; after a page that did not arrive it asks no more until the reader presses its `retryLabel` button.
 - **`Pagination` and `Switch` are controlled** — you own `page` / `checked`.
 - **`Button` navigates when you give it an `href`** — it renders a real `<a>` carrying the same chrome, so a link that looks like a button is `<Button href="…" variant="secondary">`, never a hand-rolled anchor with button styling and never a `Button` wrapped in an `<a>`. In an app with a router, pass the router's link as `render` instead: `<Button render={<Link to="/pricing" />} variant="secondary">`, so it navigates without a page load. A blocked link (`disabled` or `loading`) drops its address and carries `aria-disabled`, because an anchor has no `disabled`. `TextLink` is the underlined link in text: `href`, `render` for a router's link, or neither for a `<button>` that acts. `Breadcrumb` items and `FlyoutItem` take `href` or `render` the same way.
 - **`Icon` takes one Lucide icon as its child**: `<Icon label="Search"><Search aria-hidden /></Icon>`.
@@ -223,12 +223,14 @@ A toolbar or filter bar is one height: beside a field or a search every control
 is md, since a field has no smaller size. lg (36) is a lone
 primary action, the command bar, the tab strip. 40 is a table row.
 
-**Density** — the person chooses comfortable (the default, the values above) or
-compact; `DensityProvider` sets `data-density` on the root, and any region may
-set it on its own element. Density scales every size and inset, and a `size`
-(sm, md, lg) stays a role: never pick a smaller size to make a screen denser.
-Compact keeps 40px targets on a touch screen. `Foundations/Space and shape`
-shows the same panel in both.
+**Density** — the person chooses compact, comfortable (the default, the values
+above) or spacious; `DensityProvider` sets `data-density` on the root, and any
+region may set it on its own element. Density scales every size, inset and gap
+inside a component, never the type or the page's frame, and a `size` (sm, md,
+lg) stays a role: never pick a smaller size to make a screen denser. On a touch
+screen every control is a 44px target in every density. `Foundations/Space and
+shape` shows the same panel in all three; `densityLabels` names them in English,
+German and Spanish.
 
 **The index column** — 38px (`--di-index-col`): the ordinal of a row in
 `DataTable` and `Loading shape="table"`, and the icon column of `Notice`.

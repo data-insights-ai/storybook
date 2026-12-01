@@ -18,11 +18,9 @@ type Story = StoryObj<typeof meta>;
 async function holdsTheWidth(canvasElement: HTMLElement) {
   const doc = canvasElement.ownerDocument;
   const bar = canvasElement.querySelector<HTMLElement>(".di-topbar")!;
-  await expect(bar.getBoundingClientRect().height).toBe(
-    parseFloat(getComputedStyle(bar).getPropertyValue("--di-shell-bar-height")),
-  );
+  await expect(bar.getBoundingClientRect().height).toBe(parseFloat(getComputedStyle(bar).height));
   await expect(doc.documentElement.scrollWidth).toBeLessThanOrEqual(doc.documentElement.clientWidth);
-  const toolbar = canvasElement.querySelector<HTMLElement>(".di-toolbar");
+  const toolbar = canvasElement.querySelector<HTMLElement>(".di-filter-bar");
   if (toolbar) {
     const edge = toolbar.getBoundingClientRect().right;
     for (const part of toolbar.querySelectorAll<HTMLElement>(".di-tag, .di-search, .di-btn")) {
@@ -114,7 +112,7 @@ export const German: Story = {
   },
 };
 
-/** German on the smallest phone: one-row bar, the bell visible, the filter row inside its toolbar. */
+/** German on the smallest phone: one-row bar, the bell visible, the filters one row: the search, the counted trigger, the menu. */
 export const GermanPhone: Story = {
   name: "German (360)",
   args: { lang: "de" },
@@ -129,8 +127,8 @@ export const GermanPhone: Story = {
     await expect(canvas.getByRole("button", { name: "Benachrichtigungen, 3 ungelesen" })).toBeVisible();
     await holdsTheWidth(canvasElement);
     const rows = toolbarRows(canvas.getByRole("search", { name: "Register filtern" }));
-    await expect(rows).toHaveLength(2);
-    await expect(rows[0][0]).toHaveClass("di-search");
-    await expect(rows[0]).toHaveLength(2);
+    await expect(rows).toHaveLength(1);
+    await expect(rows[0][0].querySelector(".di-search")).not.toBeNull();
+    await expect(canvas.getByRole("button", { name: "Filter, 1 gesetzt" })).toBeVisible();
   },
 };

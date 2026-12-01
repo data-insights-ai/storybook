@@ -240,6 +240,7 @@
   }
 
   .di-timeline-lane-name {
+    /* di-lint-allow density: a lane's name sits on the lane the chart draws at a fixed pitch. */
     position: absolute;
     left: 0;
     display: inline-flex;
@@ -318,7 +319,7 @@
     width: max-content;
     min-width: var(--di-timeline-readout-min);
     max-width: min(var(--di-timeline-readout-max), 70cqi);
-    padding: var(--di-space-8) var(--di-space-12);
+    padding: var(--di-gap-8) var(--di-gap-12);
     border: 1px solid var(--di-border-strong);
     border-radius: var(--di-radius-surface);
     background: var(--di-bg-surface);
@@ -386,7 +387,7 @@
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--di-space-2) var(--di-gap-4);
+    gap: var(--di-gap-2) var(--di-gap-4);
     white-space: nowrap;
   }
 

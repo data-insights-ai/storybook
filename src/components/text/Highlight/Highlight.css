@@ -21,7 +21,7 @@
    */
   .di-highlight-passage,
   .di-highlight-figure {
-    padding: 0 var(--di-space-2);
+    padding: 0 var(--di-gap-2);
     border-radius: var(--di-radius-micro);
     background: var(--di-highlight-tint);
     color: var(--di-highlight-ink);

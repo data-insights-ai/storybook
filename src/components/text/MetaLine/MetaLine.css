@@ -17,7 +17,7 @@
     justify-content: var(--di-meta-justify, flex-start);
     /* The gap falls only between items on one line, so nothing hangs out
        of the line to clip and a focused item's ring shows whole. */
-    gap: var(--di-space-2) var(--di-meta-gap);
+    gap: var(--di-gap-2) var(--di-meta-gap);
   }
 
   .di-meta-line.is-end {

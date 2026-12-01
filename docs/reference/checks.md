@@ -7,7 +7,7 @@ What each command runs and what fails it. All checks fail on any finding; there 
 | `pnpm format` / `pnpm format:check` | Prettier, print width 120 (`.prettierignore` leaves `*.md` and `*.mdx` alone) |
 | `pnpm lint` | ESLint with `--max-warnings 0`: typescript-eslint, the React hooks rules, jsx-a11y. A rule is never switched off for the repo; an exception is `eslint-disable-next-line <rule> -- <why>` |
 | `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` | `scripts/test.mjs`: the Vitest projects `unit`, `layout`, `storybook`, `storybook-dark`, `storybook-phone`, `storybook-compact` in one run; `TEST_PAGES=n` in a gitignored `.env.local` runs each project on its own on `n` pages |
+| `pnpm test` | `scripts/test.mjs`: the Vitest projects `unit`, `layout`, `storybook`, `storybook-dark`, `storybook-phone`, `storybook-compact`, `storybook-spacious`, `storybook-touch` in one run; `TEST_PAGES=n` in a gitignored `.env.local` runs each project on its own on `n` pages |
 | `pnpm exec vitest run --project=unit` | only `src/**/*.test.ts` in Node |
 | `pnpm lint:tokens` | `scripts/lint-tokens.mjs` over `src` (table below) |
 | `pnpm lint:structure` | dependency-cruiser, `scripts/lint-layers.mjs`, `scripts/lint-conventions.mjs`, `scripts/lint-docs.mjs` (below) |
@@ -24,6 +24,7 @@ CI (`.github/workflows/ci.yml`) runs `format:check`, `lint`, `typecheck`, `test`
 | `space` | A `gap`, `padding` or `margin` that is not a `--di-space-*` token. The ramp is 2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96, named by value |
 | `radius` | A hand-set `border-radius` in px, rem or em. Use `--di-radius-micro`, `-control`, `-surface`, `-container` or `-pill` |
 | `type` | A raw `font-size` in px, rem or em. Use a `--di-font-size-*` step |
+| `density` | A `padding`, `margin` or `gap` on `--di-space-*` in component CSS (`src/components`, `styles/primitives.css`): it stays put when the person picks compact or spacious. Use `--di-gap-*` or an inset; the page's frame, the brand tier and a drawing at a fixed scale carry an exception |
 | `size` | A raw length in component CSS (`src/components`, `styles/primitives.css`). Use a density token or a fixed measure from `component.css`. Exempt: values of 1px or less, borders, outlines and their offsets, strokes, underline offsets, a box-shadow ring of 2px or less, media and container query conditions |
 | `colour` | A hex literal in a component |
 | `layer` | A component binding to a primitive token (`--di-navy-900`, `--di-font-mono`) instead of a semantic role or a slot |
@@ -44,7 +45,7 @@ The package ships the lint as `di-lint-tokens <dir>…` for a product's `.css` f
 
 ## Story-test passes (`pnpm test`)
 
-`vitest.config.ts` runs every story as a test in Chromium, in four passes, each check only where it can find something:
+`vitest.config.ts` runs every story as a test in Chromium, in six passes, each check only where it can find something:
 
 | Project | Theme, width, density | Checks |
 | --- | --- | --- |
@@ -52,7 +53,9 @@ The package ships the lint as `di-lint-tokens <dir>…` for a product's `.css` f
 | `storybook-dark` | dark, desk | contrast, axe |
 | `storybook-phone` | light, 390px | all surface checks, contrast, focus, axe |
 | `storybook-compact` | light, desk, compact | surface checks |
+| `storybook-spacious` | light, desk, spacious | surface checks |
+| `storybook-touch` | light, desk, compact, coarse pointer | touch targets: every control at least 44px square (`targets/`) |
 | `layout` | | `src/**/*.browser.test.tsx` and `.storybook/**/*.browser.test.ts`: page widths at 1920, 2560, 3440 and 390; chart motion; the contrast harness's own fixtures |
 | `unit` | | `src/**/*.test.ts`, among them `src/styles/tokens/zones.test.ts` (neighbouring tone steps at least 3 apart in L\*) |
 
-The checks live in `.storybook/tests`: `surfaces/` (nesting, clearance, spacing, toolbar heights, underlines), `contrast/` (text at several points per line, chart marks from `markContrast.ts`), `focus/` (Tab and arrow movement, ring geometry and contrast). `FOCUS_REPORT=1 pnpm test` prints the focus findings per story instead of failing. [How the story tests judge a component](../explanation/story-tests.md) says what each one measures and why.
+The checks live in `.storybook/tests`: `surfaces/` (nesting, clearance, spacing, toolbar heights, underlines), `contrast/` (text at several points per line, chart marks from `markContrast.ts`), `focus/` (Tab and arrow movement, ring geometry and contrast), `targets/` (a control's hit area on a touch screen). `FOCUS_REPORT=1 pnpm test` prints the focus findings per story instead of failing. [How the story tests judge a component](../explanation/story-tests.md) says what each one measures and why.

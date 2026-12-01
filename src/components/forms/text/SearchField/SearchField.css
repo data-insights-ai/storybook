@@ -71,9 +71,15 @@
     color: var(--di-text-disabled);
   }
 
+  /* On a touch screen the input reaches over the frame's border, so the whole 44px field takes the tap. With no keys to press, the key hint leaves and the placeholder keeps the room. */
   @media (pointer: coarse) {
     .di-search-input {
+      height: calc(100% + 2 * 1px);
       font-size: var(--di-font-size-500);
+    }
+
+    .di-search .di-search-kbd {
+      display: none;
     }
   }
 }

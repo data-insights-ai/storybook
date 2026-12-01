@@ -219,35 +219,19 @@
       display: none;
     }
 
-    /* On a touch screen a button is as tall as a field, so a toolbar or a form row stays one line. */
-    .di-btn-md {
+    /* On a touch screen a button is as tall as a field, so a toolbar or a form row stays one line; a large one is no smaller. */
+    .di-btn-md,
+    .di-btn-lg {
       height: var(--di-field-height);
     }
 
-    .di-btn-icon.di-btn-md {
+    .di-btn-icon:is(.di-btn-md, .di-btn-lg) {
       width: var(--di-field-height);
     }
 
-    .di-btn-counted.di-btn-icon.di-btn-md {
+    .di-btn-counted.di-btn-icon:is(.di-btn-md, .di-btn-lg) {
       width: auto;
       min-width: var(--di-field-height);
-    }
-
-    /* A small button keeps its look; the target around it grows to 40px. */
-    .di-btn-sm,
-    .di-btn-link {
-      position: relative;
-    }
-
-    .di-btn-sm::after,
-    .di-btn-link::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: max(100%, var(--di-target));
-      height: max(100%, var(--di-target));
-      translate: -50% -50%;
     }
   }
 }

@@ -25,7 +25,7 @@ import { onPanel } from "../../../../.storybook/onPanel";
  * Content: an item is a verb and its object ("Export entry"), sentence case,
  * no full stop. Accessibility: `role="menu"` with roving focus — arrows,
  * Home/End, a letter jumps, Escape closes and returns focus to the trigger;
- * Tab leaves. On a touch screen each item is at least 40px tall.
+ * Tab leaves. On a touch screen each item is at least 44px tall.
  */
 const meta = {
   title: "Actions/Menu",

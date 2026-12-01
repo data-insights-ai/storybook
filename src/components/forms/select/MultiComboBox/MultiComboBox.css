@@ -6,7 +6,7 @@
     align-items: center;
     gap: var(--di-gap-4);
     min-height: var(--di-field-height);
-    padding: var(--di-space-2) var(--di-gap-4);
+    padding: var(--di-gap-2) var(--di-gap-4);
     border: 1px solid var(--di-field-border);
     border-radius: var(--di-field-radius);
     background: var(--di-field-bg);
@@ -44,10 +44,10 @@
   .di-token {
     display: inline-flex;
     align-items: center;
-    gap: var(--di-space-2);
+    gap: var(--di-gap-2);
     max-width: 100%;
     min-height: var(--di-token-h);
-    padding: 0 var(--di-space-2) 0 var(--di-gap-6);
+    padding: 0 var(--di-gap-2) 0 var(--di-gap-6);
     border-radius: var(--di-radius-micro);
     background: var(--di-bg-subtle);
     font-size: var(--di-font-size-300);
@@ -101,12 +101,6 @@
   }
 
   @media (pointer: coarse) {
-    .di-token-remove::after {
-      content: "";
-      position: absolute;
-      inset: calc((var(--di-token-remove) - var(--di-target)) / 2);
-    }
-
     .di-token-input {
       font-size: var(--di-font-size-500);
     }
@@ -130,7 +124,7 @@
   }
 
   .di-multicombo-control.has-toggle {
-    padding-right: var(--di-control-h-md);
+    padding-right: var(--di-field-height);
   }
 
   /* The input takes what the entries leave on their line, and only wraps
@@ -154,7 +148,7 @@
     bottom: 0;
     display: grid;
     place-items: center;
-    width: var(--di-control-h-md);
+    width: var(--di-field-height);
     padding: 0;
     border: 0;
     border-radius: var(--di-radius-control);

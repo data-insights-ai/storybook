@@ -38,11 +38,10 @@ type ToolbarActionProps = ToolbarActionCommon &
   );
 
 /**
- * An action in `ToolbarEnd` with a compact form: an icon and a label on a
- * wide screen; on a phone the icon alone, named by the label for a screen
- * reader and in a tooltip for the eye, so it fits beside the search and
- * the list toolbar keeps to two rows (the search with its actions, then the
- * filters). A create action that opens a page is the same action as one
+ * An action in `ToolbarEnd` or `FilterBarEnd` with a compact form: an icon
+ * and a label on a wide screen; on a phone the icon alone, named by the label
+ * for a screen reader and in a tooltip for the eye, so it fits beside the
+ * search and the filter bar stays one row. A create action that opens a page is the same action as one
  * that opens a sheet: `href` or `render` makes it a link.
  */
 export function ToolbarAction({ icon, label, variant = "secondary", size = "md", ...rest }: ToolbarActionProps) {

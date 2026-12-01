@@ -38,7 +38,7 @@ export function LaneNames({
           <button
             key={lane.id}
             type="button"
-            className={className}
+            className={cx(className, "di-hit")}
             style={{ top: i * LANE_H }}
             aria-pressed={active === lane.id}
             onPointerDown={keep}

@@ -12,6 +12,7 @@ import {
   type Ref,
 } from "react";
 import { cx } from "../../../internal/cx";
+import { FilterBar } from "../../actions/FilterBar";
 import { Toolbar } from "../../actions/Toolbar";
 import { wholeColumns } from "./columns/wholeColumns";
 import { useFrame } from "./frame";
@@ -27,7 +28,7 @@ import "./DataTable.css";
  * as the reader scrolls (`InfiniteTable`), or for a list beside the record
  * it opens (`Split variant="list"`).
  *
- * **Anatomy:** `Toolbar` (optional) · `TableHead` with one
+ * **Anatomy:** `FilterBar` (optional) · `TableHead` with one
  * `TableColumn` per column · `TableBody` with `TableRow`s of
  * `TableIndex` and `TableCell`s (`CellLead`, `CellIcon`, `CellStack`
  * inside), a `TableGroupRow` heading each run of rows that share a value,
@@ -114,7 +115,7 @@ export function DataTable({
    */
   maxRows?: number;
   className?: string;
-  /** A `Toolbar`, the grid's `TableHead` and `TableBody`, and `TableFooter`. */
+  /** A `FilterBar` (or the selection bar, a `Toolbar`, in its place), the grid's `TableHead` and `TableBody`, and `TableFooter`. */
   children: ReactNode;
 }) {
   /*
@@ -127,7 +128,7 @@ export function DataTable({
   const foot: ReactNode[] = [];
   Children.forEach(children, (child) => {
     if (!isValidElement(child)) return void grid.push(child);
-    if (child.type === Toolbar) return void toolbar.push(child);
+    if (child.type === FilterBar || child.type === Toolbar) return void toolbar.push(child);
     if (child.type === TableFooter) return void foot.push(child);
     grid.push(child);
   });
@@ -442,7 +443,7 @@ export function TableColumn({
       data-pinned={pinned || undefined}
     >
       {onSort ? (
-        <button type="button" className="di-table-sort-btn" onClick={onSort}>
+        <button type="button" className="di-table-sort-btn di-hit" onClick={onSort}>
           {children}
           {arrow}
         </button>

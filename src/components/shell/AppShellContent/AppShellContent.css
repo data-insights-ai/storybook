@@ -1,3 +1,4 @@
+/* di-lint-allow-file density: the page's frame, the same in every density. */
 @layer components {
   /* The page follows the window: a list or table uses every column, a
      dashboard's Grid adds columns, and a record or form keeps its measure

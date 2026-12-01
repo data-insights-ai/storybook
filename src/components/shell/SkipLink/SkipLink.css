@@ -4,7 +4,7 @@
     width: 1px;
     height: 1px;
     padding: 0;
-    margin: calc(-1 * var(--di-space-2));
+    margin: calc(-1 * var(--di-gap-2));
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
@@ -21,7 +21,7 @@
     height: auto;
     min-height: var(--di-shell-bar-height);
     margin: 0;
-    padding: var(--di-space-8) var(--di-content-pad);
+    padding: var(--di-gap-8) var(--di-content-pad);
     overflow: visible;
     clip-path: none;
     white-space: normal;

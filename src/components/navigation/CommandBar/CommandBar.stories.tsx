@@ -194,7 +194,8 @@ async function zonesAndEdges(canvasElement: HTMLElement) {
   for (const el of [
     ...bar.querySelectorAll(".di-command-group-label"),
     ...bar.querySelectorAll(".di-command-row-icon"),
-    foot.firstElementChild!.firstElementChild ?? foot.firstElementChild!,
+    // The key legend is hidden on a touch screen; the privacy note then starts the foot.
+    [...foot.querySelectorAll(".di-command-hint, .di-command-privacy")].find((el) => el.getClientRects().length > 0)!,
   ]) {
     await expect(Math.abs(text(el) - textEdge)).toBeLessThanOrEqual(0.5);
   }

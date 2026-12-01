@@ -125,7 +125,7 @@ export const Window: Story = {
 };
 
 /**
- * Each segment is a target of at least 24×24px (WCAG 2.2 SC 2.5.8), in either density and in 12 hours, where
+ * Each segment is a target of at least 24×24px (WCAG 2.2 SC 2.5.8), in every density and in 12 hours, where
  * AM or PM is the narrowest. Axe runs its `target-size` rule on this story.
  */
 export const SegmentTargets: Story = {

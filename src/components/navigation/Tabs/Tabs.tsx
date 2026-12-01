@@ -26,7 +26,7 @@ import { TabCount } from "../tabStrip";
  *
  * Accessibility: a `tablist` with one tab stop; the arrows, Home and End
  * move the selection, and each `TabPanel` is labelled by its tab. On a
- * touch screen each tab is 40px tall.
+ * touch screen each tab is 44px tall.
  */
 export function Tabs({
   label,

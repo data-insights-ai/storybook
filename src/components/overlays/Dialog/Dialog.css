@@ -210,7 +210,7 @@
   }
 
   /*
-   * The close button is its whole hit area, the control's height (40px on
+   * The close button is its whole hit area, the control's height (44px on
    * a touch screen), around an icon on the title's line: negative margins
    * lay it out as one line of the head and keep the icon on the inset. Its
    * reach past the icon stops a control's clearance short of the edge.

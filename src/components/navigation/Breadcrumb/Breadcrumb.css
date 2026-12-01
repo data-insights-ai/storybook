@@ -66,6 +66,18 @@
     cursor: pointer;
   }
 
+  /*
+   * A finger gets the 44px target on an ancestor. The link clips its own
+   * overflow for the ellipsis, so the target is its own box, padded.
+   */
+  @media (pointer: coarse) {
+    .di-breadcrumb-link {
+      display: inline-block;
+      min-width: var(--di-target);
+      padding-block: calc((var(--di-target) - 1lh) / 2);
+    }
+  }
+
   .di-breadcrumb-link:hover {
     color: var(--di-text);
     text-decoration-color: var(--di-text);

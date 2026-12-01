@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { Button } from "../../actions/Button";
-import { Toolbar, ToolbarEnd } from "../../actions/Toolbar";
+import { FilterBar, FilterBarEnd, FilterBarItem } from "../../actions/FilterBar";
 import { Page } from "../../layout/page/Page";
 import { PageHeader, PageHeaderTitle } from "../../layout/page/PageHeader";
 import { Panel } from "../../layout/page/Panel";
@@ -43,12 +43,14 @@ export const OnAPage: Story = {
       <PageHeader>
         <PageHeaderTitle>Sources</PageHeaderTitle>
       </PageHeader>
-      <Toolbar role="search">
-        <SearchField id="sc-search" label="Search sources" placeholder="Search sources" />
-        <ToolbarEnd>
+      <FilterBar label="Filter sources" filtersLabel="Filters" countUnit="set" closeLabel="Close" doneLabel="Done">
+        <FilterBarItem name="search" keep grow>
+          {() => <SearchField id="sc-search" label="Search sources" placeholder="Search sources" />}
+        </FilterBarItem>
+        <FilterBarEnd>
           <Button shortcut="n">New source</Button>
-        </ToolbarEnd>
-      </Toolbar>
+        </FilterBarEnd>
+      </FilterBar>
       <Panel padded={false}>
         <DataTable caption="Sources">
           <TableHead>

@@ -3,8 +3,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Globe, Plus, Server } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../actions/Button";
+import { FilterBar, FilterBarItem } from "../../actions/FilterBar";
 import { Toolbar } from "../../actions/Toolbar";
-import { Tag } from "../../status/Tag";
+import { FilterSelect } from "../../forms/select/FilterSelect";
 import {
   CellIcon,
   CellLead,
@@ -116,16 +117,27 @@ export const Default: Story = {
 export const WithToolbar: Story = {
   render: (args) => (
     <DataTable {...args}>
-      <Toolbar label="Filter sources" role="search">
-        <SearchField id="table-search" label="Search sources" placeholder="host or hash" />
-        <Tag mono pressed onRemove={() => undefined} removeLabel="Remove the state filter">
-          state: running
-        </Tag>
-        <Tag mono onClick={() => undefined}>
-          <Plus aria-hidden />
-          kind
-        </Tag>
-      </Toolbar>
+      <FilterBar label="Filter sources" filtersLabel="Filters" countUnit="set" closeLabel="Close" doneLabel="Done">
+        <FilterBarItem name="search" keep grow>
+          {() => <SearchField id="table-search" label="Search sources" placeholder="host or hash" />}
+        </FilterBarItem>
+        <FilterBarItem name="state" active>
+          {(place) => (
+            <FilterSelect
+              id="table-state"
+              place={place}
+              label="State"
+              all="Every state"
+              value="running"
+              options={[
+                { value: "running", label: "Running" },
+                { value: "stopped", label: "Stopped" },
+              ]}
+              onChange={() => undefined}
+            />
+          )}
+        </FilterBarItem>
+      </FilterBar>
       <SourceRows />
     </DataTable>
   ),

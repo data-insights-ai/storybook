@@ -15,7 +15,7 @@ export type LoadingShape = "inline" | "app" | "list" | "detail" | "form" | "tabl
  * page or table it will become (`list`, `detail`, `form`, `table`), with
  * bars standing in for the values.
  *
- * A table that loads keeps its `Toolbar`, given as the child: the same search and filters
+ * A table that loads keeps its `FilterBar`, given as the child: the same search and filters
  * stand in the frame's head from the first frame, so nothing moves when
  * the rows arrive.
  *
@@ -46,7 +46,7 @@ export function Loading({
   /** Milliseconds before anything appears; 0 shows it at once. */
   delay?: number;
   className?: string;
-  /** `table`: the `Toolbar` the loaded `DataTable` holds, drawn in the frame's head while the rows load. */
+  /** `table`: the `FilterBar` the loaded `DataTable` holds, drawn in the frame's head while the rows load. */
   children?: ReactNode;
 }) {
   const shown = useDelayed(delay);

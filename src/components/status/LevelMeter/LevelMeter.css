@@ -14,7 +14,7 @@
   .di-level-track {
     display: grid;
     grid-template-columns: repeat(var(--di-level-segments), minmax(0, 1fr));
-    gap: var(--di-space-2);
+    gap: var(--di-gap-2);
     height: var(--di-level-track-h);
   }
 
@@ -122,7 +122,7 @@
 
   .di-level-swatches {
     display: inline-flex;
-    gap: var(--di-space-2);
+    gap: var(--di-gap-2);
   }
 
   .di-level-swatches > span {

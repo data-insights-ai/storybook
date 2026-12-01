@@ -50,6 +50,7 @@
   /* Wide: the navigation in a column at the start, in view while the section scrolls. */
   @container (width >= 720px) {
     .di-page-sections-grid {
+      /* di-lint-allow density: the page's frame between its navigation and its section. */
       display: grid;
       grid-template-columns: minmax(var(--di-page-sections-nav-min), var(--di-page-sections-nav-max)) minmax(0, 1fr);
       align-items: start;

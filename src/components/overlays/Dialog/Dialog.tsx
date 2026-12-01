@@ -274,7 +274,7 @@ function DialogFrame({
             {title}
           </h2>
           {closeLabel ? (
-            <button type="button" className="di-dialog-close" aria-label={closeLabel} onClick={onClose}>
+            <button type="button" className="di-dialog-close di-hit" aria-label={closeLabel} onClick={onClose}>
               <X aria-hidden />
             </button>
           ) : null}

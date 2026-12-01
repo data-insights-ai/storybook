@@ -10,7 +10,7 @@
     align-items: center;
     gap: var(--di-gap-6);
     min-height: var(--di-tooltip-h);
-    padding: 0 var(--di-space-8);
+    padding: 0 var(--di-gap-8);
     border-radius: var(--di-radius-micro);
     background: var(--di-inverse-bg);
     box-shadow: var(--di-shadow-plane);

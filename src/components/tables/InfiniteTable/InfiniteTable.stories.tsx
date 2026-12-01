@@ -248,7 +248,7 @@ function blank(table: HTMLTableElement, view: { top: number; bottom: number }) {
  * frame twelve rows tall (`maxRows`), its head held at the frame's top and
  * its count under it, and only the rows near the frame's view are rendered.
  * The rows not rendered are held by space as tall as the rendered rows
- * measure, in either density, so the frame scrolls with no blank stretch at
+ * measure, in every density, so the frame scrolls with no blank stretch at
  * the top, the middle or the end.
  */
 export const Windowed: StoryObj = {

@@ -2,13 +2,13 @@
   .di-sb-brand {
     display: flex;
     align-items: center;
-    padding: var(--di-space-8);
+    padding: var(--di-gap-8);
   }
 
   /* At the head the lockup sits on the shell bar's row, its middle on the bar's middle. */
   .di-sb-header > .di-sb-brand:first-child {
     min-height: var(--di-shell-bar-height);
-    margin-top: calc(-1 * var(--di-space-16));
+    margin-top: calc(-1 * var(--di-gap-16));
     padding-block: 0;
   }
 

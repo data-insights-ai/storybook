@@ -1,14 +1,14 @@
 @layer components {
   /* The frame holds the block inset; the scroll box inside it clips, so a half-scrolled line stops short of the frame. */
   .di-codeblock {
-    padding: var(--di-space-12);
+    padding: var(--di-inset-tight);
     border: 1px solid var(--di-border);
     border-radius: var(--di-radius-control);
     background: var(--di-bg-subtle);
   }
 
   .di-codeblock-scroll {
-    max-height: calc(var(--di-codeblock-max-h) - 2 * var(--di-space-12));
+    max-height: calc(var(--di-codeblock-max-h) - 2 * var(--di-inset-tight));
     margin: 0;
     overflow: auto;
     color: var(--di-text);

@@ -2,11 +2,11 @@
   /*
    * Three zones, a step apart in tone and never a line between them: the
    * field on the ground's tone, the results on the plane's surface, the foot
-   * a quiet strip a step lower. Every zone keeps its text on one edge, 12px
-   * from the plane's.
+   * a quiet strip a step lower. Every zone keeps its text on one edge, the
+   * small surface's inset from the plane's.
    */
   .di-command {
-    --di-command-edge: var(--di-space-12);
+    --di-command-edge: var(--di-inset-tight);
     width: min(var(--di-command-width), 100%);
     overflow: hidden;
     border: 1px solid var(--di-border-strong);
@@ -182,6 +182,11 @@
     .di-command-hints,
     .di-command-input .di-kbd {
       display: none;
+    }
+
+    /* Alone in the foot, the privacy note starts on the zone's text edge. */
+    .di-command-foot .di-command-privacy {
+      margin-inline-start: 0;
     }
   }
 

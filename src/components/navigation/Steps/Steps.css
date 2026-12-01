@@ -16,7 +16,7 @@
   /* The line between bullets runs from one circle's edge to the next's, under them. */
   .di-step {
     --di-step-radius: calc(var(--di-step-bullet) / 2);
-    --di-step-gap: var(--di-space-4);
+    --di-step-gap: var(--di-gap-4);
     position: relative;
     display: flex;
     justify-content: center;
@@ -415,7 +415,7 @@
     gap: var(--di-gap-8);
     min-width: 0;
     /* 12px is the clearance floor from a ground edge, so it holds in compact too. */
-    padding: var(--di-space-12) var(--di-inset-group);
+    padding: var(--di-inset-tight) var(--di-inset-group);
     border-radius: var(--di-radius-inset);
     background: var(--di-bg-subtle);
   }

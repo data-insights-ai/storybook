@@ -31,7 +31,7 @@ pnpm typecheck
 pnpm exec vitest run --project=unit
 ```
 
-These are the fast checks: ESLint at zero findings, the TypeScript compiler, and the unit tests beside pure modules. The full gate before a change is handed back is `pnpm check`, which also runs every story in a browser in four passes (light, dark, 390px wide, compact density) and builds the package; it needs Chromium (`pnpm exec playwright install chromium`) and a few minutes. [Checks](../reference/checks.md) lists what each pass measures.
+These are the fast checks: ESLint at zero findings, the TypeScript compiler, and the unit tests beside pure modules. The full gate before a change is handed back is `pnpm check`, which also runs every story in a browser in six passes (light, dark, 390px wide, compact, spacious, and touch with a coarse pointer) and builds the package; it needs Chromium (`pnpm exec playwright install chromium`) and a few minutes. [Checks](../reference/checks.md) lists what each pass measures.
 
 ## Where to go next
 

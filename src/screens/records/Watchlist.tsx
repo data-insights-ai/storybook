@@ -6,6 +6,8 @@ import {
   Button,
   CellStack,
   DataTable,
+  FilterBar,
+  FilterBarItem,
   Menu,
   MenuDivider,
   MenuItem,
@@ -31,7 +33,6 @@ import {
   TableHead,
   TableRow,
   Tag,
-  Toolbar,
 } from "../..";
 import { ProductShell } from "../shell/ProductShell";
 import { identities, type Identity } from "./watchlist.sample";
@@ -112,15 +113,25 @@ function Watched() {
 
       <Panel padded={false}>
         <DataTable caption="Watched entries" indexed={false} narrow="stack">
-          <Toolbar label="Filter the watchlist" role="search">
-            <SearchField
-              id="watchlist-search"
-              label="Search the watchlist"
-              placeholder="Name, domain or address"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </Toolbar>
+          <FilterBar
+            label="Filter the watchlist"
+            filtersLabel="Filters"
+            countUnit="set"
+            closeLabel="Close"
+            doneLabel="Done"
+          >
+            <FilterBarItem name="search" keep grow>
+              {() => (
+                <SearchField
+                  id="watchlist-search"
+                  label="Search the watchlist"
+                  placeholder="Name, domain or address"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+              )}
+            </FilterBarItem>
+          </FilterBar>
           <TableFooter>
             <span>
               {shown.length} of {identities.length} entries

@@ -22,25 +22,27 @@ if (existsSync(localEnv)) process.loadEnvFile(localEnv);
 const pages = Number(process.env.TEST_PAGES);
 const paced = (order: number) => (pages > 0 ? { maxWorkers: pages, sequence: { groupOrder: order } } : {});
 
-// A fresh object per project: Vitest names the instances after the project that owns them.
-const chromium = () => ({
+// A fresh object per project: Vitest names the instances after the project that owns them. `touch` gives the page a coarse pointer.
+const chromium = (touch = false) => ({
   enabled: true,
   headless: true,
-  provider: playwright({}),
+  provider: playwright(touch ? { contextOptions: { hasTouch: true } } : {}),
   instances: [{ browser: "chromium" as const }],
 });
 
-type Check = "focus" | "contrast" | "surfaces";
+type Check = "focus" | "contrast" | "surfaces" | "targets";
 
 const checkFiles: Record<Check, string[]> = {
   focus: ["./.storybook/tests/focus/vitest.setup.ts"],
   contrast: ["./.storybook/tests/contrast/vitest.setup.ts"],
   surfaces: ["./.storybook/tests/surfaces/spacing.setup.ts", "./.storybook/tests/surfaces/vitest.setup.ts"],
+  targets: ["./.storybook/tests/targets/vitest.setup.ts"],
 };
 
 /**
  * A test matrix: each check runs in the passes where it can find something. Colour (contrast, axe) runs light and dark;
- * layout (surfaces) runs desk, phone and compact; the focus walk runs desk and phone, where layouts collide differently.
+ * layout (surfaces) runs desk, phone and each density; the focus walk runs desk and phone, where layouts collide differently.
+ * The touch pass gives the page a coarse pointer in the tightest density and checks every control is a 44px target.
  * A pass in dark clears the root theme before each story and checks it is dark after (vitest.dark.setup.ts).
  * `initialGlobals` pins the toolbar globals for the whole project; a story's own `globals` still win.
  * https://storybook.js.org/docs/writing-tests/integrations/vitest-addon
@@ -51,7 +53,8 @@ function stories(
   pass: {
     theme: "light" | "dark";
     viewport?: "phone";
-    density?: "comfortable" | "compact";
+    density?: "compact" | "comfortable" | "spacious";
+    touch?: boolean;
     checks: Check[];
     axe: boolean;
   },
@@ -80,7 +83,7 @@ function stories(
         ...pass.checks.filter((check) => check !== "focus").flatMap((check) => checkFiles[check]),
         ...(pass.theme === "dark" ? ["./.storybook/tests/vitest.dark.setup.ts"] : []),
       ],
-      browser: { ...chromium(), commands: { parkPointer } },
+      browser: { ...chromium(pass.touch), commands: { parkPointer } },
     },
   };
 }
@@ -129,6 +132,14 @@ export default defineConfig({
         axe: true,
       }),
       stories("storybook-compact", 5, { theme: "light", density: "compact", checks: ["surfaces"], axe: false }),
+      stories("storybook-spacious", 6, { theme: "light", density: "spacious", checks: ["surfaces"], axe: false }),
+      stories("storybook-touch", 7, {
+        theme: "light",
+        density: "compact",
+        touch: true,
+        checks: ["targets"],
+        axe: false,
+      }),
     ],
   },
 });

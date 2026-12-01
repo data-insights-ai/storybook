@@ -2,6 +2,53 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.47.0
+
+- Density has a third step: `data-density="spacious"` beside `compact` and `comfortable` (still the default). Spacious is about 8/7 of comfortable: controls 32 / 36 / 40px, a row 48px, an option 36px, icons 14 to 28px, the surface inset 32px, and every gap one rung up the space ramp. `Density` is `"compact" | "comfortable" | "spacious"`, `densityChoices` lists them from the tightest, and the new `densityLabels` names them in English, German and Spanish. The Storybook toolbar, `Foundations/Space and shape` and `Shell/DensityProvider` (new story: Spacious) show all three.
+- Every component follows the density: paddings, margins and gaps inside a component moved from `--di-space-*` to `--di-gap-*`, so `Notice`, `Toast`, `Tooltip`, `ComboBox`, `MultiComboBox`, `Select`, `FileField`, `ChoiceGroup`, `DateRangePicker`, `Calendar`, `Chart`, `CoverageMatrix`, `Sidebar`, `AppShellBar`, `Steps`, `Tabs`, `FilterTags`, `Badge`, `Verdict`, `CodeBlock`, `SourceList`, `EventTimeline`, `TimelineSummary`, `DataTable`'s toolbar, foot and stacked rows and others now tighten in compact and open in spacious. A small surface (`Notice`, `Toast`, `CodeBlock`, a choice card, `FigureRow`, the command bar's zones) keeps its inset on the new `--di-inset-tight`, 12px in compact and comfortable and 16px in spacious, so nothing comes closer than 12px to its edge. The app bar's height, the collapsed sidebar's rail, the command bar's input, a tooltip and a step's bullet are measured from the density too. The type, the page's frame (`Page`, `AppShellContent`, `PageSections`), prose and the brand tier stay as they are in every density. `lint:tokens` has a new rule, `density`, that fails on `--di-space-*` in a component's padding, margin or gap.
+- On a touch screen every control is a 44px target in every density (before: 40px, and several controls fell short). New primitive `.di-hit`: a hit area round a control's centre that reaches 44px while the control keeps its look; `Button` (sm and link), `TextLink`, `CopyValue`, `Tag`, `Switch`, `Dialog`'s close, `Steps`, `DataTable`'s sort, `DateField`'s calendar button and segments, `MultiComboBox`, `Seismograph`, `ProposalPanel` and `EventTimeline`'s lane names take it. Sidebar items, group toggles, breadcrumb links, tabs, a large button, a combobox's toggle and a search field's input reach 44px as well; a popup option and a list row are 44px on a touch screen in every density. A new story-test pass, `storybook-touch`, checks every control of every story with a coarse pointer; `storybook-spacious` runs the surface checks in spacious.
+- One pattern for the search, filters and sort above a list: `FilterBar`. `Toolbar` loses its list variant: `role="search"` is gone (`ToolbarRole` is `"group" | "region"`), and with it the beige band behind the row (`--di-bg-page` on every list toolbar, sticky or not), the hidden field labels and the phone's second row of filters. `Toolbar` keeps the selection bar, unsaved changes, a form's end, a one-line form and a row's actions.
+- `FilterBar` has no ground of its own: it stands on the surface it is in. `sticky="top"` keeps it under the app bar over a list that scrolls, on the ground of the surface it stands on (`--di-surface-bg`, the page's on the bare ground), with 8px of air above and below, and tells the list's sticky head its height. On a phone the Filters sheet rises from the bottom edge. With `sheet="complete"` a `keep` item (the search) is no longer repeated in the sheet. `DataTable`, `InfiniteTable`, `CursorTable` and `Loading shape="table"` take a `FilterBar` into the frame's head, as they took the list toolbar; `Page` measures its side column from it.
+- `FilterSelect` is a button that names the filter ("Severity") and, once set, its choice after it ("Severity: High", the choice in the stronger weight; the sort always shows its order, "Sort by: Newest"), and opens a `Menu` of checkmarked choices (`menuitemradio`); in the sheet it is a labelled list of radios. It is named by what it shows. `all` is optional; `kind="sort"` draws the sort icon and is never counted. A filter set to anything but `all` takes the selection look (the tint inside a 2px edge). No native select in the bar any more. New stories: `Actions/FilterBar` → Filters Set, Keyboard, Sticky, Night, On A Phone, On A Phone Filters Set, On A Phone Night; `Forms/Select/FilterSelect` → Set, Sort.
+- A search field shows no key hint on a touch screen, which has no keys; the placeholder keeps the room.
+- `RecordCard` takes `description`: a sentence under the name in the reading face (what a channel is for, a message's first line). `RecordDetail` stays the meta track for facts, which drew a sentence passed to it in monospace. New story: `Records/RecordCard` → With Description.
+- `Button` with a label and a `badge`: a space between the label and the count, so the text that is seen ("Filters 1") is part of the name ("Filters, 1 set") for axe's `label-content-name-mismatch`.
+- New slots: `--di-list-bar-h` (the sticky row above a list and the selection bar in its place), `--di-filter-select-max`. `--di-filter-bar-grow-min` is 140px (before 160px), so a 360px phone in spacious keeps the search, the Filters button and an action on one row. Removed: `--di-toolbar-filter-min`.
+- Upgrade (density): nothing to do for compact and comfortable. To offer spacious, accept `"spacious"` wherever the product stores and validates the person's density and add it to its setting, for example with `densityChoices` and `densityLabels`. A product stylesheet that tightens its own rows for `[data-density="compact"]` should bind those paddings to `--di-gap-*`, which follow all three densities, instead. A test that read `--di-shell-bar-height` as a number reads the bar's computed height instead; the token is now a `calc()`.
+- Upgrade (filters): move every `Toolbar role="search"` to a `FilterBar`, and its native filter selects to `FilterSelect` in a `FilterBarItem`; actions in `ToolbarEnd` go to `FilterBarEnd`. A sentence in `RecordDetail` moves to `description`.
+
+  ```tsx
+  // before
+  <Toolbar label="Filter files" role="search">
+    <SearchField id="files-search" label="Search files" value={q} onChange={onSearch} />
+    <FilterSelect id="files-kind" label="Kind" all="All files" value={kind} options={kinds} onChange={setKind} />
+    <Select id="files-sort" label="Sort" hideLabel value={sort} onChange={onSort}>…</Select>
+  </Toolbar>
+  <RecordCard title="#engineering" layout="row" heading={false}>
+    <RecordDetail>Builds, reviews and releases</RecordDetail>
+  </RecordCard>
+
+  // after
+  <FilterBar label="Filter files" filtersLabel="Filters" countUnit="set" closeLabel="Close" doneLabel="Done">
+    <FilterBarItem name="search" keep grow>
+      {() => <SearchField id="files-search" label="Search files" value={q} onChange={onSearch} />}
+    </FilterBarItem>
+    <FilterBarItem name="kind" active={kind !== ""}>
+      {(place) => (
+        <FilterSelect id="files-kind" place={place} label="Kind" all="All files" value={kind} options={kinds} onChange={setKind} />
+      )}
+    </FilterBarItem>
+    <FilterBarItem name="sort">
+      {(place) => (
+        <FilterSelect id="files-sort" place={place} kind="sort" label="Sort by" value={sort} options={sorts} onChange={setSort} />
+      )}
+    </FilterBarItem>
+  </FilterBar>
+  <RecordCard title="#engineering" layout="row" heading={false} description="Builds, reviews and releases" />
+  ```
+
+  `FilterBar` takes the whole width of its container: a parent column with `align-items: flex-start` shrinks it to its controls, so stretch it. A product that set `--di-toolbar-filter-min` drops it. A screen laid out for 40px touch targets gets 4px more per control on a phone.
+
 ## 0.46.0
 
 - `SignIn`: `kicker`, `eyebrow`, `restriction` and `foot` are optional, and an absent one leaves nothing behind. Without `eyebrow` the card opens with the title, without the seal and its rule; without `restriction` it ends with the fields; without `kicker` the line under the card starts with `foot`, and without both there is no line under the card. Given, each renders as before. New story: `Shell/SignIn` → Card Alone.

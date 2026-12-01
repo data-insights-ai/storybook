@@ -1,3 +1,4 @@
+/* di-lint-allow-file density: the chain is drawn to a fixed geometry, its markers held 12px in from the frame. */
 @layer components {
   /*
    * A lane is a row of --di-row-h with its rule under it. Stacked, a head

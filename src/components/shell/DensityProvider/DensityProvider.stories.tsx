@@ -9,10 +9,10 @@ import { StatusPill } from "../../status/StatusPill";
 import { ChoiceGroup } from "../../forms/choice/ChoiceGroup";
 import { Panel, PanelActions } from "../../layout/page/Panel";
 import { Stack } from "../../layout/arrange/Stack";
-import { Toolbar } from "../../actions/Toolbar";
-import { DensityProvider, densityChoices, useDensity, type Density } from "./DensityProvider";
+import { FilterBar, FilterBarItem } from "../../actions/FilterBar";
+import { DensityProvider, densityChoices, densityLabels, useDensity, type Density } from "./DensityProvider";
 
-const labels: Record<Density, string> = { comfortable: "Comfortable", compact: "Compact" };
+const labels = densityLabels.en;
 
 /** A setting anywhere below the provider changes the density through the hook. */
 function DensitySetting() {
@@ -21,7 +21,7 @@ function DensitySetting() {
     <ChoiceGroup
       appearance="segments"
       name="density"
-      legend="Density"
+      legend={labels.density}
       hint="How much space lists and forms take. Saved to your profile."
       value={density}
       onChange={(next: string) => setDensity(next as Density)}
@@ -53,9 +53,17 @@ function Sample({ initial }: { initial: Density }) {
             </Button>
           </PanelActions>
           <DataTable caption="Connected sources" indexed={false}>
-            <Toolbar label="Filter the sources" role="search">
-              <SearchField id="density-search" label="Search the sources" placeholder="host or kind" />
-            </Toolbar>
+            <FilterBar
+              label="Filter the sources"
+              filtersLabel="Filters"
+              countUnit="set"
+              closeLabel="Close"
+              doneLabel="Done"
+            >
+              <FilterBarItem name="search" keep grow>
+                {() => <SearchField id="density-search" label="Search the sources" placeholder="host or kind" />}
+              </FilterBarItem>
+            </FilterBar>
             <TableHead>
               <TableColumn>Host</TableColumn>
               <TableColumn align="end">Entries</TableColumn>
@@ -99,18 +107,23 @@ const rowHeight = (canvas: ReturnType<typeof within>) =>
 
 /**
  * The setting where a person makes it, and a list that follows: compact
- * tightens the rows, the toolbar and the gaps; the type stays 14px, and on a
- * touch screen nothing drops below a 40px target.
+ * tightens the rows, the toolbar and the gaps, spacious opens them; the type
+ * stays 14px in all three, and on a touch screen nothing drops below a 44px
+ * target.
  */
 export const Choice: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const coarse = window.matchMedia("(pointer: coarse)").matches;
     await waitFor(() => expect(root()).toBe("comfortable"));
-    const before = rowHeight(canvas);
-    await userEvent.click(canvas.getByRole("radio", { name: "Compact" }));
+    const comfortable = rowHeight(canvas);
+    await userEvent.click(canvas.getByRole("radio", { name: labels.compact }));
     await waitFor(() => expect(root()).toBe("compact"));
-    if (!coarse) await expect(rowHeight(canvas)).toBeLessThan(before);
+    if (!coarse) await expect(rowHeight(canvas)).toBeLessThan(comfortable);
+    await expect(getComputedStyle(canvas.getByText("feed.example.io")).fontSize).toBe("14px");
+    await userEvent.click(canvas.getByRole("radio", { name: labels.spacious }));
+    await waitFor(() => expect(root()).toBe("spacious"));
+    await expect(rowHeight(canvas)).toBeGreaterThan(comfortable);
     await expect(getComputedStyle(canvas.getByText("feed.example.io")).fontSize).toBe("14px");
     // The scripted click focuses the radio as a keyboard would; a pointer press leaves no ring.
     (canvasElement.ownerDocument.activeElement as HTMLElement | null)?.blur();
@@ -123,6 +136,17 @@ export const Compact: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitFor(() => expect(root()).toBe("compact"));
-    await expect(canvas.getByRole("radio", { name: "Compact" })).toBeChecked();
+    await expect(canvas.getByRole("radio", { name: labels.compact })).toBeChecked();
+  },
+};
+
+/** Spacious: taller rows and controls, wider insets and gaps, the same type. */
+export const Spacious: Story = {
+  args: { value: "spacious" },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(root()).toBe("spacious"));
+    await expect(canvas.getByRole("radio", { name: labels.spacious })).toBeChecked();
+    await expect(rowHeight(canvas)).toBeGreaterThanOrEqual(48);
   },
 };

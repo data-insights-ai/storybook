@@ -251,7 +251,7 @@ function Scrubber({
   };
   return (
     <div
-      className="di-seismograph-scrubber"
+      className="di-seismograph-scrubber di-hit"
       role="slider"
       tabIndex={0}
       aria-label={label}

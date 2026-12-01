@@ -1,10 +1,11 @@
 /*
  * The building blocks components draw with, so a look exists once:
- * the surface, the selected row, the option row in a popup, and the
- * ordinal of a real sequence. They are classes a component adds, not
- * components: Panel, a record card, a notice and a stat tile have
- * different jobs and one plane; a table row, a list item and a nav link
- * have different keyboards and one selected edge.
+ * the surface, the selected row, the option row in a popup, the ordinal
+ * of a real sequence, the touch target round a small control. They are
+ * classes a component adds, not components: Panel, a record card, a
+ * notice and a stat tile have different jobs and one plane; a table row,
+ * a list item and a nav link have different keyboards and one selected
+ * edge.
  */
 
 @layer components {
@@ -168,16 +169,31 @@
     outline-offset: var(--di-focus-ring-inset);
   }
 
-  /* A finger needs a 40px row, in either density. */
-  @media (pointer: coarse) {
-    .di-option {
-      min-height: var(--di-target);
-    }
-  }
-
   .di-option:is(:disabled, [aria-disabled="true"], [data-disabled]) {
     color: var(--di-text-disabled);
     cursor: not-allowed;
+  }
+
+  /*
+   * A control drawn smaller than a finger: on a touch screen its hit area
+   * grows round its centre to the 44px target, in every density, while it
+   * keeps its look. The control must not clip (`overflow: hidden`) and must
+   * leave its `::after` to this.
+   */
+  @media (pointer: coarse) {
+    :where(.di-hit) {
+      position: relative;
+    }
+
+    .di-hit::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, var(--di-target));
+      height: max(100%, var(--di-target));
+      translate: -50% -50%;
+    }
   }
 
   /* The number of a step in a real sequence: a process, a rank, a phase. */

@@ -12,6 +12,8 @@ import {
 import { SlidersHorizontal } from "lucide-react";
 import { cx } from "../../../internal/cx";
 import { takeSlot } from "../../../internal/slots";
+import { useListBarHeight } from "../../../internal/useListBarHeight";
+import { useMedia } from "../../../internal/useMedia";
 import { Dialog, DialogFooter } from "../../overlays/Dialog";
 import { Stack } from "../../layout/arrange/Stack";
 import { Button } from "../Button";
@@ -30,7 +32,7 @@ export type FilterBarItemProps = {
   grow?: boolean;
   /** Higher stays longer. Among equals the last written leaves first. */
   priority?: number;
-  /** Set to something other than its default; counted on the trigger while it is in the sheet. */
+  /** Set to something other than its default; counted on the trigger while it is in the sheet. A sort is never active. */
   active?: boolean;
   /**
    * Draws the control for its place, with the page's own state: in the bar
@@ -59,12 +61,19 @@ export type FilterBarProps = {
   /** Filters set in the sheet's own fields (`FilterBarSheet`); folded items that are `active` are added. */
   count?: number;
   /**
-   * `complete` draws every item in the sheet, so the sheet alone shows and
-   * changes the whole filter; `overflow` draws only the folded ones.
+   * `complete` draws every item that can fold (all but the `keep` ones,
+   * which stay in view) in the sheet, so the sheet alone shows and changes
+   * the whole filter; `overflow` draws only the folded ones.
    */
   sheet?: "complete" | "overflow";
   /** Clears every filter of the bar, inline and in the sheet. */
   onClear?: () => void;
+  /**
+   * `top` stays under the app bar while the list under it scrolls, on the
+   * ground of the surface it stands on, and tells the list's sticky head
+   * how tall it is.
+   */
+  sticky?: "top";
   className?: string;
   /**
    * `FilterBarItem`s in the order they read, an optional `FilterBarSheet`
@@ -87,7 +96,11 @@ export function FilterBarSheet({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Quiet actions at the bar's end that never fold: a "…" menu, Export. */
+/**
+ * Actions at the bar's end that never fold: the list's one primary action
+ * with its `n` key, a "…" menu, Export. Write an action with a label as a
+ * `ToolbarAction`, so it folds to its icon on a phone.
+ */
 export function FilterBarEnd({ children }: { children: ReactNode }) {
   return <div className="di-filter-bar-end">{children}</div>;
 }
@@ -100,22 +113,27 @@ const sameLayout = (a: Layout, b: Layout) =>
   a.phone === b.phone && a.folded.length === b.folded.length && a.folded.every((name, i) => name === b.folded[i]);
 
 /**
- * The filters above a list, on one row at every width. As the bar's own
- * width shrinks, its items fold one by one into the sheet behind the
- * Filters trigger — the lowest `priority` first, among equals the last
+ * The search, filters and sort above a list, on one row at every width and
+ * on the ground of the surface it stands on: no band of its own. As the
+ * bar's own width shrinks, its items fold one by one into the sheet behind
+ * the Filters trigger — the lowest `priority` first, among equals the last
  * written — and come back in reverse as it grows. Those left keep their
- * order. Below 480px of bar only the kept items (the search), the trigger
- * and `FilterBarEnd` stay.
+ * order. Below 480px of bar (a phone) only the kept items (the search), the
+ * trigger, an icon with the count of set filters, and `FilterBarEnd` stay.
  *
- * **When to use:** search, scope, period, quick views and filters above a
- * list or a chart. **When not to:** a selection's actions, a form's
- * buttons → `Toolbar`.
+ * **When to use:** search, scope, period, quick views, filters and the sort
+ * order above a list or a chart. **When not to:** a selection's actions
+ * (the selection bar takes this bar's place), a form's buttons → `Toolbar`.
  *
  * **Anatomy:** `FilterBarItem`s (each draws its control for the bar and the
- * sheet from the page's state, so there is one source of truth), the
- * trigger with the count of set filters that are not in view, then
- * `FilterBarEnd`. The sheet is a side `Dialog`: the items, then
- * `FilterBarSheet`, then clear and done.
+ * sheet from the page's state, so there is one source of truth): the
+ * `SearchField` that grows, then a `FilterSelect` per filter and one for the
+ * sort, each a button that names the filter and, once set, its choice
+ * ("Severity: High"), and opens a menu of checkmarked
+ * choices. Then the trigger with the count of set filters that are not in
+ * view, then `FilterBarEnd`. The sheet is a side `Dialog`, on a phone one
+ * from the bottom edge: the items as labelled groups ("Show", "Sort by"),
+ * then `FilterBarSheet`, then clear and done.
  *
  * **Applying:** everything applies as it changes, in the bar and in the
  * sheet alike; a typed field waits about 300ms after the last key, as the
@@ -131,7 +149,10 @@ const sameLayout = (a: Layout, b: Layout) =>
  * goes, to the control that came back.
  *
  * **Accessibility:** a `search` landmark (or a `group`) named by `label`.
- * The sheet is modal, so a reader meets one copy of a control at a time.
+ * The trigger is named with its count ("Filters, 2 set"); a set filter's
+ * button shows its choice after its name and takes the selection look. The
+ * sheet is modal, so a reader meets one copy of a control at a time. On a
+ * touch screen every control is the 44px target.
  */
 export function FilterBar({
   label,
@@ -144,6 +165,7 @@ export function FilterBar({
   count = 0,
   sheet = "complete",
   onClear,
+  sticky,
   className,
   children,
 }: FilterBarProps) {
@@ -166,6 +188,8 @@ export function FilterBar({
   const refocus = useRef<{ to: "trigger" } | { to: "item"; name: string } | null>(null);
   const [layout, setLayout] = useState<Layout>({ folded: [], phone: false });
   const [open, setOpen] = useState(false);
+  const phoneScreen = useMedia("(max-width: 600px)");
+  useListBarHeight(bar, sticky === "top");
   const latest = useRef({ items, hasFields, layout });
   useLayoutEffect(() => {
     latest.current = { items, hasFields, layout };
@@ -253,7 +277,7 @@ export function FilterBar({
 
   const folded = new Set(layout.folded);
   const shown = items.filter(({ props }) => !folded.has(props.name));
-  const inSheet = sheet === "complete" ? items : items.filter(({ props }) => folded.has(props.name));
+  const inSheet = items.filter(({ props }) => (sheet === "complete" ? !props.keep : folded.has(props.name)));
   const total = count + items.filter(({ props }) => props.active && folded.has(props.name)).length;
   const needed = hasFields || folded.size > 0;
   const close = () => setOpen(false);
@@ -269,7 +293,7 @@ export function FilterBar({
 
   return (
     <>
-      <div ref={bar} role={role} aria-label={label} className={cx("di-filter-bar", className)}>
+      <div ref={bar} role={role} aria-label={label} data-sticky={sticky} className={cx("di-filter-bar", className)}>
         {shown.map(({ props }) => (
           <div
             key={props.name}
@@ -305,6 +329,7 @@ export function FilterBar({
         onClose={close}
         title={filtersLabel}
         closeLabel={closeLabel}
+        placement={phoneScreen ? "bottom" : "side"}
         size="sm"
         onSubmit={(event) => {
           event.preventDefault();
