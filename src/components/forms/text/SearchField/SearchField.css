@@ -71,9 +71,14 @@
     color: var(--di-text-disabled);
   }
 
+  /* A touch screen has no keys to press: the key hint leaves, and the placeholder keeps the room. */
   @media (pointer: coarse) {
     .di-search-input {
       font-size: var(--di-font-size-500);
+    }
+
+    .di-search .di-search-kbd {
+      display: none;
     }
   }
 }

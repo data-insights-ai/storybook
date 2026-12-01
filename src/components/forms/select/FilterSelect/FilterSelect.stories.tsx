@@ -30,7 +30,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** In the bar: a button that names its choice and opens a menu of checkmarked choices. */
+/** In the bar: a button that names the filter, and once set its choice ("Role: Administrator"), and opens a menu of checkmarked choices. */
 export const Default: Story = {
   render: function Render(args) {
     const [value, setValue] = useState<string>(args.value);
@@ -38,12 +38,14 @@ export const Default: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const button = canvas.getByRole("button", { name: "Role: All roles" });
+    const button = canvas.getByRole("button", { name: "Role" });
     await expect(button).toHaveAttribute("aria-haspopup", "menu");
+    await expect(button).toHaveTextContent(/^Role$/);
     await userEvent.click(button);
     const menu = within(await canvas.findByRole("menu", { name: "Role" }));
     await userEvent.click(menu.getByRole("menuitemradio", { name: "Administrator" }));
     await expect(canvas.getByRole("button", { name: "Role: Administrator" })).toHaveClass("is-set");
+    await expect(canvas.getByRole("button", { name: "Role: Administrator" })).toHaveTextContent("Role: Administrator");
   },
 };
 

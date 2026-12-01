@@ -24,8 +24,10 @@ export type FilterSelectProps<V extends string> = {
 
 /**
  * One filter or the sort order of a list, for a `FilterBarItem`. In the bar
- * it is a button that shows the current choice ("All roles", "Newest") and
- * opens a `Menu` of checkmarked choices; in the sheet it is the same choices
+ * it is a button that names the filter ("Role") and, once it is set, its
+ * choice after it ("Role: Administrator", the choice in the stronger
+ * weight); the sort always shows its order ("Sort by: Newest"). It opens a
+ * `Menu` of checkmarked choices; in the sheet it is the same choices
  * as a labelled list of radios. A filter set to anything but `all` takes
  * the selection look, and its `FilterBarItem` passes `active` so the folded
  * trigger counts it; a sort is never counted.
@@ -34,8 +36,8 @@ export type FilterSelectProps<V extends string> = {
  * **When not to:** a choice of many or one typed → `ComboBox` in the sheet;
  * several values at once → `MultiComboBox`; a field in a form → `Select`.
  *
- * **Accessibility:** the button is named "Role: Administrator", the label
- * and then the choice it shows, so the visible words are in its name; the
+ * **Accessibility:** the button is named by what it shows, "Role" or
+ * "Role: Administrator", so the name is the visible words; the
  * menu's choices are `menuitemradio`s, the one in force checked.
  */
 export function FilterSelect<V extends string>({
@@ -65,6 +67,8 @@ export function FilterSelect<V extends string>({
   }
   const current = choices.find((choice) => choice.value === value) ?? choices[0];
   const set = kind === "filter" && all !== undefined && value !== "";
+  // A filter left at everything names only itself; a set one, the sort and a choice without "all" say what is in force.
+  const shown = set || kind === "sort" || all === undefined;
   return (
     <Menu
       open={open}
@@ -72,15 +76,16 @@ export function FilterSelect<V extends string>({
       label={label}
       align="start"
       trigger={(props) => (
-        <Button
-          {...props}
-          id={id}
-          variant="secondary"
-          className={cx("di-filter-select", set && "is-set")}
-          aria-label={`${label}: ${current?.label ?? ""}`}
-        >
+        <Button {...props} id={id} variant="secondary" className={cx("di-filter-select", set && "is-set")}>
           {kind === "sort" ? <ArrowUpDown aria-hidden /> : <ListFilter aria-hidden />}
-          <span className="di-filter-select-value">{current?.label}</span>
+          <span className="di-filter-select-text">
+            <span className="di-filter-select-label">
+              {label}
+              {shown ? ":" : null}
+            </span>
+            {shown ? " " : null}
+            {shown ? <span className="di-filter-select-value">{current?.label}</span> : null}
+          </span>
           <ChevronDown aria-hidden />
         </Button>
       )}

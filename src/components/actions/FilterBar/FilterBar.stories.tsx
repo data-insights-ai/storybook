@@ -73,7 +73,7 @@ function CaseList({ initial = none, sticky }: { initial?: Criteria; sticky?: "to
 
 /**
  * Nothing set, wide enough for everything: the search takes the free width,
- * each filter and the sort is a button that names its choice, the trigger
+ * each filter is a button that names itself ("Severity") and the sort its order ("Sort by: Newest"), the trigger
  * stands for the sheet's own field, the menu ends the row. No band: the row
  * stands on the panel it filters.
  */
@@ -87,7 +87,7 @@ export const AboveAList: Story = {
     await waitFor(() => expect(inBar(bar)).toEqual(order));
     await expect(getComputedStyle(bar).backgroundColor).toBe("rgba(0, 0, 0, 0)");
     // A filter is a menu of checkmarked choices; choosing one names it on the button and marks the button set.
-    await userEvent.click(canvas.getByRole("button", { name: "Severity: Any severity" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Severity" }));
     const menu = within(await canvas.findByRole("menu", { name: "Severity" }));
     await expect(menu.getByRole("menuitemradio", { name: "Any severity" })).toHaveAttribute("aria-checked", "true");
     await userEvent.click(menu.getByRole("menuitemradio", { name: "High" }));
@@ -112,12 +112,12 @@ export const AboveAList: Story = {
     const again = within(await within(document.body).findByRole("dialog", { name: "Filters" }));
     await userEvent.click(again.getByRole("button", { name: "Clear all" }));
     await expect(again.getByLabelText("Tag")).toHaveValue("");
-    await expect(canvas.getByRole("button", { name: "Severity: Any severity" })).not.toHaveClass("is-set");
+    await expect(canvas.getByRole("button", { name: "Severity" })).not.toHaveClass("is-set");
     await userEvent.keyboard("{Escape}");
   },
 };
 
-/** Filters set: each set filter takes the selection look and names its choice; the sort shows its order, never set. */
+/** Filters set: each set filter takes the selection look and shows its choice after its name ("Severity: High"); the sort shows its order, never set. */
 export const FiltersSet: Story = {
   globals: { viewport: { value: "desk" } },
   render: () => <CaseList initial={set} />,
@@ -137,7 +137,7 @@ export const Keyboard: Story = {
   play: async ({ canvasElement }) => {
     if (phone()) return;
     const canvas = within(canvasElement);
-    const owner = canvas.getByRole("button", { name: "Owner: Anyone" });
+    const owner = canvas.getByRole("button", { name: "Owner" });
     owner.focus();
     await userEvent.keyboard("{ArrowDown}");
     const menu = within(await canvas.findByRole("menu", { name: "Owner" }));
@@ -240,6 +240,8 @@ export const Folding: Story = {
     for (const width of [900, 760, 640, 560, 500, 420]) {
       frame.style.width = `${width}px`;
       await waitFor(() => expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth + 1));
+      // Below 480px of bar only the search stays.
+      if (width < 480) await waitFor(() => expect(inBar(bar)).toEqual(["search"]));
       const shown = inBar(bar) as string[];
       seen.push(shown);
       await expect(bar.getBoundingClientRect().height).toBe(row);

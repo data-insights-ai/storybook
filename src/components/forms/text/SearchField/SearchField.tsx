@@ -9,7 +9,8 @@ import "./SearchField.css";
 /**
  * One field that narrows the register. `/` focuses it from anywhere on the
  * page (the first visible one answers); the key sits inside the control
- * because that is where the operator looks for it. Any other `shortcut`
+ * because that is where the operator looks for it; a touch screen, which has
+ * no keys, does not show it. Any other `shortcut`
  * is decoration only, bound by the caller. It is as tall as every other
  * field, so a filter bar of a search, filters and buttons is one height.
  */

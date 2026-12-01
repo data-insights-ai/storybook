@@ -9,10 +9,15 @@
   }
 
   /* A long choice is cut; the menu shows it whole. */
-  .di-filter-select-value {
+  .di-filter-select-text {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  /* The filter's name in the quieter weight, so the choice after it reads first. */
+  .di-filter-select-label {
+    font-weight: var(--di-weight-regular);
   }
 
   /* Set to anything but everything: the selection look of a set filter tag, inside its 2px edge. */

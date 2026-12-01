@@ -128,7 +128,8 @@ const sameLayout = (a: Layout, b: Layout) =>
  * **Anatomy:** `FilterBarItem`s (each draws its control for the bar and the
  * sheet from the page's state, so there is one source of truth): the
  * `SearchField` that grows, then a `FilterSelect` per filter and one for the
- * sort, each a button that names its choice and opens a menu of checkmarked
+ * sort, each a button that names the filter and, once set, its choice
+ * ("Severity: High"), and opens a menu of checkmarked
  * choices. Then the trigger with the count of set filters that are not in
  * view, then `FilterBarEnd`. The sheet is a side `Dialog`, on a phone one
  * from the bottom edge: the items as labelled groups ("Show", "Sort by"),
@@ -149,7 +150,7 @@ const sameLayout = (a: Layout, b: Layout) =>
  *
  * **Accessibility:** a `search` landmark (or a `group`) named by `label`.
  * The trigger is named with its count ("Filters, 2 set"); a set filter's
- * button shows its choice in its name and takes the selection look. The
+ * button shows its choice after its name and takes the selection look. The
  * sheet is modal, so a reader meets one copy of a control at a time. On a
  * touch screen every control is the 44px target.
  */
