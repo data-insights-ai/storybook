@@ -156,6 +156,16 @@
     min-width: 0;
   }
 
+  /* A mark (a check, a box) and the words beside it, centred in the row together: the mark keeps to
+   * the words' first line however tall the row is (a finger's target) or how many lines they take. */
+  .di-option-choice {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: flex-start;
+    gap: var(--di-gap-8);
+    min-width: 0;
+  }
+
   .di-option-meta {
     flex: none;
     margin-left: auto;

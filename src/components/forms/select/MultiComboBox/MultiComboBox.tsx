@@ -336,14 +336,16 @@ export function MultiComboBox({
                 <Combobox.List className="di-combobox-list" aria-labelledby={`${id}-label`}>
                   {(value: string) => (
                     <Combobox.Item key={value} value={value} className="di-option di-combobox-option">
-                      <span className="di-multicombo-check" aria-hidden>
-                        {chosen.includes(value) ? <Check /> : null}
+                      <span className="di-option-choice">
+                        <span className="di-multicombo-check" aria-hidden>
+                          {chosen.includes(value) ? <Check /> : null}
+                        </span>
+                        {byValue.get(value)?.detail || byValue.get(value)?.marks ? (
+                          <OptionText option={byValue.get(value)!} />
+                        ) : (
+                          <span className="di-option-label">{labelOf(value)}</span>
+                        )}
                       </span>
-                      {byValue.get(value)?.detail || byValue.get(value)?.marks ? (
-                        <OptionText option={byValue.get(value)!} />
-                      ) : (
-                        <span className="di-option-label">{labelOf(value)}</span>
-                      )}
                     </Combobox.Item>
                   )}
                 </Combobox.List>

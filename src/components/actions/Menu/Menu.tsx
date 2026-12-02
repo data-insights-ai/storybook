@@ -287,7 +287,7 @@ export function MenuItem(props: ActionItem | LinkItem | RoutedItem) {
   const chosen = { ...own, onClick: onSelect };
   const content = (
     <>
-      <span className="di-menu-choice">
+      <span className="di-option-choice">
         {checked === undefined ? null : (
           <span className="di-menu-choice-mark" aria-hidden>
             {checked ? <Check /> : null}
@@ -359,7 +359,7 @@ export function MenuCheckboxItem({
       className="di-option di-menu-item"
       onClick={() => onCheckedChange(!checked)}
     >
-      <span className="di-menu-choice">
+      <span className="di-option-choice">
         <span className={cx("di-menu-choice-mark", "is-box", checked && "is-on")} aria-hidden>
           {checked ? <Check /> : null}
         </span>
