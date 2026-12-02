@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.54.0
+
+- New `SidebarMenuAction`: an item's action (one `Menu` behind an icon-only small ghost `Button`), written after its `SidebarMenuButton`. It shares one slot at the row's end with the badge: the badge at rest, the action on hover, focus within the item and while its menu is open. The badge fades and stays in the item's accessible name. A row without a badge keeps the slot free, so its label never runs under the action. Hidden in the collapsed rail and on a touch screen.
+- New story: `Navigation/Sidebar` → Row Actions.
+- Upgrade: a product that places its own action over a sidebar row moves it into `SidebarMenuAction` and drops its positioning and hover rules.
+
 ## 0.53.6
 
 - `MultiComboBox`: a chosen option's check sits on the middle of its label's first line, also in an option with lines under its label (`detail`, `marks`). Before, it stood about 1.5px above that line there.

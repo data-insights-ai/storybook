@@ -75,6 +75,62 @@
     flex: none;
   }
 
+  /*
+   * An item's action and its badge share one slot at the row's end, the
+   * action's width: the badge at rest, the action on hover, focus within
+   * and an open menu. The slot is held while the badge is absent, so the
+   * label never runs under the action. The badge fades and stays in the
+   * accessibility tree, since it is part of the item's name.
+   */
+  .di-sb-menu-item:has(> .di-sb-menu-action) {
+    position: relative;
+  }
+
+  .di-sb-menu-action {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    inset-inline-end: var(--di-gap-8);
+    display: flex;
+    align-items: center;
+    opacity: 0;
+  }
+
+  .di-sb-menu-item:has(> .di-sb-menu-action) .di-sb-badge {
+    justify-content: flex-end;
+    min-width: var(--di-control-h-sm);
+  }
+
+  .di-sb-menu-item:has(> .di-sb-menu-action) .di-sb-button:not(:has(.di-sb-badge)) {
+    padding-inline-end: calc(var(--di-gap-8) * 2 + var(--di-control-h-sm));
+  }
+
+  .di-sb-menu-item:is(:hover, :focus-within, :has(> .di-sb-menu-action [aria-expanded="true"])) > .di-sb-menu-action {
+    opacity: 1;
+  }
+
+  .di-sb-menu-item:is(:hover, :focus-within, :has(> .di-sb-menu-action [aria-expanded="true"])):has(
+      > .di-sb-menu-action
+    )
+    .di-sb-badge {
+    opacity: 0;
+  }
+
+  /* No hover on a touch screen: the action would hide the badge for good, so the product offers it another way. */
+  @media (hover: none) {
+    .di-sb-menu-action {
+      display: none;
+    }
+
+    .di-sb-menu-item:has(> .di-sb-menu-action) .di-sb-button:not(:has(.di-sb-badge)) {
+      padding-inline-end: var(--di-gap-8);
+    }
+
+    .di-sb-menu-item:is(:hover, :focus-within):has(> .di-sb-menu-action) .di-sb-badge {
+      opacity: 1;
+    }
+  }
+
   .di-sb-trailing {
     display: flex;
     flex: none;
@@ -91,8 +147,12 @@
     padding-inline: 0;
   }
 
-  .di-sb[data-state="collapsed"] .di-sb-trailing {
+  .di-sb[data-state="collapsed"] :is(.di-sb-trailing, .di-sb-menu-action) {
     display: none;
+  }
+
+  .di-sb[data-state="collapsed"] .di-sb-menu-item:has(> .di-sb-menu-action) .di-sb-button {
+    padding-inline: 0;
   }
 
   .di-sb[data-state="collapsed"] :is(.di-sb-label, .di-sb-badge) {
