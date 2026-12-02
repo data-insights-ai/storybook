@@ -2,6 +2,11 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.53.5
+
+- `MenuItem` with `checked` and `MenuCheckboxItem`: the check sits on the middle of the label's first line in a row of any height. Before, it was placed from the row's top, so on a touch screen, whose rows are 44px, it stood about 8px above a one-line label, and about 2px at a desk. The mark and the label now stand together in `.di-menu-choice`, centred in the row.
+- Upgrade: nothing to do; drop a product's own nudging of a menu's check mark.
+
 ## 0.53.4
 
 - `Flyout` focuses only when it opens: a new `onOpenChange` while it is open (a page that passes an inline callback and re-renders on every keystroke) no longer pulls the focus back to the panel. When it opens, what its content focused itself (`autoFocus`) keeps the focus; else the element marked `data-autofocus`, else the first field, else the panel, as in a `Dialog`. Before, the panel took the focus after its content had.

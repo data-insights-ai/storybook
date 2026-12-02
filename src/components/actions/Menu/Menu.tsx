@@ -287,13 +287,15 @@ export function MenuItem(props: ActionItem | LinkItem | RoutedItem) {
   const chosen = { ...own, onClick: onSelect };
   const content = (
     <>
-      {checked === undefined ? null : (
-        <span className="di-menu-choice-mark" aria-hidden>
-          {checked ? <Check /> : null}
-        </span>
-      )}
-      {inferred ? <SealMark state="inferred" size={6} /> : null}
-      <span className="di-menu-label">{children}</span>
+      <span className="di-menu-choice">
+        {checked === undefined ? null : (
+          <span className="di-menu-choice-mark" aria-hidden>
+            {checked ? <Check /> : null}
+          </span>
+        )}
+        {inferred ? <SealMark state="inferred" size={6} /> : null}
+        <span className="di-menu-label">{children}</span>
+      </span>
       <ItemKeys shortcut={shortcut} label={shortcutLabel} />
     </>
   );
@@ -357,10 +359,12 @@ export function MenuCheckboxItem({
       className="di-option di-menu-item"
       onClick={() => onCheckedChange(!checked)}
     >
-      <span className={cx("di-menu-choice-mark", "is-box", checked && "is-on")} aria-hidden>
-        {checked ? <Check /> : null}
+      <span className="di-menu-choice">
+        <span className={cx("di-menu-choice-mark", "is-box", checked && "is-on")} aria-hidden>
+          {checked ? <Check /> : null}
+        </span>
+        <span className="di-menu-label">{children}</span>
       </span>
-      <span className="di-menu-label">{children}</span>
       <ItemKeys shortcut={shortcut} label={shortcutLabel} />
     </button>
   );
