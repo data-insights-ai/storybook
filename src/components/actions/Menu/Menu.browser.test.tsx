@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
 import { useState } from "react";
 import "../../../styles/styles.css";
 import { Dialog } from "../../overlays/Dialog";
-import { Menu, MenuItem, MenuSubmenu, MenuSubmenuDetail } from "./Menu";
+import { Menu, MenuCheckboxItem, MenuItem, MenuSubmenu, MenuSubmenuDetail } from "./Menu";
 
 let root: Root | undefined;
 
@@ -226,5 +226,40 @@ describe("submenu in an action sheet", () => {
     await userEvent.keyboard("{Escape}");
     await expect.element(page.getByRole("menuitem", { name: "Remind me" })).toHaveFocus();
     await expect.element(page.getByRole("dialog", { name: "Message actions" })).toBeVisible();
+  });
+});
+
+describe("menu choice mark", () => {
+  // A finger's row (44px) is taller than the label's line: the mark must still sit on that line.
+  function renderChoices() {
+    const host = document.createElement("div");
+    host.style.setProperty("--di-option-h", "44px");
+    document.body.append(host);
+    root = createRoot(host);
+    flushSync(() =>
+      root!.render(
+        <Menu open onOpenChange={() => {}} label="Sort" trigger={(props) => <button {...props}>Sort</button>}>
+          <MenuItem checked onSelect={() => {}}>
+            Alphabetical
+          </MenuItem>
+          <MenuCheckboxItem checked onCheckedChange={() => {}}>
+            Show unread only
+          </MenuCheckboxItem>
+        </Menu>,
+      ),
+    );
+  }
+
+  function offset(name: string) {
+    const item = page.getByRole(name === "Alphabetical" ? "menuitemradio" : "menuitemcheckbox", { name }).element();
+    const mark = item.querySelector(".di-menu-choice-mark")!.getBoundingClientRect();
+    const label = item.querySelector(".di-menu-label")!.getBoundingClientRect();
+    return mark.top + mark.height / 2 - (label.top + label.height / 2);
+  }
+
+  test("is centred on a one-line label in a row taller than the line", () => {
+    renderChoices();
+    expect(Math.abs(offset("Alphabetical"))).toBeLessThanOrEqual(1);
+    expect(Math.abs(offset("Show unread only"))).toBeLessThanOrEqual(1);
   });
 });
