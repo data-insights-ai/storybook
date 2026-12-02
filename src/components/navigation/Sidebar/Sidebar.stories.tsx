@@ -5,6 +5,7 @@ import {
   Archive,
   Bell,
   Building2,
+  Ellipsis,
   FileSearch,
   Gauge,
   Plus,
@@ -25,7 +26,7 @@ import { Flyout, FlyoutItem, FlyoutItems, FlyoutTrigger } from "../../overlays/F
 import { Sidebar } from "./Sidebar";
 import { SidebarBrand } from "./frame/SidebarBrand";
 import { SidebarInset } from "./frame/SidebarInset";
-import { SidebarMenu, SidebarMenuItem } from "./menu/SidebarMenu";
+import { SidebarMenu, SidebarMenuAction, SidebarMenuItem } from "./menu/SidebarMenu";
 import { SidebarMenuButton } from "./menu/SidebarMenuButton";
 import { SidebarProvider } from "./state/SidebarProvider";
 import {
@@ -976,5 +977,116 @@ export const ArrangedGroupsInTheRail: Story = {
         (el) => el.closest(".di-sb-group-head") !== null && el.matches(".di-sb-group-label, .di-sb-group-label *"),
       ),
     ).toEqual([]);
+  },
+};
+
+/* Rows as a messaging sidebar has them: a count and an options menu per row. */
+const actioned = [
+  { id: "overview", label: "Overview", icon: <Gauge />, badge: "@2", badgeTone: "alert" as const },
+  { id: "findings", label: "Findings with a name longer than the row", icon: <ShieldAlert />, badge: "12" },
+  { id: "sources", label: "Sources", icon: <FileSearch /> },
+];
+
+function ActionedSidebar({ label, closeLabel }: { label: string; closeLabel: string }) {
+  const [menu, setMenu] = useState<string | null>(null);
+  return (
+    <SidebarProvider skipLabel="Skip to content">
+      <Sidebar label={label} closeLabel={closeLabel}>
+        <SidebarContent>
+          <SidebarGroup>
+            <SidebarGroupLabel>Channels</SidebarGroupLabel>
+            <SidebarMenu>
+              {actioned.map((item) => (
+                <SidebarMenuItem key={item.id}>
+                  <SidebarMenuButton
+                    label={item.label}
+                    href={`#/${item.id}`}
+                    {...(item.badge ? { badge: item.badge, badgeTone: item.badgeTone } : {})}
+                  >
+                    {item.icon}
+                  </SidebarMenuButton>
+                  <SidebarMenuAction>
+                    <Menu
+                      open={menu === item.id}
+                      onOpenChange={(open) => setMenu(open ? item.id : null)}
+                      label={`Options for ${item.label}`}
+                      align="end"
+                      trigger={(props) => (
+                        <Button {...props} variant="ghost" size="sm" iconOnly aria-label={`Options for ${item.label}`}>
+                          <Ellipsis aria-hidden />
+                        </Button>
+                      )}
+                    >
+                      <MenuItem onSelect={() => undefined}>Mute</MenuItem>
+                    </Menu>
+                  </SidebarMenuAction>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        </SidebarContent>
+      </Sidebar>
+      <SidebarInset>
+        <AppShellContent>
+          <PageHeader eyebrow="Record" lede="Point at a row or tab to its options: the menu takes the count's place.">
+            <PageHeaderTitle>Row actions</PageHeaderTitle>
+          </PageHeader>
+        </AppShellContent>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}
+
+/**
+ * A row's action and its badge share one slot at the row's end: the badge
+ * at rest, the action on hover, on focus within the row and while its menu
+ * is open. A row without a badge keeps the slot free, so its label never
+ * runs under the action.
+ */
+export const RowActions: Story = {
+  tags: ["pinned-viewport"],
+  globals: { viewport: { value: "desk", isRotated: false } },
+  render: (args) => <ActionedSidebar label={args.label} closeLabel={args.closeLabel} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const nav = canvas.getByRole("navigation", { name: "Sections" });
+    const row = within(nav)
+      .getByRole("link", { name: /Overview/ })
+      .closest("li")!;
+    const badge = row.querySelector<HTMLElement>(".di-sb-badge")!;
+    const action = row.querySelector<HTMLElement>(".di-sb-menu-action")!;
+    const shown = (el: HTMLElement) => getComputedStyle(el).opacity;
+    await expect(shown(badge)).toBe("1");
+    await expect(shown(action)).toBe("0");
+
+    // A touch screen has no hover: the badge stays, the action is not drawn.
+    if (matchMedia("(hover: none)").matches) {
+      await expect(getComputedStyle(action).display).toBe("none");
+      return;
+    }
+
+    // One slot: the action lies on the badge, not beside it.
+    const b = badge.getBoundingClientRect();
+    const a = action.querySelector("button")!.getBoundingClientRect();
+    await expect(Math.round(a.right)).toBe(Math.round(b.right));
+    await expect(a.left).toBeLessThanOrEqual(b.left + 1);
+
+    const trigger = within(row).getByRole("button", { name: "Options for Overview" });
+    trigger.focus();
+    await waitFor(() => expect(shown(action)).toBe("1"));
+    await expect(shown(badge)).toBe("0");
+    // The count stays in the link's name while it fades.
+    await expect(within(nav).getByRole("link", { name: /@2/ })).toBeInTheDocument();
+
+    await userEvent.click(trigger);
+    await waitFor(() => expect(canvas.getByRole("menuitem", { name: "Mute" })).toBeVisible());
+    await expect(shown(action)).toBe("1");
+    await expect(shown(badge)).toBe("0");
+    await userEvent.keyboard("{Escape}");
+
+    // Without a badge the label stops before the action's slot.
+    const plain = within(nav).getByRole("link", { name: "Sources" });
+    const slot = plain.closest("li")!.querySelector("button")!.getBoundingClientRect();
+    await expect(plain.querySelector(".di-sb-label")!.getBoundingClientRect().right).toBeLessThanOrEqual(slot.left);
   },
 };

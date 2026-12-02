@@ -263,6 +263,7 @@ export {
   SidebarInset,
   SidebarMenu,
   SidebarMenuButton,
+  SidebarMenuAction,
   SidebarMenuItem,
   SidebarProvider,
   SidebarThemeChoice,
