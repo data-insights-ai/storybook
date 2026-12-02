@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.53.6
+
+- `MultiComboBox`: a chosen option's check sits on the middle of its label's first line, also in an option with lines under its label (`detail`, `marks`). Before, it stood about 1.5px above that line there.
+- The mark and the words of a menu choice and of a `MultiComboBox` option stand in the shared option primitive's `.di-option-choice`: `.di-menu-choice` → `.di-option-choice`.
+- Upgrade: a product's CSS that names `.di-menu-choice` names `.di-option-choice`; nothing else to do.
+
 ## 0.53.5
 
 - `MenuItem` with `checked` and `MenuCheckboxItem`: the check sits on the middle of the label's first line in a row of any height. Before, it was placed from the row's top, so on a touch screen, whose rows are 44px, it stood about 8px above a one-line label, and about 2px at a desk. The mark and the label now stand together in `.di-menu-choice`, centred in the row.

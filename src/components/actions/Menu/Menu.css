@@ -90,21 +90,12 @@
     color: var(--di-text-on-strong);
   }
 
-  /* The mark and the words, centred in the row together, so the mark stays on the label's first
-   * line however tall the row is (a finger's target, a product's taller row) or the label wraps. */
-  .di-menu-choice {
-    display: flex;
-    flex: 1 1 auto;
-    align-items: flex-start;
-    gap: var(--di-gap-8);
-    min-width: 0;
-  }
-
+  /* On the first line of the words beside it, in the shared .di-option-choice. */
   .di-menu-choice-mark {
     margin-top: calc((1em * var(--di-leading-snug) - var(--di-icon-sm)) / 2);
   }
 
-  .di-menu-choice > .di-seal-mark {
+  .di-option-choice > .di-seal-mark {
     align-self: center;
   }
 

@@ -171,6 +171,7 @@
     flex: none;
     width: var(--di-icon-md);
     height: var(--di-icon-md);
+    margin-top: calc((1em * var(--di-leading-snug) - var(--di-icon-md)) / 2);
     color: var(--di-text);
   }
 
@@ -180,10 +181,6 @@
   }
 
   /* A searched option: its label, then lines that tell it apart, such as a title and its facts. */
-  .di-combobox-option:has(.di-multicombo-option-text) {
-    align-items: flex-start;
-  }
-
   .di-multicombo-option-text {
     display: grid;
     flex: 1;
