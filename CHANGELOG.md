@@ -2,6 +2,10 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.54.1
+
+- Fix: a `DetailSection` inside a `Panel` or a dialog has no tone of its own, also when the product's styles load after the design system's; before, its own background and shadow could show as a box inside the panel.
+
 ## 0.54.0
 
 - New `SidebarMenuAction`: an item's action (one `Menu` behind an icon-only small ghost `Button`), written after its `SidebarMenuButton`. It shares one slot at the row's end with the badge: the badge at rest, the action on hover, focus within the item and while its menu is open. The badge fades and stays in the item's accessible name. A row without a badge keeps the slot free, so its label never runs under the action. Hidden in the collapsed rail and on a touch screen.
