@@ -8,8 +8,10 @@
   }
 
   /* In a sheet or a panel the section is a part of that surface: not even
-     the inset tone, its title on the surface's edge. */
-  :is(.di-dialog-body, .di-panel-content) .di-surface.di-detail-section {
+     the inset tone, its title on the surface's edge. The :not() lifts it
+     above primitives.css's surface-in-a-surface rule, which has the same
+     weight and would bring the inset tone back without the inset. */
+  :is(.di-dialog-body, .di-panel-content) .di-surface.di-detail-section:not(.di-surface-hero) {
     --di-detail-section-pad: 0px;
     --di-surface-bg: transparent;
     --di-surface-shadow: none;
