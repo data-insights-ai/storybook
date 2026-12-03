@@ -4,6 +4,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../../actions/Button";
 import { DetailSection, DetailSectionActions, DetailSectionForm } from "./DetailSection";
 import { Page } from "../Page";
+import { Panel } from "../Panel";
 import { PageHeader, PageHeaderTitle } from "../PageHeader";
 import { Fact, FactList } from "../../../records/FactList";
 import { Select } from "../../../forms/select/Select";
@@ -104,5 +105,35 @@ export const UnderAHeading: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("heading", { name: "Limits", level: 3 })).toBeVisible();
     await expect(canvas.getByRole("region", { name: "Limits" })).toBeVisible();
+  },
+};
+
+/** In a panel the section is a part of the panel: no tone of its own, its title on the panel's edge. */
+export const InAPanel: Story = {
+  args: { title: "App", lede: "", editLabel: "Change", heading: 3 },
+  render: (args) => (
+    <Panel title="Connection" heading={2}>
+      <DetailSection {...args}>
+        <FactList layout="stacked">
+          <Fact label="Client ID">1234-example.apps.example.com</Fact>
+          <Fact label="Topic">projects/example/topics/events</Fact>
+        </FactList>
+      </DetailSection>
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    // A product may load primitives.css after this component's CSS; the
+    // surface-in-a-surface rule then comes last, and the section must still win.
+    const later = document.createElement("style");
+    later.textContent =
+      "@layer components { .di-surface .di-surface:not(.di-surface-hero) { --di-surface-bg: rgb(255, 0, 0); --di-surface-shadow: 0 0 1px red; } }";
+    document.head.append(later);
+    const section = within(canvasElement).getByRole("region", { name: "App" });
+    // Read before the rule goes: a computed style is live.
+    const { backgroundColor, boxShadow } = getComputedStyle(section);
+    later.remove();
+    // A tone without an inset puts the facts on the tone's edge.
+    await expect(backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    await expect(boxShadow).toBe("none");
   },
 };
