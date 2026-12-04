@@ -2,6 +2,10 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.54.3
+
+- Fix: in a checkbox or radio list on a touch screen or a narrow window, the box lies above its row's 44px target, so a pointer on the box reaches the input rather than the label over it (automated clicks were refused as covered; a tap toggled the option either way).
+
 ## 0.54.2
 
 - `ChoiceGroup` on a touch screen or a narrow window: the rows of a checkbox or radio list stand a 44px target apart, and each row's target reaches half the gap above and below it, so a tap anywhere on a row toggles its option and no two targets overlap. The list's outer edges stay where they were. Before, the rows stood about 8px apart and each label's grown target overlapped its neighbours'.
