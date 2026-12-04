@@ -24,6 +24,36 @@
   }
 
   /*
+   * Touch: the rows of a list stand too close for each label's own grown
+   * target, which would overlap its neighbours'. The rows stand a target
+   * apart instead, and each row's target reaches half the gap above and
+   * below it: the targets tile the list, a tap anywhere on a row toggles its
+   * option, and the list's outer edges stay where they are.
+   */
+  @media (pointer: coarse), (max-width: 720px) {
+    .di-choice-list {
+      gap: calc(var(--di-target) - var(--di-choice-line));
+    }
+
+    .di-choice-list > .di-choice {
+      position: relative;
+    }
+
+    .di-choice-list > .di-choice .di-choice-label {
+      position: static;
+    }
+
+    .di-choice-list > .di-choice .di-choice-label::after {
+      content: "";
+      position: absolute;
+      inset: calc((var(--di-choice-line) - var(--di-target)) / 2) 0;
+      width: auto;
+      height: auto;
+      translate: none;
+    }
+  }
+
+  /*
    * The native input lies over its whole cell, unseen: a click lands on it,
    * and Tab scrolls the whole cell into view, ring and all, rather than a
    * pixel of it.

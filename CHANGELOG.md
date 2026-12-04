@@ -2,6 +2,11 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.54.2
+
+- `ChoiceGroup` on a touch screen or a narrow window: the rows of a checkbox or radio list stand a 44px target apart, and each row's target reaches half the gap above and below it, so a tap anywhere on a row toggles its option and no two targets overlap. The list's outer edges stay where they were. Before, the rows stood about 8px apart and each label's grown target overlapped its neighbours'.
+- Upgrade: drop a product's own touch rules for `.di-choice-list` rows.
+
 ## 0.54.1
 
 - Fix: a `DetailSection` inside a `Panel` or a dialog has no tone of its own, also when the product's styles load after the design system's; before, its own background and shadow could show as a box inside the panel.
