@@ -37,6 +37,14 @@
 
     .di-choice-list > .di-choice {
       position: relative;
+      isolation: isolate;
+    }
+
+    /* The box stays above its row's target, so a pointer on it reaches the
+       input itself, not the label over it. */
+    .di-choice-list > .di-choice .di-choice-control {
+      position: relative;
+      z-index: 1;
     }
 
     .di-choice-list > .di-choice .di-choice-label {
