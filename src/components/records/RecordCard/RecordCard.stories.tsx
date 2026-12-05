@@ -16,6 +16,7 @@ import { TextLink } from "../../text/TextLink";
 import { Figure, FigureNote } from "../../figures/Figure";
 import { Sparkline } from "../../figures/Sparkline";
 import { Fact, FactList } from "../FactList";
+import { TechnicalDetails } from "../TechnicalDetails";
 import {
   RecordActions,
   RecordBadge,
@@ -43,7 +44,7 @@ const meta = {
         component: [
           "**Purpose:** one record, read at a glance: what it is, its state, and what is on record against it.",
           "**When to use:** a few records side by side (sources, watched entities, channels), a measured value with what a model read into it, or a list of records as rows (sessions, devices). **When not to:** many rows to scan, sort or select are a `DataTable`; the facts of the one record a page is about are a `FactList` in a `Panel`; a proposal that asks for a decision is a `ProposalPanel`; a lone number is a `Figure`.",
-          '**Anatomy:** the head (`RecordMark`, the title with `RecordBadge` beside it and `RecordCount` or `RecordDetail` and the `description` under it, then `RecordStatus` and `RecordActions` at the end), the body in the order written (`RecordValue`, `RecordBody` with a `Figure` and a `Sparkline`, `RecordLines`, a `FactList layout="pairs"`, `RecordInsight` with `RecordBasis` and its actions), and `RecordFooter` last.',
+          '**Anatomy:** the head (`RecordMark`, the title with `RecordBadge` beside it and `RecordCount` or `RecordDetail` and the `description` under it, then `RecordStatus` and `RecordActions` at the end), the body in the order written (`RecordValue`, `RecordBody` with a `Figure` and a `Sparkline`, or with one block such as a `TechnicalDetails`, which spans the record, `RecordLines`, a `FactList layout="pairs"`, `RecordInsight` with `RecordBasis` and its actions), and `RecordFooter` last.',
           '**Variants:** `layout="card"` stands on its own surface; `layout="row"` is one line of a list inside a `Panel`, without a surface. `heading` sets the title\'s level (2, 3) or `false` when the record is not a section of the page (a row, a channel in a grid). A record that opens its own page takes `href` (or a router\'s link in `render`): the title is the link and the whole record the target, tinted on hover; a linked row without actions ends in a chevron.',
           "**Narrow:** below 400px the name keeps its line. The state and the labelled actions move under the name, where the actions wrap onto as many lines as they need; a control that is only an icon (a play button, a menu, the chevron) stays at the record's end, beside the name.",
           "**States:** the state is a `StatusPill` in `RecordStatus` (running, paused, failed, this device). A label for the reader rather than the record's state (new, beta) is a `Badge` in `RecordBadge`, beside the name. A record without an insight has no `RecordInsight`; a claim waiting for review keeps it, with the asked-for action first.",
@@ -230,7 +231,22 @@ export const WithoutInsight: Story = {
   ),
 };
 
-/** Sessions as rows in a panel: the device, when it was last seen, and the way to end it. */
+function sessionDetails(id: string, userAgent: string) {
+  return (
+    <RecordBody>
+      <TechnicalDetails
+        id={`session-${id}`}
+        title="Technical details"
+        toggleLabel="Show technical details"
+        copyLabel={(label) => `Copy ${label}`}
+        copiedLabel="Copied"
+        values={[{ key: "userAgent", label: "User agent", value: userAgent }]}
+      />
+    </RecordBody>
+  );
+}
+
+/** Sessions as rows in a panel: the device, when it was last seen, the way to end it, and its user agent behind a disclosure that spans the row. */
 export const Rows: Story = {
   render: () => (
     <div style={{ maxWidth: 560 }}>
@@ -241,6 +257,10 @@ export const Rows: Story = {
           <RecordStatus>
             <StatusPill tone="ok">this device</StatusPill>
           </RecordStatus>
+          {sessionDetails(
+            "macbook",
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_6) AppleWebKit/605.1.15 Safari/605.1.15",
+          )}
         </RecordCard>
         <RecordCard title="iPhone · Graz" layout="row" heading={false}>
           {tile("Phone", <Smartphone aria-hidden />)}
@@ -250,6 +270,7 @@ export const Rows: Story = {
               End session
             </Button>
           </RecordActions>
+          {sessionDetails("iphone", "curl/8.4")}
         </RecordCard>
         <RecordCard title="Firefox · Linz" layout="row" heading={false}>
           {tile("Laptop", <Laptop aria-hidden />)}
@@ -266,6 +287,11 @@ export const Rows: Story = {
   play: async ({ canvasElement }) => {
     const rows = [...canvasElement.querySelectorAll(".di-record-row")];
     await expect(rows).toHaveLength(3);
+    // A body of one disclosure spans the row, whether its value is long or short.
+    for (const body of canvasElement.querySelectorAll<HTMLElement>(".di-record-body")) {
+      const disclosure = body.querySelector(":scope > .di-disclosure")!.getBoundingClientRect();
+      await expect(Math.abs(disclosure.width - body.getBoundingClientRect().width)).toBeLessThanOrEqual(1);
+    }
     // A timestamp never breaks inside itself.
     for (const item of canvasElement.querySelectorAll(".di-meta-line-item")) {
       const text = item.textContent ?? "";
@@ -597,7 +623,8 @@ function RowMenu({ name }: { name: string }) {
 /**
  * On a phone the name keeps its line. A linked row keeps its chevron and a
  * row keeps its play button or its menu at its end, beside the name, the
- * state going under the name; a labelled action goes under the name with it.
+ * state going under the name; a labelled action, or a state with nothing
+ * after it, goes under the name too, so the detail line keeps its line.
  */
 export const RowsOnAPhone: Story = {
   tags: ["pinned-viewport"],
@@ -644,11 +671,17 @@ export const RowsOnAPhone: Story = {
           <RowMenu name="Archive sources" />
         </RecordActions>
       </RecordCard>
+      <RecordCard title="MacBook Pro · Vienna" layout="row" heading={false}>
+        <RecordDetail>Signed in 2026-09-02 · last used 2026-09-21</RecordDetail>
+        <RecordStatus>
+          <StatusPill tone="ok">this device</StatusPill>
+        </RecordStatus>
+      </RecordCard>
     </Panel>
   ),
   play: async ({ canvasElement }) => {
     await expect(window.innerWidth).toBe(390);
-    const [linked, played, ended, menued] = [...canvasElement.querySelectorAll<HTMLElement>(".di-record-row")];
+    const [linked, played, ended, menued, stated] = [...canvasElement.querySelectorAll<HTMLElement>(".di-record-row")];
     const box = (row: HTMLElement, selector: string) => row.querySelector(selector)!.getBoundingClientRect();
     const sameLine = (a: DOMRect, b: DOMRect) => a.top < b.bottom && b.top < a.bottom;
     // An icon stays at the row's end, beside the name, never under it.
@@ -670,6 +703,14 @@ export const RowsOnAPhone: Story = {
     ).toBeLessThanOrEqual(1);
     // A labelled action goes under the name, so the name keeps its line.
     await expect(box(ended, ".di-btn").top).toBeGreaterThanOrEqual(box(ended, ".di-record-title").bottom);
+    // A state with nothing after it goes under the name and its detail line, which stays on one line.
+    await expect(box(stated, ".di-record-status").top).toBeGreaterThanOrEqual(box(stated, ".di-record-detail").bottom);
+    await expect(
+      Math.abs(box(stated, ".di-record-status").left - box(stated, ".di-record-title").left),
+    ).toBeLessThanOrEqual(1);
+    const range = document.createRange();
+    range.selectNodeContents(stated.querySelector(".di-record-detail")!);
+    await expect(new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size).toBe(1);
   },
 };
 

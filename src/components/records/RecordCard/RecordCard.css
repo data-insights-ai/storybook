@@ -157,6 +157,12 @@
     margin-inline-start: auto;
   }
 
+  /* A body of one block (a disclosure, a list) spans the row, whatever the length of its content. */
+  .di-record-body > :only-child {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
   /* The latest bar ends on the card's edge, under the head's last control. */
   .di-record-body > .di-sparkline .di-sparkline-bars {
     justify-content: flex-end;
@@ -363,9 +369,13 @@
     }
   }
 
-  /* A row that ends in a labelled action needs more room before the action goes under the name; a row that ends in a state alone keeps it on the line down to 288px. */
+  /* A row that ends in a labelled action or in a state alone: below 400px it goes under the name, so the name and its detail line keep their line. */
   @container (max-width: 400px) {
-    .di-record-row > .di-record-head:has(> .di-record-end > .di-record-actions > :not(.di-btn-icon, .di-menu-anchor)) {
+    .di-record-row
+      > .di-record-head:is(
+        :has(> .di-record-end > .di-record-actions > :not(.di-btn-icon, .di-menu-anchor)),
+        :has(> .di-record-end > .di-record-status):not(:has(> .di-record-end > :is(.di-record-actions, .di-record-go)))
+      ) {
       grid-template-columns: auto minmax(0, 1fr);
       grid-template-areas:
         "mark name"
@@ -374,9 +384,10 @@
     }
 
     .di-record-row
-      > .di-record-head:has(> .di-record-end > .di-record-actions > :not(.di-btn-icon, .di-menu-anchor)):not(
-        :has(> .di-record-mark)
-      ) {
+      > .di-record-head:is(
+        :has(> .di-record-end > .di-record-actions > :not(.di-btn-icon, .di-menu-anchor)),
+        :has(> .di-record-end > .di-record-status):not(:has(> .di-record-end > :is(.di-record-actions, .di-record-go)))
+      ):not(:has(> .di-record-mark)) {
       grid-template-columns: minmax(0, 1fr);
       grid-template-areas:
         "name"
@@ -384,7 +395,10 @@
     }
 
     .di-record-row
-      > .di-record-head:has(> .di-record-end > .di-record-actions > :not(.di-btn-icon, .di-menu-anchor))
+      > .di-record-head:is(
+        :has(> .di-record-end > .di-record-actions > :not(.di-btn-icon, .di-menu-anchor)),
+        :has(> .di-record-end > .di-record-status):not(:has(> .di-record-end > :is(.di-record-actions, .di-record-go)))
+      )
       > .di-record-end {
       justify-content: flex-start;
     }

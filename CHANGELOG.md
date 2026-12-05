@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.54.4
+
+- `RecordBody` with one child (a `TechnicalDetails`, a `Disclosure`) spans the record. Before, the child was only as wide as its content, so a short value left a disclosure narrower than the row.
+- `RecordCard layout="row"` whose head ends in a `RecordStatus` with no actions after it: below a 400px record the state goes under the name, as labelled actions already did. Before, it stayed beside the name down to 288px, so at a phone's width the detail line wrapped beside the pill.
+- Upgrade: drop a product's own rules that stretch a record body's disclosure or move a row's state under its name.
+
 ## 0.54.3
 
 - Fix: in a checkbox or radio list on a touch screen or a narrow window, the box lies above its row's 44px target, so a pointer on the box reaches the input rather than the label over it (automated clicks were refused as covered; a tap toggled the option either way).

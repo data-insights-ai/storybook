@@ -181,7 +181,7 @@ export function RecordValue({ children }: { children: ReactNode }) {
   return <div className="di-record-value">{withAddressBreaks(children)}</div>;
 }
 
-/** The measurement: a `Figure` and, beside it, what it is read against (a `Sparkline`). */
+/** The measurement: a `Figure` and, beside it, what it is read against (a `Sparkline`); or one block (a `TechnicalDetails`), which spans the record. */
 export function RecordBody({ children }: { children: ReactNode }) {
   return <div className="di-record-body">{children}</div>;
 }
