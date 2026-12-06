@@ -1,6 +1,6 @@
 {
   "name": "@data-insights-ai/ui",
-  "version": "0.54.4",
+  "version": "0.55.0",
   "description": "datAInsights component workbench, licensed only for building datAInsights products.",
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",

@@ -2,6 +2,11 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.55.0
+
+- The design system is under the datAInsights Design System License (`LICENSE`) instead of all rights reserved: it may be used, copied and changed to build, run and distribute datAInsights products and changed versions of them. Using it in another product is not allowed, and the names and logos are not licensed. `package.json` names the licence.
+- Upgrade: nothing to change.
+
 ## 0.54.4
 
 - `RecordBody` with one child (a `TechnicalDetails`, a `Disclosure`) spans the record. Before, the child was only as wide as its content, so a short value left a disclosure narrower than the row.
