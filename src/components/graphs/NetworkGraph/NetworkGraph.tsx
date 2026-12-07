@@ -1,0 +1,377 @@
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { Button } from "../../actions/Button";
+import { Toolbar } from "../../actions/Toolbar";
+import { cx } from "../../../internal/cx";
+import { takeSlot } from "../../../internal/slots";
+import { useWidth } from "../../../internal/useWidth";
+import { drawnEdges, widthsOf, type NetworkGraphEdge, type NetworkGraphNode } from "./layout/graph";
+import { boundsOf, layoutGraph, layoutKey } from "./layout/layout";
+import { EdgeLabel, edgeEnds, GraphEdge } from "./marks/GraphEdge";
+import { GraphNode, NodeLabel } from "./marks/GraphNode";
+import { labelledNodes } from "./marks/labelPlacement";
+import { NodeShape } from "./marks/NodeShape";
+import { nextInDirection, type Direction } from "./view/direction";
+import { usePanZoom } from "./view/usePanZoom";
+import { canZoomIn, canZoomOut, centreOn, zoomAt, ZOOM_STEP } from "./view/viewport";
+import "./NetworkGraph.css";
+
+export type { NetworkGraphEdge, NetworkGraphNode, NetworkGraphNodeKind, NetworkGraphTone } from "./layout/graph";
+
+/** What a selection is: a node, an edge, or nothing. */
+export type NetworkGraphTarget = "node" | "edge";
+
+/** A node keeps at least this share of its size when zoomed out, and never grows past it when zoomed in. */
+const MIN_SHAPE_SCALE = 0.5;
+/** How far inside the frame a focused node has to stay before the view follows it. */
+const FOLLOW_MARGIN = 48;
+
+const KEYS: Record<string, Direction> = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "up",
+  ArrowDown: "down",
+};
+
+/**
+ * A map of a network: zones, networks, hosts and the gateways between them
+ * as nodes, the traffic between them as edges. It draws what it is given
+ * and folds nothing itself: a caller with thousands of hosts passes their
+ * networks, or a `folded` node for the rest, and stays at a few hundred
+ * nodes.
+ *
+ * The layout is a force simulation run once, synchronously, from a fixed
+ * seed: the same nodes and edges always land in the same places, and
+ * nothing moves after the first frame. Gateways are pulled to the centre,
+ * so the groups they join settle around them. The view fits the drawing on
+ * the first render and whenever the set of nodes changes; a drag pans, two
+ * fingers or the wheel with Ctrl or Cmd zoom, and the toolbar zooms in, out
+ * and back to the whole.
+ *
+ * Every node is a button named by its label and detail: a click or Space
+ * selects it, a double click or Enter opens it (`onOpen`, to drill down).
+ * The drawing is one Tab stop and the arrow keys move to the nearest node
+ * that way; Escape and a click on the empty ground clear the selection. An
+ * edge is selected by a click on it and shows its label while it is. Once
+ * any node or edge is `marked`, the others are dimmed, so a path reads on
+ * its own.
+ *
+ * Children are one optional slot, `NetworkGraphLegend`, under the drawing.
+ */
+export function NetworkGraph({
+  nodes,
+  edges,
+  label,
+  selected,
+  onSelect,
+  onOpen,
+  height = 520,
+  zoomInLabel,
+  zoomOutLabel,
+  fitLabel,
+  className,
+  children,
+}: {
+  nodes: NetworkGraphNode[];
+  edges: NetworkGraphEdge[];
+  /** The accessible name of the drawing. */
+  label: string;
+  /** The id of the selected node or edge. */
+  selected?: string;
+  /** A node or edge was picked, or the selection was cleared (both `undefined`). */
+  onSelect?: (id: string | undefined, target: NetworkGraphTarget | undefined) => void;
+  /** A node was opened, to drill down into it. */
+  onOpen?: (nodeId: string) => void;
+  /** The drawing's height in pixels; its width is the container's. */
+  height?: number;
+  zoomInLabel: string;
+  zoomOutLabel: string;
+  /** Names the button that fits the whole graph into view. */
+  fitLabel: string;
+  className?: string;
+  /** `NetworkGraphLegend`, optional. */
+  children?: ReactNode;
+}) {
+  const [legend] = takeSlot(children, NetworkGraphLegend);
+  const shown = useMemo(() => drawnEdges(nodes, edges), [nodes, edges]);
+  const key = layoutKey(nodes, shown);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the layout depends only on what its key names
+  const placed = useMemo(() => layoutGraph(nodes, shown), [key]);
+  const box = useMemo(() => boundsOf(placed.values()), [placed]);
+  const widths = useMemo(() => widthsOf(shown), [shown]);
+  const nodeKey = useMemo(() => nodes.map((node) => node.id).join("\u0000"), [nodes]);
+  const [frame, width] = useWidth<HTMLDivElement>();
+  const { ref, view, show, fit, wasDrag, handlers } = usePanZoom(box, width, height, nodeKey);
+  const [focused, setFocused] = useState<string | undefined>();
+  const svg = useRef<SVGSVGElement | null>(null);
+
+  const scale = Math.min(1, Math.max(MIN_SHAPE_SCALE, view.k));
+  const drawn = useMemo(() => {
+    const points = new Map<string, { x: number; y: number; r: number }>();
+    for (const [id, p] of placed)
+      points.set(id, { x: p.x * view.k + view.x, y: p.y * view.k + view.y, r: p.r * scale });
+    return points;
+  }, [placed, view, scale]);
+
+  const anyMarked = nodes.some((node) => node.marked) || shown.some((edge) => edge.marked);
+  const ids = new Set(nodes.map((node) => node.id));
+  const active = focused && ids.has(focused) ? focused : selected && ids.has(selected) ? selected : nodes[0]?.id;
+
+  const select = (id: string | undefined, target: NetworkGraphTarget | undefined) => onSelect?.(id, target);
+  const latest = useRef({ select, onOpen, drawn, view, width, height, show, wasDrag });
+  useLayoutEffect(() => {
+    latest.current = { select, onOpen, drawn, view, width, height, show, wasDrag };
+  });
+
+  const onNodeClick = useCallback((event: MouseEvent<SVGGElement>, id: string) => {
+    event.stopPropagation();
+    if (!latest.current.wasDrag()) latest.current.select(id, "node");
+  }, []);
+  const onEdgeClick = useCallback((event: MouseEvent<SVGGElement>, id: string) => {
+    event.stopPropagation();
+    if (!latest.current.wasDrag()) latest.current.select(id, "edge");
+  }, []);
+  const onNodeOpen = useCallback((id: string) => latest.current.onOpen?.(id), []);
+  const onNodeFocus = useCallback((id: string) => {
+    setFocused(id);
+    const { drawn, view, width, height, show } = latest.current;
+    const point = drawn.get(id);
+    const outside =
+      point &&
+      (point.x < FOLLOW_MARGIN ||
+        point.x > width - FOLLOW_MARGIN ||
+        point.y < FOLLOW_MARGIN ||
+        point.y > height - FOLLOW_MARGIN);
+    if (outside) show(centreOn(view, (point.x - view.x) / view.k, (point.y - view.y) / view.k, width, height));
+  }, []);
+  const onNodeKey = useCallback((event: KeyboardEvent<SVGGElement>, id: string) => {
+    const direction = KEYS[event.key];
+    if (direction) {
+      event.preventDefault();
+      const next = nextInDirection(id, direction, latest.current.drawn);
+      if (next) svg.current?.querySelector<SVGGElement>(`[data-node="${CSS.escape(next)}"]`)?.focus();
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      latest.current.onOpen?.(id);
+    } else if (event.key === " ") {
+      event.preventDefault();
+      latest.current.select(id, "node");
+    } else if (event.key === "Escape") {
+      latest.current.select(undefined, undefined);
+    }
+  }, []);
+
+  const labelled = useMemo(() => labelledNodes(nodes, drawn, selected, focused), [nodes, drawn, selected, focused]);
+  const selectedEdge = shown.find((edge) => edge.id === selected);
+  const labelKey = JSON.stringify([
+    nodes.filter((node) => labelled.has(node.id)).map((node) => [node.id, node.label, node.detail]),
+    selectedEdge?.label,
+  ]);
+
+  // A label stands on a ground of the surface's colour as wide as its text, so a line behind it never touches it.
+  useLayoutEffect(() => {
+    for (const ground of svg.current?.querySelectorAll<SVGRectElement>("rect[data-measure]") ?? []) {
+      const texts = [...(ground.parentElement?.querySelectorAll("text") ?? [])].map((text) => text.getBBox());
+      if (texts.length === 0) continue;
+      const left = Math.min(...texts.map((b) => b.x));
+      const top = Math.min(...texts.map((b) => b.y));
+      const right = Math.max(...texts.map((b) => b.x + b.width));
+      const bottom = Math.max(...texts.map((b) => b.y + b.height));
+      ground.setAttribute("x", String(left - 4));
+      ground.setAttribute("y", String(top - 1));
+      ground.setAttribute("width", String(right - left + 8));
+      ground.setAttribute("height", String(bottom - top + 2));
+    }
+  }, [labelKey, width]);
+
+  const order = (node: NetworkGraphNode) => (node.id === selected ? 3 : node.marked ? 2 : anyMarked ? 0 : 1);
+  const layered = [...nodes].sort((a, b) => order(a) - order(b));
+  const selectedEnds = selectedEdge && ends(selectedEdge.source, selectedEdge.target);
+
+  function ends(source: string, target: string) {
+    const a = drawn.get(source);
+    const b = drawn.get(target);
+    return a && b ? edgeEnds(a, b) : null;
+  }
+
+  return (
+    <div ref={frame} className={cx("di-netgraph", className)}>
+      <Toolbar className="di-netgraph-controls">
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-label={zoomInLabel}
+          title={zoomInLabel}
+          disabled={!canZoomIn(view)}
+          onClick={() => show(zoomAt(view, ZOOM_STEP, width / 2, height / 2))}
+        >
+          <ZoomIn aria-hidden />
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-label={zoomOutLabel}
+          title={zoomOutLabel}
+          disabled={!canZoomOut(view)}
+          onClick={() => show(zoomAt(view, 1 / ZOOM_STEP, width / 2, height / 2))}
+        >
+          <ZoomOut aria-hidden />
+        </Button>
+        <Button variant="ghost" size="sm" iconOnly aria-label={fitLabel} title={fitLabel} onClick={fit}>
+          <Maximize2 aria-hidden />
+        </Button>
+      </Toolbar>
+      <svg
+        ref={(element) => {
+          svg.current = element;
+          ref(element);
+        }}
+        className="di-netgraph-plot"
+        role="group"
+        aria-label={label}
+        width={width}
+        height={height}
+        {...handlers}
+        onClick={() => {
+          if (!wasDrag() && selected !== undefined) select(undefined, undefined);
+        }}
+      >
+        {width > 0 ? (
+          <>
+            <g className="di-netgraph-edges">
+              {shown.map((edge) => {
+                const at = ends(edge.source, edge.target);
+                return at ? (
+                  <GraphEdge
+                    key={edge.id}
+                    edge={edge}
+                    ends={at}
+                    width={widths.get(edge.id) ?? 1}
+                    selected={edge.id === selected}
+                    dimmed={anyMarked && !edge.marked && edge.id !== selected}
+                    onClick={onEdgeClick}
+                  />
+                ) : null;
+              })}
+            </g>
+            <g className="di-netgraph-nodes">
+              {layered.map((node) => {
+                const point = drawn.get(node.id);
+                return point ? (
+                  <GraphNode
+                    key={node.id}
+                    node={node}
+                    x={point.x}
+                    y={point.y}
+                    r={point.r}
+                    selected={node.id === selected}
+                    dimmed={anyMarked && !node.marked && node.id !== selected}
+                    active={node.id === active}
+                    onClick={onNodeClick}
+                    onDoubleClick={onNodeOpen}
+                    onKeyDown={onNodeKey}
+                    onFocus={onNodeFocus}
+                  />
+                ) : null;
+              })}
+            </g>
+            <g className="di-netgraph-labels" aria-hidden>
+              {layered
+                .filter((node) => labelled.has(node.id))
+                .map((node) => {
+                  const point = drawn.get(node.id);
+                  return point ? (
+                    <NodeLabel
+                      key={node.id}
+                      node={node}
+                      x={point.x}
+                      y={point.y}
+                      r={point.r}
+                      selected={node.id === selected}
+                      dimmed={anyMarked && !node.marked && node.id !== selected}
+                    />
+                  ) : null;
+                })}
+            </g>
+            {selectedEdge?.label && selectedEnds ? <EdgeLabel ends={selectedEnds} text={selectedEdge.label} /> : null}
+          </>
+        ) : null}
+      </svg>
+      {legend}
+    </div>
+  );
+}
+
+/** A mark the legend explains: a kind of node, a ring or outline a node carries, or a kind of edge. */
+export type NetworkGraphLegendMark =
+  | "gateway"
+  | "group"
+  | "host"
+  | "external"
+  | "folded"
+  | "hub"
+  | "danger"
+  | "fresh"
+  | "edge"
+  | "edge-danger"
+  | "edge-fresh";
+
+const SWATCH = 16;
+
+function LegendSwatch({ mark }: { mark: NetworkGraphLegendMark }) {
+  const c = SWATCH / 2;
+  const kind = mark === "gateway" || mark === "group" || mark === "external" || mark === "folded" ? mark : "host";
+  const node = !mark.startsWith("edge");
+  return (
+    <svg className="di-netgraph-swatch" width={SWATCH} height={SWATCH} viewBox={`0 0 ${SWATCH} ${SWATCH}`} aria-hidden>
+      {node ? (
+        <g
+          className={cx(
+            "di-netgraph-node",
+            `is-${kind}`,
+            mark === "danger" && "is-danger",
+            mark === "fresh" && "is-fresh",
+          )}
+          transform={`translate(${mark === "folded" ? c - 2 : c} ${mark === "folded" ? c + 2 : c})`}
+        >
+          {mark === "hub" ? <circle className="di-netgraph-hub" r={6.5} /> : null}
+          <NodeShape kind={kind} r={mark === "hub" ? 3.5 : mark === "host" || mark === "danger" ? 4 : 5.5} />
+        </g>
+      ) : (
+        <g
+          className={cx("di-netgraph-edge", mark === "edge-danger" && "is-danger", mark === "edge-fresh" && "is-fresh")}
+        >
+          <line className="di-netgraph-edge-line" x1={1} y1={c} x2={SWATCH - 1} y2={c} />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/**
+ * What the marks of the graph mean, under the drawing. Pass only the marks
+ * the caller's graph uses, each with its word.
+ */
+export function NetworkGraphLegend({ entries }: { entries: { mark: NetworkGraphLegendMark; label: string }[] }) {
+  return (
+    <ul className="di-netgraph-legend">
+      {entries.map((entry) => (
+        <li key={entry.mark} className="di-netgraph-legend-entry">
+          <LegendSwatch mark={entry.mark} />
+          <span>{entry.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}

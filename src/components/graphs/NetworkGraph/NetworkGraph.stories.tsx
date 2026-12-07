@@ -1,0 +1,148 @@
+import { useState, type ComponentProps } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { Panel } from "../../layout/page/Panel";
+import { NetworkGraph, NetworkGraphLegend, type NetworkGraphTarget } from "./NetworkGraph";
+import { hostEdges, hostNodes, networkEdges, networkNodes, zoneEdges, zoneNodes } from "./networkGraph.sample";
+
+type Props = ComponentProps<typeof NetworkGraph> & { title: string };
+
+/** Holds the selection the way a product does, so a click shows. */
+function Selecting({ title, selected: initial, onSelect, ...props }: Props) {
+  const [selected, setSelected] = useState(initial);
+  const select = (id: string | undefined, target: NetworkGraphTarget | undefined) => {
+    setSelected(id);
+    onSelect?.(id, target);
+  };
+  return (
+    <Panel title={title} heading={2}>
+      <NetworkGraph {...props} selected={selected} onSelect={select}>
+        <NetworkGraphLegend
+          entries={[
+            { mark: "gateway", label: "Gateway" },
+            { mark: "group", label: "Zone or network" },
+            { mark: "host", label: "Host" },
+            { mark: "external", label: "Outside" },
+            { mark: "folded", label: "Folded" },
+            { mark: "danger", label: "Open findings" },
+            { mark: "fresh", label: "New" },
+            { mark: "edge-danger", label: "Denied only" },
+          ]}
+        />
+      </NetworkGraph>
+    </Panel>
+  );
+}
+
+const meta = {
+  title: "Graphs/NetworkGraph",
+  component: NetworkGraph,
+  tags: ["layer:block", "autodocs"],
+  args: {
+    title: "Traffic between zones",
+    label: "Network map",
+    zoomInLabel: "Zoom in",
+    zoomOutLabel: "Zoom out",
+    fitLabel: "Show all",
+    height: 520,
+    nodes: zoneNodes,
+    edges: zoneEdges,
+    onSelect: fn(),
+    onOpen: fn(),
+  },
+  argTypes: {
+    title: { control: "text" },
+    label: { control: "text" },
+    zoomInLabel: { control: "text" },
+    zoomOutLabel: { control: "text" },
+    fitLabel: { control: "text" },
+    height: { control: { type: "number", min: 240, step: 40 } },
+    nodes: { control: "object" },
+    edges: { control: "object" },
+    children: { control: false },
+  },
+  render: (args) => <Selecting {...args} />,
+} satisfies Meta<Props>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const nodeNamed = (canvas: HTMLElement, name: string | RegExp) =>
+  within(canvas).getByRole("button", { name, pressed: undefined });
+
+/**
+ * The zones of a site around its two gateways. A click selects a zone,
+ * Enter opens it to drill down, Escape lets it go; a click on an edge
+ * selects the edge and writes its label beside it.
+ */
+export const Zones: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("group", { name: "Network map" })).toBeVisible();
+    const dmz = nodeNamed(canvasElement, "dmz, 3 networks · 2 findings");
+    await userEvent.click(dmz);
+    await expect(args.onSelect).toHaveBeenLastCalledWith("dmz", "node");
+    await waitFor(() => expect(nodeNamed(canvasElement, /^dmz/)).toHaveAttribute("aria-pressed", "true"));
+
+    nodeNamed(canvasElement, /^dmz/).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onOpen).toHaveBeenLastCalledWith("dmz");
+
+    await userEvent.keyboard("{Escape}");
+    await expect(args.onSelect).toHaveBeenLastCalledWith(undefined, undefined);
+    await waitFor(() => expect(nodeNamed(canvasElement, /^dmz/)).toHaveAttribute("aria-pressed", "false"));
+
+    // Space selects as a click does; the arrows move to a neighbour.
+    await userEvent.keyboard(" ");
+    await expect(args.onSelect).toHaveBeenLastCalledWith("dmz", "node");
+    const focusedDmz = nodeNamed(canvasElement, /^dmz/);
+    for (const key of ["{ArrowLeft}", "{ArrowRight}", "{ArrowUp}", "{ArrowDown}"]) {
+      await userEvent.keyboard(key);
+      if (document.activeElement !== focusedDmz) break;
+    }
+    await expect(document.activeElement).not.toBe(focusedDmz);
+    await expect(document.activeElement?.getAttribute("role")).toBe("button");
+    await userEvent.keyboard("{Escape}");
+
+    const edge = canvasElement.querySelector<SVGGElement>('[data-edge="edge-out"] .di-netgraph-edge-hit')!;
+    await userEvent.click(edge);
+    await expect(args.onSelect).toHaveBeenLastCalledWith("edge-out", "edge");
+    await waitFor(() => expect(canvas.getByText("64k flows", { selector: "text" })).toBeVisible());
+  },
+};
+
+/** The networks of one zone around its gateway; the small ones folded into one node. */
+export const Networks: Story = {
+  args: { title: "Networks in servers", nodes: networkNodes, edges: networkEdges },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const node = nodeNamed(canvasElement, /^10\.20\.11\.0\/24/);
+    const fitted = node.getAttribute("transform");
+    await userEvent.click(canvas.getByRole("button", { name: "Zoom in" }));
+    await waitFor(() => expect(node.getAttribute("transform")).not.toBe(fitted));
+    await userEvent.click(canvas.getByRole("button", { name: "Show all" }));
+    await waitFor(() => expect(node.getAttribute("transform")).toBe(fitted));
+    const out = canvas.getByRole("button", { name: "Zoom out" });
+    for (let i = 0; i < 8 && !(out as HTMLButtonElement).disabled; i++) await userEvent.click(out);
+    await expect(out).toBeDisabled();
+    await userEvent.click(canvas.getByRole("button", { name: "Show all" }));
+    await waitFor(() => expect(node.getAttribute("transform")).toBe(fitted));
+  },
+};
+
+/**
+ * One network's hosts: the file server is a hub, a path to the outside is
+ * marked and dims the rest, two hosts are new and the quiet ones are
+ * folded into one node.
+ */
+export const Hosts: Story = {
+  args: { title: "Hosts in 10.20.10.0/24", nodes: hostNodes, edges: hostEdges },
+  play: async ({ canvasElement }) => {
+    await expect(nodeNamed(canvasElement, /^10\.20\.10\.5,/)).not.toHaveClass("is-dimmed");
+    await expect(nodeNamed(canvasElement, /^10\.20\.10\.27,/)).not.toHaveClass("is-dimmed");
+    await expect(nodeNamed(canvasElement, /^10\.20\.10\.21,/)).toHaveClass("is-dimmed");
+    await expect(nodeNamed(canvasElement, /^112 more hosts/)).toHaveClass("is-dimmed");
+    await expect(canvasElement.querySelector('[data-edge="gw-out"]')).not.toHaveClass("is-dimmed");
+    await expect(canvasElement.querySelector('[data-edge="fs-h21"]')).toHaveClass("is-dimmed");
+  },
+};

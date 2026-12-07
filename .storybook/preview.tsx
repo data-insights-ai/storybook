@@ -67,6 +67,7 @@ const preview: Preview = {
           "Feedback",
           "Charts",
           "Timelines",
+          "Graphs",
           "Layout",
           "Navigation",
           "Overlays",

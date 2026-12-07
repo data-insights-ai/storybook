@@ -50,7 +50,7 @@ export const StartHere: StoryObj = {
   render: () => <StartPage />,
   play: async ({ canvasElement }) => {
     const tiles = Array.from(canvasElement.querySelectorAll<HTMLElement>(".di-start-group"));
-    await expect(tiles).toHaveLength(14);
+    await expect(tiles).toHaveLength(15);
     for (const tile of tiles) {
       const group = tile.querySelector("h2")!.textContent!.toLowerCase();
       const id = new URL([...tile.querySelectorAll("a")].at(-1)!.href).searchParams

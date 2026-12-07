@@ -35,6 +35,7 @@ export default defineConfig({
           id === "react-day-picker" ||
           id === "@tanstack/react-virtual" ||
           id === "@internationalized/date" ||
+          id === "d3-force" ||
           id === "recharts" ||
           id.startsWith("recharts/")
         );

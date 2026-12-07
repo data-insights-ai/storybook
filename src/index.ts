@@ -248,6 +248,15 @@ export { SealMark, SealValue } from "./components/status/SealValue";
 export { TickRule } from "./components/text/blocks/TickRule";
 export type { SealState } from "./components/status/SealValue";
 export { SearchField } from "./components/forms/text/SearchField";
+export { NetworkGraph, NetworkGraphLegend } from "./components/graphs/NetworkGraph";
+export type {
+  NetworkGraphEdge,
+  NetworkGraphLegendMark,
+  NetworkGraphNode,
+  NetworkGraphNodeKind,
+  NetworkGraphTarget,
+  NetworkGraphTone,
+} from "./components/graphs/NetworkGraph";
 export { Seismograph } from "./components/charts/Seismograph";
 export type { SeismographPoint } from "./components/charts/Seismograph";
 export { Select } from "./components/forms/select/Select";

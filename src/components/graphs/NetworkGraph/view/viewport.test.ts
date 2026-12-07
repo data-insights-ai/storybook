@@ -1,0 +1,35 @@
+import { expect, test } from "vitest";
+import { nextInDirection } from "./direction";
+import { fitView, MAX_ZOOM, zoomAt } from "./viewport";
+
+test("fitting centres the layout and shrinks a large one into the frame", () => {
+  const view = fitView({ left: -1000, top: -500, right: 1000, bottom: 500 }, 800, 520);
+  expect(view.k).toBeLessThan(1);
+  expect(view.x).toBeCloseTo(400);
+  expect(-1000 * view.k + view.x).toBeGreaterThanOrEqual(0);
+  expect(1000 * view.k + view.x).toBeLessThanOrEqual(800);
+});
+
+test("fitting spreads a small layout at most to twice its size", () => {
+  expect(fitView({ left: -10, top: -10, right: 10, bottom: 10 }, 800, 520).k).toBe(2);
+});
+
+test("zooming keeps the point under the pointer and stops at the limit", () => {
+  const view = { k: 1, x: 40, y: 20 };
+  const zoomed = zoomAt(view, 2, 300, 200);
+  expect((300 - view.x) / view.k).toBeCloseTo((300 - zoomed.x) / zoomed.k);
+  expect((200 - view.y) / view.k).toBeCloseTo((200 - zoomed.y) / zoomed.k);
+  expect(zoomAt(view, 100, 0, 0).k).toBe(MAX_ZOOM);
+});
+
+test("an arrow moves to the nearest node that way, or nowhere", () => {
+  const points = new Map([
+    ["a", { x: 0, y: 0 }],
+    ["right", { x: 100, y: 10 }],
+    ["far", { x: 300, y: 0 }],
+    ["below", { x: 0, y: 80 }],
+  ]);
+  expect(nextInDirection("a", "right", points)).toBe("right");
+  expect(nextInDirection("a", "down", points)).toBe("below");
+  expect(nextInDirection("a", "left", points)).toBeNull();
+});

@@ -19,7 +19,7 @@ The docs under `docs/` are binding, not background. Before:
 | Colour, type, radius, space, density | `src/styles/tokens` (primitive values, semantic roles, component slots, density) |
 | A control's look | that component's CSS, bound to semantic `--di-*` roles or its slots in `component.css`, never a primitive, a hex or a raw size |
 | A new reusable control | its group folder in `src/components`, a story beside it, an export from `src/index.ts`, its line in `.design-sync/conventions.md` |
-| A chart | `Chart` wraps one Recharts chart; the one drawn chart is `EventTimeline`. No one-off SVG chart |
+| A chart | `Chart` wraps one Recharts chart; the drawn ones are `EventTimeline` (time) and `NetworkGraph` (connections). No one-off SVG chart |
 | An icon | `Icon` with one Lucide icon as its child, imported by name from `lucide-react`; never the `icons` namespace or a `name` prop |
 | A console example | `src/screens`, composed from public components; a `null` for its title in `.design-sync/config.json` |
 | Storybook chrome (checklist, theme, test wrapper) | `.storybook` |

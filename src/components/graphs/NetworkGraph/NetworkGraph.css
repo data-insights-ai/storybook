@@ -1,0 +1,220 @@
+@layer components {
+  .di-netgraph {
+    display: grid;
+    gap: var(--di-gap-8);
+    min-width: 0;
+  }
+
+  .di-netgraph-controls {
+    justify-self: end;
+  }
+
+  /* The drawing fills its container's width and never pushes the page sideways; a finger pans and pinches it. */
+  .di-netgraph-plot {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .di-netgraph-plot:active {
+    cursor: grabbing;
+  }
+
+  /* Edges: the line, its wider invisible twin that takes the pointer, an arrow head. */
+  .di-netgraph-edge {
+    --di-netgraph-edge-ink: var(--di-chart-baseline);
+    cursor: pointer;
+  }
+
+  .di-netgraph-edge-line {
+    stroke: var(--di-netgraph-edge-ink);
+    stroke-linecap: round;
+    stroke-width: 1.5;
+  }
+
+  .di-netgraph-edge-hit {
+    stroke: transparent;
+    stroke-width: 12;
+  }
+
+  .di-netgraph-arrow {
+    fill: var(--di-netgraph-edge-ink);
+  }
+
+  .di-netgraph-edge.is-fresh .di-netgraph-edge-line {
+    stroke-dasharray: 4 3;
+    stroke-linecap: butt;
+  }
+
+  .di-netgraph-edge.is-marked {
+    --di-netgraph-edge-ink: var(--di-chart-series);
+  }
+
+  .di-netgraph-edge.is-danger {
+    --di-netgraph-edge-ink: var(--di-chart-danger);
+  }
+
+  .di-netgraph-edge.is-selected {
+    --di-netgraph-edge-ink: var(--di-select);
+  }
+
+  .di-netgraph-edge.is-dimmed {
+    --di-netgraph-edge-ink: var(--di-chart-muted);
+  }
+
+  /*
+   * Nodes. A shape is outlined in the series ink on a pale ground; a host
+   * and a gateway are filled. Danger takes the critical ink, a fresh node
+   * a dashed outline, a hub a second ring. A dimmed node keeps its shape
+   * in the muted ink, so the marked ones read on their own.
+   */
+  .di-netgraph-node {
+    --di-netgraph-ink: var(--di-chart-series);
+    --di-netgraph-fill: var(--di-bg-subtle);
+    cursor: pointer;
+  }
+
+  .di-netgraph-node:focus {
+    outline: none;
+  }
+
+  .di-netgraph-node:focus-visible {
+    outline: var(--di-focus-ring-width) solid var(--di-focus-ring-color);
+    outline-offset: var(--di-focus-ring-offset);
+  }
+
+  .di-netgraph-shape {
+    fill: var(--di-netgraph-fill);
+    stroke: var(--di-netgraph-ink);
+    stroke-width: 1.5;
+  }
+
+  .di-netgraph-node.is-host,
+  .di-netgraph-node.is-gateway {
+    --di-netgraph-fill: var(--di-netgraph-ink);
+  }
+
+  .di-netgraph-node.is-external .di-netgraph-shape {
+    --di-netgraph-ink: var(--di-chart-baseline);
+    stroke-dasharray: 3 3;
+  }
+
+  .di-netgraph-node.is-folded .di-netgraph-shape {
+    fill: var(--di-bg-surface);
+  }
+
+  .di-netgraph-node.is-folded .di-netgraph-shape:not(.is-behind) {
+    stroke-dasharray: 3 2;
+  }
+
+  .di-netgraph-node.is-danger {
+    --di-netgraph-ink: var(--di-chart-danger);
+  }
+
+  .di-netgraph-node.is-fresh .di-netgraph-shape {
+    stroke-dasharray: 3 2;
+    stroke-width: 2;
+  }
+
+  .di-netgraph-node.is-fresh.is-host .di-netgraph-shape,
+  .di-netgraph-node.is-fresh.is-gateway .di-netgraph-shape {
+    fill: var(--di-bg-surface);
+  }
+
+  .di-netgraph-node.is-dimmed {
+    --di-netgraph-ink: var(--di-chart-muted-strong);
+  }
+
+  .di-netgraph-node.is-dimmed.is-host,
+  .di-netgraph-node.is-dimmed.is-gateway {
+    --di-netgraph-fill: var(--di-chart-muted-strong);
+  }
+
+  .di-netgraph-hub {
+    fill: none;
+    stroke: var(--di-netgraph-ink);
+    stroke-width: 1;
+  }
+
+  .di-netgraph-selection {
+    fill: var(--di-bg-selected);
+    stroke: var(--di-select);
+    stroke-width: 2;
+  }
+
+  /* The pointer's target: the shape itself, and on a touch screen a 44px round it. */
+  .di-netgraph-hit {
+    fill: transparent;
+  }
+
+  @media (pointer: coarse) {
+    .di-netgraph-hit {
+      r: calc(var(--di-target) / 2);
+    }
+  }
+
+  /* A label stands centred under its node on a ground of the surface's colour, measured to its text. */
+  .di-netgraph-label {
+    pointer-events: none;
+  }
+
+  .di-netgraph-label-ground {
+    fill: var(--di-bg-surface);
+    rx: var(--di-radius-micro);
+  }
+
+  .di-netgraph-label-name,
+  .di-netgraph-label-detail {
+    dominant-baseline: hanging;
+    text-anchor: middle;
+  }
+
+  .di-netgraph-label-name {
+    fill: var(--di-text);
+    font-family: var(--di-font-ui);
+    font-size: var(--di-font-size-300);
+    font-weight: var(--di-weight-medium);
+  }
+
+  .di-netgraph-label-detail {
+    fill: var(--di-text-muted);
+    font-family: var(--di-font-code);
+    font-size: var(--di-font-size-200);
+  }
+
+  .di-netgraph-label.is-dimmed .di-netgraph-label-name {
+    fill: var(--di-text-muted);
+    font-weight: var(--di-weight-regular);
+  }
+
+  .di-netgraph-label.is-selected .di-netgraph-label-ground {
+    fill: var(--di-bg-selected);
+  }
+
+  .di-netgraph-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--di-gap-4) var(--di-gap-16);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--di-text-muted);
+    font-family: var(--di-font-ui);
+    font-size: var(--di-font-size-300);
+  }
+
+  .di-netgraph-legend-entry {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--di-gap-6);
+  }
+
+  .di-netgraph-swatch {
+    flex: none;
+    overflow: visible;
+  }
+}

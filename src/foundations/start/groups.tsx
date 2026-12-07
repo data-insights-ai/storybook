@@ -9,6 +9,7 @@ import {
   Figure,
   Kbd,
   MetaLine,
+  NetworkGraph,
   Notice,
   NoticeBody,
   NoticeIcon,
@@ -168,6 +169,31 @@ export const groups: Group[] = [
           new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
         }
         summary="Monitoring runs to the end of the year; the API licence ends in two weeks."
+      />
+    ),
+  },
+  {
+    group: "Graphs",
+    question: "How things connect.",
+    path: "docs/graphs-networkgraph--docs",
+    example: (
+      <NetworkGraph
+        label="Zones"
+        height={200}
+        zoomInLabel="Zoom in"
+        zoomOutLabel="Zoom out"
+        fitLabel="Show all"
+        nodes={[
+          { id: "fw", label: "fw-core", kind: "gateway" },
+          { id: "inside", label: "inside", kind: "group", weight: 3 },
+          { id: "dmz", label: "dmz", kind: "group", weight: 1 },
+          { id: "outside", label: "outside", kind: "external" },
+        ]}
+        edges={[
+          { id: "a", source: "fw", target: "inside" },
+          { id: "b", source: "fw", target: "dmz" },
+          { id: "c", source: "fw", target: "outside" },
+        ]}
       />
     ),
   },

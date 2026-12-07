@@ -15,6 +15,7 @@ Every component lives in `src/components/<group>/`, one folder per Storybook gro
 | `Feedback/` | what happened or is happening | `feedback/` | Notice, EmptyState, Toast, Loading, Progress, RouteProgress, Delayed |
 | `Charts/` | data plotted on a scale | `charts/` | Chart, TrendChart, Seismograph, Distribution, CoverageMatrix |
 | `Timelines/` | events and periods over time | `timelines/` | ChainTimeline, EventTimeline, PeriodTimeline, TimelineSummary; `scale/`, `series/`, `types/` shared |
+| `Graphs/` | how things connect | `graphs/` | NetworkGraph |
 | `Layout/` | arranging a page | `layout/` | `page/` Page, PageHeader, Panel, DetailSection, Section, pageSide; `arrange/` Stack, Grid, Split, Disclosure, EntryList |
 | `Navigation/` | moving between places | `navigation/` | Sidebar (its parts in `menu/`, `frame/`, `state/`), Breadcrumb, Tabs, TabNav, tabStrip, Pagination, Steps, CommandBar |
 | `Overlays/` | above the page | `overlays/` | Dialog, ConfirmDialog, ShortcutHelp, Flyout, Tooltip, TooltipTarget; `useModalDialog/` |
