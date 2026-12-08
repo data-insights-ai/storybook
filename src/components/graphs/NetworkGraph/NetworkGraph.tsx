@@ -146,7 +146,10 @@ export function NetworkGraph({
     setFocused(id);
     const { drawn, view, width, height, show } = latest.current;
     const point = drawn.get(id);
+    // Only the keyboard's focus is followed: a pointer's would move the node between the two clicks of a double click.
+    const byKeyboard = document.activeElement?.matches(":focus-visible") ?? false;
     const outside =
+      byKeyboard &&
       point &&
       (point.x < FOLLOW_MARGIN ||
         point.x > width - FOLLOW_MARGIN ||

@@ -1,4 +1,5 @@
 import type { NetworkGraphNode } from "../layout/graph";
+import type { Box } from "../layout/layout";
 import { truncated } from "./truncated";
 
 // What a label's box measures before it is drawn: wide enough for the type it is set in.
@@ -7,8 +8,6 @@ const DETAIL_CHAR = 6.6;
 const LINE = 16;
 const PAD = 6;
 const GAP = 4;
-
-type Box = { left: number; top: number; right: number; bottom: number };
 
 const rank = (node: NetworkGraphNode, selected?: string, focused?: string) =>
   node.id === selected

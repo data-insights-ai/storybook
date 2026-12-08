@@ -6,6 +6,7 @@ Each release, newest first: what changed and what a product has to do to take it
 
 - `NetworkGraph`: each gateway stands among the groups it joins, and gateways keep apart; before, every gateway was pulled to the centre, so with several gateways their groups mixed and edges ran across other nodes. A gateway's links are short and strong, other links weaker, and the room kept round a node is larger, so labels fit.
 - `NetworkGraph`: a label covers no node, and a label whose room under its node is taken stands over it before it is left out. Before, a crowded node lost its label while the room above it was free.
+- `NetworkGraph`: only the keyboard's focus moves the view to a node near the edge. Before, the first click of a double click on such a node moved it, so the second click missed and the node did not open.
 - `NetworkGraph`: on a narrow frame the room kept round the layout is a share of its width (8%) instead of 72px a side, so a phone draws the layout larger.
 - Upgrade: nothing to change. A product that drew traffic between two groups of one gateway as a direct edge can run it through the gateway (group to gateway, gateway to group), so the gateway stands between them and no edge crosses it.
 
