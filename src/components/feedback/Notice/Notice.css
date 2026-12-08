@@ -181,6 +181,17 @@
     letter-spacing: normal;
   }
 
+  /* A wrapped title hangs from its first word, not from the dot. */
+  .di-notice-line .di-notice-title {
+    padding-left: calc(var(--di-notice-dot) + var(--di-gap-12));
+    text-indent: calc(-1 * (var(--di-notice-dot) + var(--di-gap-12)));
+  }
+
+  /* Several titles in one line notice: one line each, under one rule. */
+  .di-notice-line:has(> .di-notice-title ~ .di-notice-title) > .di-notice-title {
+    flex-basis: 100%;
+  }
+
   .di-notice-line .di-notice-title::before {
     content: "";
     display: inline-block;

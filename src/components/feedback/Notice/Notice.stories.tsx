@@ -354,6 +354,45 @@ export const LineAllClear: Story = {
   },
 };
 
+/** Line on a phone: a wrapped title hangs from its first word, not from the dot. */
+export const LineWrapped: Story = {
+  args: { variant: "line", tone: "warn" },
+  render: (args) => (
+    <div style={{ width: 280, maxWidth: "100%" }}>
+      <Notice {...args}>
+        <NoticeTitle>Three changes wait until the other workspace updates its software.</NoticeTitle>
+      </Notice>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const title = within(canvasElement).getByText(/Three changes wait/);
+    const range = document.createRange();
+    range.selectNodeContents(title.firstChild as Text);
+    const lines = [...range.getClientRects()];
+    await expect(lines.length).toBeGreaterThan(1);
+    const starts = new Set(lines.map((line) => Math.round(line.left)));
+    await expect(starts.size).toBe(1);
+  },
+};
+
+/** Line with two titles: one line each, under one rule, both after their dot. */
+export const LineTwoTitles: Story = {
+  args: { variant: "line", tone: "warn" },
+  render: (args) => (
+    <Notice {...args}>
+      <NoticeTitle>The other workspace did not take 2 messages in the last 30 days.</NoticeTitle>
+      <NoticeTitle>1 change waits until the other workspace updates.</NoticeTitle>
+    </Notice>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const first = canvas.getByText(/did not take/).getBoundingClientRect();
+    const second = canvas.getByText(/waits until/).getBoundingClientRect();
+    await expect(second.top).toBeGreaterThanOrEqual(first.bottom);
+    await expect(second.left).toBe(first.left);
+  },
+};
+
 /** Line, on a phone and in German: the facts drop under the title, breaking only between items. */
 export const LineGerman: Story = {
   args: { variant: "line", tone: "ok" },

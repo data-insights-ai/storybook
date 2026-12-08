@@ -83,7 +83,8 @@ export function NoticeText({ children }: { children: ReactNode }) {
 
 /**
  * The notice's first line: what happened, or what is absent, in one
- * sentence. `eyebrow` names the kind of state above it ("No results"); leave
+ * sentence. A `line` notice may hold several, one line each under one
+ * rule, where two calm facts belong together. `eyebrow` names the kind of state above it ("No results"); leave
  * it out where the page already names the place.
  */
 export function NoticeTitle({ eyebrow = "", children }: { eyebrow?: string; children: ReactNode }) {
