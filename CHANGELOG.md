@@ -5,10 +5,11 @@ Each release, newest first: what changed and what a product has to do to take it
 ## 0.57.0
 
 - `NetworkGraph`: each gateway stands among the groups it joins, and gateways keep apart; before, every gateway was pulled to the centre, so with several gateways their groups mixed and edges ran across other nodes. A gateway's links are short and strong, other links weaker, and the room kept round a node is larger, so labels fit.
-- `NetworkGraph`: a label covers no node, and a label whose room under its node is taken stands over it before it is left out. Before, a crowded node lost its label while the room above it was free.
+- `NetworkGraph`: a label covers no node (the selected or focused node's label always shows, under it), and a label whose room under its node is taken stands over it before it is left out. Before, a crowded node lost its label while the room above it was free.
 - `NetworkGraph`: only the keyboard's focus moves the view to a node near the edge. Before, the first click of a double click on such a node moved it, so the second click missed and the node did not open.
-- `NetworkGraph`: on a narrow frame the room kept round the layout is a share of its width (8%) instead of 72px a side, so a phone draws the layout larger.
-- Upgrade: nothing to change. A product that drew traffic between two groups of one gateway as a direct edge can run it through the gateway (group to gateway, gateway to group), so the gateway stands between them and no edge crosses it.
+- `NetworkGraph`: on a frame narrower than 900px the room kept round the layout is a share of its width (8%) instead of 72px a side, so a phone draws the layout larger.
+- `NetworkGraph`: every node lands in another place than in 0.56.1, and a fitted graph on a wide frame is drawn a little smaller (more room round a gateway's groups and their labels, 44px above and below the layout instead of 16 and 40): a screenshot baseline of a `NetworkGraph` changes.
+- Upgrade: nothing to change in code. A focus that follows a press on the drawing, a product's own `focus()` on a node among them, no longer moves the view. A product that drew traffic between two groups of one gateway as a direct edge can run it through the gateway (group to gateway, gateway to group), so the gateway stands between them and no edge crosses it.
 
 ## 0.56.1
 

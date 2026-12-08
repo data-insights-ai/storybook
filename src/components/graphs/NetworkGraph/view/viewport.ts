@@ -14,8 +14,8 @@ const MAX_FIT = 2;
 const MARGIN_X = 72;
 /** A narrow frame keeps a share of its width instead, so a phone draws the layout as large as it can. */
 const MARGIN_X_SHARE = 0.08;
-const MARGIN_TOP = 40;
-const MARGIN_BOTTOM = 40;
+const MARGIN_TOP = 44;
+const MARGIN_BOTTOM = 44;
 
 const clampZoom = (k: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k));
 

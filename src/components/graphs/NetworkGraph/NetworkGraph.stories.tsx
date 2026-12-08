@@ -70,7 +70,8 @@ type Story = StoryObj<typeof meta>;
 const nodeNamed = (canvas: HTMLElement, name: string | RegExp) =>
   within(canvas).getByRole("button", { name, pressed: undefined });
 
-// The margin of the frame within which the keyboard's focus moves the view to a node (FOLLOW_MARGIN).
+// The margin of the frame within which the keyboard's focus moves the view to a node (FOLLOW_MARGIN in
+// NetworkGraph.tsx; keep the two equal).
 const FOLLOWED = 48;
 
 async function nodeNearTheEdge(canvas: HTMLElement, zoomIn: HTMLElement): Promise<SVGGElement> {

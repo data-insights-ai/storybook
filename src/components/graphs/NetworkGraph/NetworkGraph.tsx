@@ -156,8 +156,11 @@ export function NetworkGraph({
     setFocused(id);
     const { drawn, view, width, height, show } = latest.current;
     const point = drawn.get(id);
+    // A press stops at most the one focus it causes; a later focus without a key (a screen reader's) is followed.
+    const pressed = pointing.current;
+    pointing.current = false;
     const outside =
-      !pointing.current &&
+      !pressed &&
       point &&
       (point.x < FOLLOW_MARGIN ||
         point.x > width - FOLLOW_MARGIN ||

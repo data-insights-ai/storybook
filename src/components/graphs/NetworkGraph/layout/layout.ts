@@ -17,7 +17,7 @@ export type Box = { left: number; top: number; right: number; bottom: number };
 
 const TICKS = 300;
 const SEED = 0x2f6b;
-// Room round a node for its label, which hangs below it and reaches past it on both sides.
+// Room round a node for its label, which stands below or above it and reaches past it on both sides.
 const LABEL_ROOM = 40;
 
 type Body = SimulationNodeDatum & { id: string; r: number; gateway: boolean };
