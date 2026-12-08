@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.56.1
+
+- `Notice variant="line"`: a title that wraps continues under its first word, not under the dot. Before, on a phone the second line started at the dot.
+- `Notice variant="line"` may hold several `NoticeTitle`s: one line each, under one rule, instead of two notices with two rules and a gap between them.
+- Upgrade: put two calm facts that belong together in one line notice instead of two.
+
 ## 0.56.0
 
 - New group `Graphs/` with `NetworkGraph`: zones, networks, hosts and gateways as nodes, traffic as edges, readable up to a few hundred nodes. The caller folds a larger set (a `folded` node); the graph never does. The layout is computed once from a fixed seed, so the same data always lands in the same places and nothing moves. A drag pans, Ctrl or Cmd with the wheel and a pinch zoom, the toolbar zooms in, out and back to the whole (`zoomInLabel`, `zoomOutLabel`, `fitLabel`). A click or Space selects a node, Enter or a double click opens it (`onOpen`), a click selects an edge (`onSelect(id, "node" | "edge")`); the drawing is one Tab stop and the arrow keys move between nodes. `marked` nodes and edges dim the rest; `NetworkGraphLegend` names the marks.
