@@ -70,6 +70,23 @@ type Story = StoryObj<typeof meta>;
 const nodeNamed = (canvas: HTMLElement, name: string | RegExp) =>
   within(canvas).getByRole("button", { name, pressed: undefined });
 
+// The margin of the frame within which the keyboard's focus moves the view to a node (FOLLOW_MARGIN).
+const FOLLOWED = 48;
+
+async function nodeNearTheEdge(canvas: HTMLElement, zoomIn: HTMLElement): Promise<SVGGElement> {
+  for (let step = 0; step < 4; step++) {
+    const frame = canvas.querySelector<SVGSVGElement>("svg.di-netgraph-plot")!;
+    const { width, height } = frame.getBoundingClientRect();
+    for (const node of canvas.querySelectorAll<SVGGElement>("[data-node]")) {
+      const [x, y] = (node.getAttribute("transform") ?? "").match(/-?[\d.]+/g)?.map(Number) ?? [];
+      const room = Math.min(x ?? -1, y ?? -1, width - (x ?? 0), height - (y ?? 0));
+      if (room > 8 && room < FOLLOWED) return node;
+    }
+    await userEvent.click(zoomIn);
+  }
+  throw new Error("no node near the frame's edge");
+}
+
 /**
  * The zones of a site around its two gateways. A click selects a zone,
  * Enter opens it to drill down, Escape lets it go; a click on an edge
@@ -132,12 +149,19 @@ export const Networks: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Show all" }));
     await waitFor(() => expect(node.getAttribute("transform")).toBe(fitted));
 
-    await userEvent.click(canvas.getByRole("button", { name: "Zoom in" }));
-    await waitFor(() => expect(node.getAttribute("transform")).not.toBe(fitted));
-    const zoomed = node.getAttribute("transform");
-    await userEvent.dblClick(node);
-    await expect(args.onOpen).toHaveBeenLastCalledWith(node.getAttribute("data-node"));
-    await expect(node.getAttribute("transform")).toBe(zoomed);
+    // Zoomed in until a node stands within the margin the keyboard's focus follows, but still in the frame.
+    const edgeNode = await nodeNearTheEdge(canvasElement, canvas.getByRole("button", { name: "Zoom in" }));
+    const before = edgeNode.getAttribute("transform");
+    await userEvent.dblClick(edgeNode);
+    await expect(args.onOpen).toHaveBeenLastCalledWith(edgeNode.getAttribute("data-node"));
+    await expect(edgeNode.getAttribute("transform")).toBe(before);
+
+    // A keyboard's focus on the same node brings it into view.
+    await userEvent.keyboard("{Escape}");
+    edgeNode.blur();
+    await userEvent.keyboard("{Shift}");
+    edgeNode.focus();
+    await waitFor(() => expect(edgeNode.getAttribute("transform")).not.toBe(before));
   },
 };
 

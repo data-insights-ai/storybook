@@ -75,8 +75,9 @@ export const GraphNode = memo(function GraphNode({
 
 /**
  * A node's label and detail under its shape, or over it when `side` says
- * so, on a ground of the surface's colour. Drawn in a layer above every node, so no shape lies over a
- * label; the node's button carries the same words as its name.
+ * so, on a ground of the surface's colour. Drawn in a layer above every
+ * node, so no shape lies over a label; the node's button carries the same
+ * words as its name.
  */
 export const NodeLabel = memo(function NodeLabel({
   node,
