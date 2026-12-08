@@ -111,10 +111,14 @@ export const Zones: Story = {
   },
 };
 
-/** The networks of one zone around its gateway; the small ones folded into one node. */
+/**
+ * The networks of one zone around its gateway; the small ones folded into
+ * one node. A double click opens a node where it stands, also one near the
+ * frame's edge: only the keyboard's focus moves the view.
+ */
 export const Networks: Story = {
   args: { title: "Networks in servers", nodes: networkNodes, edges: networkEdges },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const node = nodeNamed(canvasElement, /^10\.20\.11\.0\/24/);
     const fitted = node.getAttribute("transform");
@@ -127,6 +131,13 @@ export const Networks: Story = {
     await expect(out).toBeDisabled();
     await userEvent.click(canvas.getByRole("button", { name: "Show all" }));
     await waitFor(() => expect(node.getAttribute("transform")).toBe(fitted));
+
+    await userEvent.click(canvas.getByRole("button", { name: "Zoom in" }));
+    await waitFor(() => expect(node.getAttribute("transform")).not.toBe(fitted));
+    const zoomed = node.getAttribute("transform");
+    await userEvent.dblClick(node);
+    await expect(args.onOpen).toHaveBeenLastCalledWith(node.getAttribute("data-node"));
+    await expect(node.getAttribute("transform")).toBe(zoomed);
   },
 };
 

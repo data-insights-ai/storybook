@@ -54,9 +54,8 @@ const KEYS: Record<string, Direction> = {
  * nothing moves after the first frame. Each gateway stands among the groups
  * it joins, and gateways keep apart, so each one's groups settle round it.
  * The view fits the drawing on the first render and whenever the set of
- * nodes changes; a drag pans, two
- * fingers or the wheel with Ctrl or Cmd zoom, and the toolbar zooms in, out
- * and back to the whole.
+ * nodes changes; a drag pans, two fingers or the wheel with Ctrl or Cmd
+ * zoom, and the toolbar zooms in, out and back to the whole.
  *
  * Every node is a button named by its label and detail: a click or Space
  * selects it, a double click or Enter opens it (`onOpen`, to drill down).
