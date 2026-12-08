@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -113,6 +114,16 @@ export function NetworkGraph({
   const { ref, view, show, fit, wasDrag, handlers } = usePanZoom(box, width, height, nodeKey);
   const [focused, setFocused] = useState<string | undefined>();
   const svg = useRef<SVGSVGElement | null>(null);
+  // Whether the last press was a pointer's: only the keyboard's focus is followed, since a pointer's would move the
+  // node between the two clicks of a double click.
+  const pointing = useRef(false);
+  useEffect(() => {
+    const keyed = () => {
+      pointing.current = false;
+    };
+    document.addEventListener("keydown", keyed, true);
+    return () => document.removeEventListener("keydown", keyed, true);
+  }, []);
 
   const scale = Math.min(1, Math.max(MIN_SHAPE_SCALE, view.k));
   const drawn = useMemo(() => {
@@ -145,10 +156,8 @@ export function NetworkGraph({
     setFocused(id);
     const { drawn, view, width, height, show } = latest.current;
     const point = drawn.get(id);
-    // Only the keyboard's focus is followed: a pointer's would move the node between the two clicks of a double click.
-    const byKeyboard = document.activeElement?.matches(":focus-visible") ?? false;
     const outside =
-      byKeyboard &&
+      !pointing.current &&
       point &&
       (point.x < FOLLOW_MARGIN ||
         point.x > width - FOLLOW_MARGIN ||
@@ -246,6 +255,9 @@ export function NetworkGraph({
         width={width}
         height={height}
         {...handlers}
+        onPointerDownCapture={() => {
+          pointing.current = true;
+        }}
         onClick={() => {
           if (!wasDrag() && selected !== undefined) select(undefined, undefined);
         }}
