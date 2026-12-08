@@ -25,7 +25,17 @@ import "./Dialog.css";
 
 export type DialogProps = {
   open: boolean;
+  /** Escape, Back, the close button or the scrim asked to close; never called for a `required` dialog. */
   onClose: () => void;
+  /**
+   * How the dialog may be left. `dismissible` (the default): Escape, Back,
+   * the close button and the scrim call `onClose`. `required`: a step the
+   * page cannot go on without (a new version the page needs), left only
+   * through its own action: a modal `alertdialog` with no close button and
+   * `closedby="none"`, which opens again should the browser close it anyway
+   * (a second Escape or Back without a press between them).
+   */
+  dismissal?: "dismissible" | "required";
   title: string;
   /** One line under the title: an address, what the dialog decides. */
   lede?: string;
@@ -35,7 +45,7 @@ export type DialogProps = {
   eyebrowTone?: "quiet" | "danger";
   /** `danger` when the dialog asks before something that cannot be taken back: the danger mark leads the title, and the eyebrow takes the danger ink. */
   tone?: "neutral" | "danger";
-  /** The close button's accessible name. A `side` or `bottom` dialog always has one; a `center` decision may rely on its Cancel. */
+  /** The close button's accessible name. A `side` or `bottom` dialog always has one; a `center` decision may rely on its Cancel; a `required` one has none. */
   closeLabel?: string;
   /** `side` from the right edge (a record, a form); `center` a decision; `bottom` a picker on a phone. */
   placement?: "side" | "center" | "bottom";
@@ -85,13 +95,18 @@ export type DialogProps = {
  * and what was pressed to open it closes it on a second press (it carries
  * `aria-expanded` meanwhile); another row of the same list shows its record.
  * Opened from a row of a table, it stands level with that table.
+ * A `required` dialog is always modal and only its own action leaves it.
  */
 export function Dialog(props: DialogProps) {
   const side = useContext(PageSide);
   const placement = props.placement ?? "side";
-  if (side && placement === "side" && (props.size ?? "md") === "md") return <DockedDialog {...props} side={side} />;
+  const required = props.dismissal === "required";
+  if (side && !required && placement === "side" && (props.size ?? "md") === "md")
+    return <DockedDialog {...props} side={side} />;
   return <ModalDialog {...props} />;
 }
+
+const ignore = () => {};
 
 /**
  * The dialog's actions, pinned to its bottom edge: Cancel, then the one that
@@ -109,7 +124,9 @@ export function DialogFooter({ children, note }: { children: ReactNode; note?: R
 }
 
 function ModalDialog(props: DialogProps) {
-  const { open, onClose, placement = "side", size = "md" } = props;
+  const { open, placement = "side", size = "md" } = props;
+  const required = props.dismissal === "required";
+  const onClose = required ? ignore : props.onClose;
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -122,6 +139,8 @@ function ModalDialog(props: DialogProps) {
     <dialog
       ref={ref}
       className="di-dialog"
+      role={required ? "alertdialog" : undefined}
+      closedby={required ? "none" : undefined}
       aria-modal="true"
       data-placement={placement}
       data-size={size}
@@ -135,7 +154,11 @@ function ModalDialog(props: DialogProps) {
         onClose();
       }}
       onClose={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target !== event.currentTarget) return;
+        // Close watchers let only one cancel per press be refused: a second
+        // Escape or Back closes the dialog all the same, so it opens again.
+        if (required && open) event.currentTarget.showModal();
+        else onClose();
       }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -146,7 +169,7 @@ function ModalDialog(props: DialogProps) {
         if (placement !== "center" && event.target === ref.current) onClose();
       }}
     >
-      {open ? <DialogFrame {...props} titleId={titleId} /> : null}
+      {open ? <DialogFrame {...props} onClose={onClose} titleId={titleId} /> : null}
     </dialog>
   );
 }
@@ -250,6 +273,7 @@ function DockedDialog(props: DialogProps & { side: HTMLElement }) {
 }
 
 function DialogFrame({
+  dismissal,
   titleId,
   title,
   lede,
@@ -286,7 +310,7 @@ function DialogFrame({
           <h2 className="di-dialog-title" id={titleId} tabIndex={-1}>
             {title}
           </h2>
-          {closeLabel ? (
+          {closeLabel && dismissal !== "required" ? (
             <button type="button" className="di-dialog-close di-hit" aria-label={closeLabel} onClick={onClose}>
               <X aria-hidden />
             </button>

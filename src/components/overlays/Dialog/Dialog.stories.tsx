@@ -32,10 +32,12 @@ const meta = {
     closeLabel: "Close",
     placement: "side",
     size: "md",
+    dismissal: "dismissible",
     onClose: () => {},
     children: null,
   },
   argTypes: {
+    dismissal: { control: "radio", options: ["dismissible", "required"] },
     placement: { control: "radio", options: ["side", "center", "bottom"] },
     size: { control: "radio", options: ["sm", "md", "lg", "xl"] },
     eyebrowTone: { control: "radio", options: ["quiet", "danger"] },
@@ -200,6 +202,52 @@ export const ADecision: Story = {
       ...Array.from(dialog.querySelectorAll(".di-dialog-footer button")).map((b) => b.getBoundingClientRect().bottom),
     );
     await expect(Math.abs(eyebrow.top - box.top - (box.bottom - actions))).toBeLessThanOrEqual(1);
+  },
+};
+
+function Required(args: Args) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Panel title="Workspace" heading={2}>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Check for updates
+      </Button>
+      <Dialog {...args} open={open} onClose={() => setOpen(false)}>
+        <p>A new version is installed. Reload to continue working.</p>
+        <DialogFooter>
+          <Button onClick={() => setOpen(false)}>Reload now</Button>
+        </DialogFooter>
+      </Dialog>
+    </Panel>
+  );
+}
+
+/**
+ * A step the page cannot go on without, such as a new version the page
+ * needs: an `alertdialog` with no close button, which Escape and Back do
+ * not close, not even twice in a row. Only its own action leaves it.
+ */
+export const RequiredStep: Story = {
+  args: {
+    placement: "center",
+    dismissal: "required",
+    title: "Update required",
+    lede: undefined,
+    eyebrow: undefined,
+    closeLabel: undefined,
+  },
+  render: (args) => <Required {...args} />,
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Check for updates" }));
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("alertdialog", { name: "Update required" });
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+    await userEvent.keyboard("{Escape}");
+    await userEvent.keyboard("{Escape}");
+    await expect((dialog as HTMLDialogElement).open).toBe(true);
+    await expect(within(dialog).getAllByRole("button")).toHaveLength(1);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Reload now" }));
+    await waitFor(() => expect((dialog as HTMLDialogElement).open).toBe(false));
   },
 };
 
