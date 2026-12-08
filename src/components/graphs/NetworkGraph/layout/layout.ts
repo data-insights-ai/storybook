@@ -18,7 +18,7 @@ export type Box = { left: number; top: number; right: number; bottom: number };
 const TICKS = 300;
 const SEED = 0x2f6b;
 // Room round a node for its label, which hangs below it and reaches past it on both sides.
-const LABEL_ROOM = 30;
+const LABEL_ROOM = 40;
 
 type Body = SimulationNodeDatum & { id: string; r: number; gateway: boolean };
 
@@ -35,8 +35,9 @@ export function seeded(seed: number) {
  * Lays the graph out once, synchronously: a force simulation run a fixed
  * number of ticks from a fixed seed, so the same nodes and edges always
  * land in the same places and nothing moves after the first frame.
- * Gateways are pulled to the centre harder than the rest, so the groups
- * they join settle around them.
+ * A gateway's own links are short and strong, so the groups it joins
+ * settle round it; gateways push each other apart instead of meeting in
+ * the centre, so each stands among its own groups.
  */
 export function layoutGraph(nodes: NetworkGraphNode[], edges: NetworkGraphEdge[]): Map<string, Placed> {
   const radii = radiiOf(nodes);
@@ -49,18 +50,20 @@ export function layoutGraph(nodes: NetworkGraphNode[], edges: NetworkGraphEdge[]
     source: edge.source,
     target: edge.target,
   }));
-  const pull = (body: Body) => (body.gateway ? 0.3 : 0.04);
+  const pull = 0.04;
+  const atGateway = (link: SimulationLinkDatum<Body>) => (link.source as Body).gateway || (link.target as Body).gateway;
   const simulation = forceSimulation(bodies)
     .randomSource(seeded(SEED))
     .force(
       "link",
       forceLink<Body, SimulationLinkDatum<Body>>(links)
         .id((body) => body.id)
-        .distance((link) => 64 + (link.source as Body).r + (link.target as Body).r),
+        .distance((link) => (atGateway(link) ? 120 : 64) + (link.source as Body).r + (link.target as Body).r)
+        .strength((link) => (atGateway(link) ? 1 : 0.3)),
     )
     .force(
       "charge",
-      forceManyBody<Body>().strength((body) => -120 - body.r * 8),
+      forceManyBody<Body>().strength((body) => (body.gateway ? -600 : -120 - body.r * 8)),
     )
     .force(
       "collide",

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { drawnEdges, radiiOf, widthsOf, type NetworkGraphEdge, type NetworkGraphNode } from "./graph";
-import { boundsOf, layoutGraph, layoutKey, seeded } from "./layout";
+import { layoutGraph, layoutKey, seeded } from "./layout";
 
 const nodes: NetworkGraphNode[] = [
   { id: "fw", label: "fw-core", kind: "gateway" },
@@ -37,12 +37,22 @@ describe("layoutGraph", () => {
     }
   });
 
-  test("keeps the gateway near the centre of what surrounds it", () => {
-    const placed = layoutGraph(nodes, edges);
-    const box = boundsOf(placed.values());
-    const fw = placed.get("fw")!;
-    const span = Math.max(box.right - box.left, box.bottom - box.top);
-    expect(Math.hypot(fw.x - (box.left + box.right) / 2, fw.y - (box.top + box.bottom) / 2)).toBeLessThan(span / 3);
+  test("keeps each gateway among its own groups, apart from another gateway's", () => {
+    const two: NetworkGraphNode[] = [
+      { id: "a", label: "fw-a", kind: "gateway" },
+      { id: "b", label: "fw-b", kind: "gateway" },
+      ...["a1", "a2", "a3", "b1", "b2", "b3"].map((id) => ({ id, label: id, kind: "group" as const })),
+    ];
+    const links: NetworkGraphEdge[] = ["a1", "a2", "a3", "b1", "b2", "b3"].map((id) => ({
+      id,
+      source: id[0]!,
+      target: id,
+    }));
+    const placed = layoutGraph(two, links);
+    const at = (id: string) => placed.get(id)!;
+    const gap = (p: string, q: string) => Math.hypot(at(p).x - at(q).x, at(p).y - at(q).y);
+    for (const own of ["a1", "a2", "a3"]) expect(gap(own, "a")).toBeLessThan(gap(own, "b"));
+    for (const own of ["b1", "b2", "b3"]) expect(gap(own, "b")).toBeLessThan(gap(own, "a"));
   });
 
   test("skips an edge to a node that is not drawn", () => {

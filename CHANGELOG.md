@@ -2,6 +2,13 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.57.0
+
+- `NetworkGraph`: each gateway stands among the groups it joins, and gateways keep apart; before, every gateway was pulled to the centre, so with several gateways their groups mixed and edges ran across other nodes. A gateway's links are short and strong, other links weaker, and the room kept round a node is larger, so labels fit.
+- `NetworkGraph`: a label covers no node, and a label whose room under its node is taken stands over it before it is left out. Before, a crowded node lost its label while the room above it was free.
+- `NetworkGraph`: on a narrow frame the room kept round the layout is a share of its width (8%) instead of 72px a side, so a phone draws the layout larger.
+- Upgrade: nothing to change. A product that drew traffic between two groups of one gateway as a direct edge can run it through the gateway (group to gateway, gateway to group), so the gateway stands between them and no edge crosses it.
+
 ## 0.56.1
 
 - `Notice variant="line"`: a title that wraps continues under its first word, not under the dot. Before, on a phone the second line started at the dot.

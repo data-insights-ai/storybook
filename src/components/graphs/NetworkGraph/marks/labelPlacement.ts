@@ -29,42 +29,57 @@ const rank = (node: NetworkGraphNode, selected?: string, focused?: string) =>
                   ? 8
                   : 7;
 
-function boxOf(node: NetworkGraphNode, at: { x: number; y: number; r: number }): Box {
+/** Where a label stands: under its node, or over it when the room under it is taken. */
+export type LabelSide = "below" | "above";
+
+/** The height of a label's block: one line, or two with a detail. */
+export const labelHeight = (node: NetworkGraphNode) => (node.detail ? 2 : 1) * LINE + PAD;
+
+function boxOf(node: NetworkGraphNode, at: { x: number; y: number; r: number }, side: LabelSide): Box {
   const name = [...truncated(node.label)].length * NAME_CHAR;
   const detail = node.detail ? [...truncated(node.detail)].length * DETAIL_CHAR : 0;
   const half = Math.max(name, detail) / 2 + PAD;
-  const top = at.y + at.r + GAP;
-  return { left: at.x - half, top, right: at.x + half, bottom: top + (node.detail ? 2 : 1) * LINE + PAD };
+  const top = side === "below" ? at.y + at.r + GAP : at.y - at.r - GAP - labelHeight(node);
+  return { left: at.x - half, top, right: at.x + half, bottom: top + labelHeight(node) };
 }
 
 const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 /**
- * The nodes whose labels are drawn: in order of what matters (the selected
- * and focused node, the marked, the dangerous, hubs, gateways, the new,
- * groups before hosts, the heavier first), each one whose label does not
- * run into a label already placed. A node without its label keeps its name
- * on its button and in its title.
+ * The nodes whose labels are drawn and on which side: in order of what
+ * matters (the selected and focused node, the marked, the dangerous, hubs,
+ * gateways, the new, groups before hosts, the heavier first), each one
+ * whose label does not run into a label already placed, under its node or,
+ * when that room is taken, over it. A node without its label keeps its
+ * name on its button and in its title.
  */
 export function labelledNodes(
   nodes: NetworkGraphNode[],
   drawn: Map<string, { x: number; y: number; r: number }>,
   selected?: string,
   focused?: string,
-): Set<string> {
+): Map<string, LabelSide> {
   const order = nodes
     .map((node, index) => ({ node, index, rank: rank(node, selected, focused) }))
     .sort((a, b) => a.rank - b.rank || (b.node.weight ?? 0) - (a.node.weight ?? 0) || a.index - b.index);
-  const placed: Box[] = [];
-  const shown = new Set<string>();
+  // A label covers no node: every shape is taken room before the first label is placed.
+  const placed: Box[] = [...drawn.values()].map(({ x, y, r }) => ({
+    left: x - r,
+    top: y - r,
+    right: x + r,
+    bottom: y + r,
+  }));
+  const shown = new Map<string, LabelSide>();
+  const free = (box: Box) => !placed.some((other) => overlaps(box, other));
   for (const { node, rank } of order) {
     const at = drawn.get(node.id);
     if (!at) continue;
-    const box = boxOf(node, at);
     // The selected and the focused node always say who they are.
-    if (rank > 1 && placed.some((other) => overlaps(box, other))) continue;
-    placed.push(box);
-    shown.add(node.id);
+    const side =
+      (["below", "above"] as const).find((s) => free(boxOf(node, at, s))) ?? (rank <= 1 ? "below" : undefined);
+    if (!side) continue;
+    placed.push(boxOf(node, at, side));
+    shown.set(node.id, side);
   }
   return shown;
 }

@@ -33,3 +33,9 @@ test("an arrow moves to the nearest node that way, or nowhere", () => {
   expect(nextInDirection("a", "down", points)).toBe("below");
   expect(nextInDirection("a", "left", points)).toBeNull();
 });
+
+test("a phone's frame keeps a share of its width round the layout, not the desk's fixed room", () => {
+  const box = { left: -500, top: -100, right: 500, bottom: 100 };
+  expect(fitView(box, 340, 1000).k).toBeCloseTo((340 - 2 * 340 * 0.08) / 1000);
+  expect(fitView(box, 1200, 1000).k).toBeCloseTo((1200 - 2 * 72) / 1000);
+});

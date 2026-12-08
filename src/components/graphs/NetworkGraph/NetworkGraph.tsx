@@ -51,9 +51,10 @@ const KEYS: Record<string, Direction> = {
  *
  * The layout is a force simulation run once, synchronously, from a fixed
  * seed: the same nodes and edges always land in the same places, and
- * nothing moves after the first frame. Gateways are pulled to the centre,
- * so the groups they join settle around them. The view fits the drawing on
- * the first render and whenever the set of nodes changes; a drag pans, two
+ * nothing moves after the first frame. Each gateway stands among the groups
+ * it joins, and gateways keep apart, so each one's groups settle round it.
+ * The view fits the drawing on the first render and whenever the set of
+ * nodes changes; a drag pans, two
  * fingers or the wheel with Ctrl or Cmd zoom, and the toolbar zooms in, out
  * and back to the whole.
  *
@@ -300,6 +301,7 @@ export function NetworkGraph({
                       r={point.r}
                       selected={node.id === selected}
                       dimmed={anyMarked && !node.marked && node.id !== selected}
+                      side={labelled.get(node.id)}
                     />
                   ) : null;
                 })}

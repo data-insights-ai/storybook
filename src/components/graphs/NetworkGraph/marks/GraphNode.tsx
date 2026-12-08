@@ -1,6 +1,7 @@
 import { memo, type KeyboardEvent, type MouseEvent } from "react";
 import { cx } from "../../../../internal/cx";
 import type { NetworkGraphNode } from "../layout/graph";
+import { labelHeight, type LabelSide } from "./labelPlacement";
 import { NodeShape } from "./NodeShape";
 import { truncated } from "./truncated";
 
@@ -73,8 +74,8 @@ export const GraphNode = memo(function GraphNode({
 });
 
 /**
- * A node's label and detail under its shape, on a ground of the surface's
- * colour. Drawn in a layer above every node, so no shape lies over a
+ * A node's label and detail under its shape, or over it when `side` says
+ * so, on a ground of the surface's colour. Drawn in a layer above every node, so no shape lies over a
  * label; the node's button carries the same words as its name.
  */
 export const NodeLabel = memo(function NodeLabel({
@@ -84,12 +85,11 @@ export const NodeLabel = memo(function NodeLabel({
   r,
   selected,
   dimmed,
-}: Pick<GraphNodeProps, "node" | "x" | "y" | "r" | "selected" | "dimmed">) {
+  side = "below",
+}: Pick<GraphNodeProps, "node" | "x" | "y" | "r" | "selected" | "dimmed"> & { side?: LabelSide }) {
+  const top = side === "below" ? y + r + LABEL_GAP : y - r - LABEL_GAP - labelHeight(node);
   return (
-    <g
-      className={cx("di-netgraph-label", ...states(node, selected, dimmed))}
-      transform={`translate(${x} ${y + r + LABEL_GAP})`}
-    >
+    <g className={cx("di-netgraph-label", ...states(node, selected, dimmed))} transform={`translate(${x} ${top})`}>
       <rect className="di-netgraph-label-ground" data-measure />
       <text className="di-netgraph-label-name" y={2}>
         {truncated(node.label)}
