@@ -20,6 +20,7 @@ import {
   SidebarTrigger,
 } from "../../navigation/Sidebar";
 import { AppShellContent } from "../AppShellContent";
+import { Toolbar } from "../../actions/Toolbar";
 import { AppShellBar, AppShellBarEnd, AppShellBarKeep } from "./AppShellBar";
 
 /* What the bar says, in the two languages it has to hold on one row. */
@@ -297,5 +298,29 @@ export const SearchHintPhone: Story = {
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector(".di-topbar .di-kbd")).not.toBeVisible();
     await expect(within(canvasElement).getByRole("button", { name: /Search/ })).toBeVisible();
+  },
+};
+
+/** A bar held under it, such as a list's filters, stops right at its foot (`--di-sticky-top`), so no line of a list scrolling under them shows between the two. */
+export const HoldsWhatFollows: Story = {
+  render: () => (
+    <div>
+      <AppShellBar>
+        <Breadcrumb
+          label="Breadcrumb"
+          items={[{ label: english.workspace, href: "#/overview" }, { label: english.page }]}
+        />
+      </AppShellBar>
+      <AppShellContent>
+        <Toolbar sticky="top">
+          <Button variant="secondary">{english.refresh}</Button>
+        </Toolbar>
+      </AppShellContent>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>(".di-topbar")!;
+    const held = canvasElement.querySelector<HTMLElement>(".di-toolbar")!;
+    await expect(getComputedStyle(held).top).toBe(`${bar.getBoundingClientRect().height}px`);
   },
 };

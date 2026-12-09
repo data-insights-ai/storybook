@@ -2,6 +2,11 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.57.2
+
+- `AppShellBar`: what is held under the bar (a sticky toolbar, filter bar or table head, `--di-sticky-top`) stops right at its foot. Before, it stopped 1px lower, because the bar's height already holds its bottom rule, and a line of the list scrolling under them showed between the two. Tab scrolls a control 1px less far clear of the bar, for the same reason.
+- Upgrade: nothing to change.
+
 ## 0.57.1
 
 - `Toolbar sticky="top"` takes the ground of the surface it stands on (the panel's, on the bare page the page's), as a sticky `FilterBar` does. Before, a toolbar without `frame="bar"` had no ground: held over a list, such as a filter bar with a note under it, it showed the rows scrolling under it between its controls.
