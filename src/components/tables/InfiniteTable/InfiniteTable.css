@@ -24,14 +24,14 @@
     .di-infinite:not(.is-framed) .di-table-wrap:not(.is-overflowing) .di-table thead {
       position: sticky;
       top: calc(var(--di-sticky-top) + var(--di-list-toolbar-h, 0px));
-      z-index: 1;
+      z-index: var(--di-layer-list-head);
     }
 
     /* The group the reader is in stays named under the head until the next group's row takes its place. */
     .di-infinite:not(.is-framed) .di-table-wrap:not(.is-overflowing) .di-table tbody tr.di-table-group {
       position: sticky;
       top: calc(var(--di-sticky-top) + var(--di-list-toolbar-h, 0px) + var(--di-table-head-h));
-      z-index: 1;
+      z-index: var(--di-layer-list-head);
     }
 
     /*

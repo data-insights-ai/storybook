@@ -353,6 +353,16 @@
     --di-sticky-top: 0px;
   }
 
+  /* What stays in view while the page scrolls under it, lowest first: a list's held head, the bar over the list (filters
+     or a selection), the unsaved-changes band, the app bar. Each is opaque, so nothing passing under it shows through.
+     Menus, flyouts, tooltips and toasts stand above all of them. */
+  :root {
+    --di-layer-list-head: 1;
+    --di-layer-list-bar: 2;
+    --di-layer-foot-bar: 3;
+    --di-layer-app-bar: 4;
+  }
+
   /*
    * Large screens. The breakpoints are 1920px (wide) and 2560px (ultra);
    * media queries cannot read custom properties, so every rule that depends

@@ -22,7 +22,7 @@
     min-height: var(--di-list-bar-h);
     padding-block: var(--di-gap-8);
     margin-block-start: calc(-1 * var(--di-gap-8));
-    z-index: 2;
+    z-index: var(--di-layer-list-bar);
     background: var(--di-surface-bg, var(--di-bg-page));
   }
 

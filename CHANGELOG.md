@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.57.1
+
+- `Toolbar sticky="top"` takes the ground of the surface it stands on (the panel's, on the bare page the page's), as a sticky `FilterBar` does. Before, a toolbar without `frame="bar"` had no ground: held over a list, such as a filter bar with a note under it, it showed the rows scrolling under it between its controls.
+- The layers that stay in view while the page scrolls are tokens, lowest first: `--di-layer-list-head` (a list's held head), `--di-layer-list-bar` (the filter or selection bar over it), `--di-layer-foot-bar` (the unsaved-changes band), `--di-layer-app-bar`. The values are unchanged.
+- Upgrade: nothing to change. A product that painted a ground behind its own sticky toolbar can drop it.
+
 ## 0.57.0
 
 - `NetworkGraph`: each gateway stands among the groups it joins, and gateways keep apart; before, every gateway was pulled to the centre, so with several gateways their groups mixed and edges ran across other nodes. A gateway's links are short and strong, other links weaker, and the room kept round a node is larger, so labels fit.

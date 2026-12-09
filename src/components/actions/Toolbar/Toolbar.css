@@ -38,10 +38,12 @@
     min-height: var(--di-list-bar-h);
   }
 
+  /* Rows pass under it, so it takes the ground of the surface it stands on (the page's on the bare ground). */
   .di-toolbar[data-sticky="top"] {
     position: sticky;
     top: var(--di-sticky-top);
-    z-index: 2;
+    z-index: var(--di-layer-list-bar);
+    background: var(--di-surface-bg, var(--di-bg-page));
   }
 
   /*
@@ -55,7 +57,7 @@
     --di-surface-shadow: var(--di-shadow-foot);
     position: sticky;
     bottom: var(--di-keyboard-inset, 0px);
-    z-index: 3;
+    z-index: var(--di-layer-foot-bar);
     border-top: 1px solid var(--di-border);
   }
 

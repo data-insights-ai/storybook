@@ -407,3 +407,24 @@ export const NoteOverAList: Story = {
     await expect(getComputedStyle(note).flexBasis).toBe("auto");
   },
 };
+
+/**
+ * A filter row with a note under it, held over a long list (`sticky="top"`): the bar takes the ground of the surface
+ * it stands on, here the page's, so the rows passing under it never show between its controls.
+ */
+export const StickyOverAList: Story = {
+  render: () => (
+    <Page>
+      <Toolbar sticky="top">
+        <MembersFilter />
+        <ToolbarNote>People invited to this workspace who have not signed in yet.</ToolbarNote>
+      </Toolbar>
+      <MembersTable />
+    </Page>
+  ),
+  play: async ({ canvasElement }) => {
+    const bar = canvasElement.querySelector<HTMLElement>('.di-toolbar[data-sticky="top"]')!;
+    await expect(getComputedStyle(bar).position).toBe("sticky");
+    await expect(getComputedStyle(bar).backgroundColor).toBe(getComputedStyle(document.body).backgroundColor);
+  },
+};

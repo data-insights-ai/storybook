@@ -17,7 +17,7 @@
   .di-topbar {
     position: sticky;
     top: 0;
-    z-index: 4;
+    z-index: var(--di-layer-app-bar);
     display: flex;
     align-items: center;
     gap: var(--di-gap-16);

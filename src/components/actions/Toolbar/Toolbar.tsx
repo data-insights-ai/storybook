@@ -18,9 +18,11 @@ export type ToolbarProps = {
    */
   role?: ToolbarRole;
   /**
-   * `top` is the selection bar over a list that stays under the app bar while
-   * the list scrolls, and tells the list's sticky head how tall it is; `bottom` is the band at the foot of
-   * the content column while a long form scrolls.
+   * `top` is a bar over a list that stays under the app bar while the list
+   * scrolls (the selection bar, or a filter bar with a note under it): it
+   * takes the ground of the surface it stands on, so no row shows through,
+   * and tells the list's sticky head how tall it is; `bottom` is the band at
+   * the foot of the content column while a long form scrolls.
    */
   sticky?: "top" | "bottom";
   /** `bar` draws the row on its own plane: a selection's actions, unsaved changes. */
