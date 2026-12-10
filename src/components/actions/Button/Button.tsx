@@ -10,7 +10,7 @@ import "./Button.css";
 
 type Variant = "primary" | "secondary" | "ghost" | "link" | "danger" | "seal" | "inferred";
 /** A button's role in the layout, not the density: density scales every size. */
-type Size = "sm" | "md" | "lg";
+type Size = "sm" | "md" | "lg" | "field";
 
 type Common = {
   /**
@@ -32,7 +32,11 @@ type Common = {
    * disabled control.
    */
   variant?: Variant;
-  /** `sm` in a row of buttons alone (a table row's actions), `md` the standard and beside any field, `lg` a sign-in or a brand page. */
+  /**
+   * `sm` in a row of buttons alone (a table row's actions), `md` the standard and beside any field, `lg` a sign-in or
+   * a brand page. `field` stands as tall as a field, for a button inside a field's frame (a composer's send, a search's
+   * submit): on a touch screen that is the 44px target itself.
+   */
   size?: Size;
   /** A square control: a filter, a pagination arrow, a kebab. */
   iconOnly?: boolean;

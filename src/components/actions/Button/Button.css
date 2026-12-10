@@ -44,6 +44,11 @@
     font-size: var(--di-font-size-500);
   }
 
+  /* As tall as a field, for a button inside a field's frame: the field's own height in every density and on a touch screen. */
+  .di-btn-field {
+    height: var(--di-field-height);
+  }
+
   .di-btn-icon {
     width: var(--di-control-h-md);
     padding: 0;
@@ -55,6 +60,10 @@
 
   .di-btn-icon.di-btn-lg {
     width: var(--di-control-h-lg);
+  }
+
+  .di-btn-icon.di-btn-field {
+    width: var(--di-field-height);
   }
 
   /* The one filled control on the sheet. */

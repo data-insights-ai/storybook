@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useState } from "react";
+import { useId, useLayoutEffect, useState, type RefObject } from "react";
 import { fixedOrigin, placePlane, planeBounds, planeGap, type PlaneDirection } from "./placePlane";
 
 /** CSS anchor positioning: the plane follows its trigger without a script while the page scrolls. */
@@ -23,12 +23,15 @@ export function usePlane({
   open,
   trigger,
   plane,
+  anchor,
   container,
   align,
   beside,
 }: {
   open: boolean;
   trigger: HTMLElement | null;
+  /** The element the plane stands against instead of the trigger: the host control a trigger sits in. */
+  anchor?: RefObject<HTMLElement | null>;
   plane: HTMLElement | null;
   /** The element the plane is rendered in, for the origin of a fixed plane without popovers. */
   container: HTMLElement | null;
@@ -39,12 +42,13 @@ export function usePlane({
   const [direction, setDirection] = useState<PlaneDirection>(beside ? "right" : "down");
 
   useLayoutEffect(() => {
-    if (!open || !trigger || !plane) return;
+    const against = anchor?.current ?? trigger;
+    if (!open || !against || !plane) return;
     const topLayer = typeof plane.showPopover === "function";
     if (topLayer && !plane.matches(":popover-open")) plane.showPopover();
     const anchored = topLayer && anchorable();
     if (anchored) {
-      trigger.style.setProperty("anchor-name", name);
+      against.style.setProperty("anchor-name", name);
       plane.style.setProperty("position-anchor", name);
       plane.setAttribute("data-plane-anchored", "");
     }
@@ -54,11 +58,11 @@ export function usePlane({
         width: document.documentElement.clientWidth,
         height: window.visualViewport?.height ?? window.innerHeight,
       };
-      const bounds = planeBounds(beside ? null : trigger, viewport.width);
+      const bounds = planeBounds(beside ? null : against, viewport.width);
       plane.style.setProperty("--di-plane-room", `${bounds.right - bounds.left}px`);
       // The whole height, also while it is limited and scrolls: what it would take.
       const height = plane.scrollHeight + plane.offsetHeight - plane.clientHeight;
-      const at = trigger.getBoundingClientRect();
+      const at = against.getBoundingClientRect();
       const place = placePlane(at, { width: plane.offsetWidth, height }, viewport, { align, beside, bounds });
       plane.style.setProperty("--di-plane-max", place.maxHeight === null ? "none" : `${place.maxHeight}px`);
       plane.setAttribute("data-plane-direction", place.direction);
@@ -88,9 +92,9 @@ export function usePlane({
       window.removeEventListener("scroll", measure, { capture: true });
       window.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("resize", measure);
-      if (trigger.style.getPropertyValue("anchor-name") === name) trigger.style.removeProperty("anchor-name");
+      if (against.style.getPropertyValue("anchor-name") === name) against.style.removeProperty("anchor-name");
     };
-  }, [open, trigger, plane, container, align, beside, name]);
+  }, [open, trigger, anchor, plane, container, align, beside, name]);
 
   return direction;
 }

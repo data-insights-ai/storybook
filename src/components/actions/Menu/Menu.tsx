@@ -10,6 +10,7 @@ import {
   useState,
   type KeyboardEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { flushSync } from "react-dom";
 import type { useRender } from "@base-ui/react/use-render";
@@ -72,6 +73,9 @@ function moveFocus(event: KeyboardEvent<HTMLElement>, menu: HTMLElement | null):
  * below, or above where only that has room; a menu that fits neither way
  * opens where there is more room and scrolls inside, and it is placed
  * again when the window, the on-screen keyboard or its own size changes.
+ * `anchor` names the control the trigger sits in (a composer, a search
+ * field): the plane then stands against that control, clear of all of it,
+ * not against the trigger.
  *
  * Controlled by the caller, because what the menu does usually needs a
  * confirmation the menu itself cannot own.
@@ -82,6 +86,7 @@ export function Menu({
   trigger,
   label,
   align = "end",
+  anchor: host,
   children,
 }: {
   open: boolean;
@@ -99,6 +104,8 @@ export function Menu({
   label: string;
   /** Align the detached plane to the trigger’s start or end edge. */
   align?: "start" | "end";
+  /** The host control the trigger sits in; the plane opens against it instead of the trigger. */
+  anchor?: RefObject<HTMLElement | null>;
   children: ReactNode;
 }) {
   const id = useId();
@@ -112,7 +119,15 @@ export function Menu({
   const [triggerNode, setTriggerNode] = useState<HTMLButtonElement | null>(null);
   // In a collapsed sidebar's rail the menu opens to the right of its trigger.
   const beside = triggerNode?.closest('.di-sb[data-state="collapsed"]') != null;
-  const direction = usePlane({ open, trigger: triggerNode, plane: list, container: anchor, align, beside });
+  const direction = usePlane({
+    open,
+    trigger: triggerNode,
+    anchor: host,
+    plane: list,
+    container: anchor,
+    align,
+    beside,
+  });
 
   useEffect(() => {
     if (!open || !list) return;
