@@ -5,6 +5,9 @@ import { Figure } from "../../figures/Figure";
 import { FigureRow } from "../../figures/FigureRow";
 import { LinkRow } from "../../actions/LinkRow";
 import { TextLink } from "../../text/TextLink";
+import { Notice, NoticeTitle } from "../../feedback/Notice";
+import { Panel } from "../../layout/page/Panel";
+import { Entry, EntryEnd, EntryList } from "../../layout/arrange/EntryList";
 import { AppShellContent, AppShellFooter } from "./AppShellContent";
 
 const meta = {
@@ -12,9 +15,10 @@ const meta = {
   tags: ["layer:block", "autodocs"],
   component: AppShellContent,
   parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "560px" } } },
-  args: { width: "full", children: null },
+  args: { width: "full", height: "auto", children: null },
   argTypes: {
     width: { control: "inline-radio", options: ["full", "contained"] },
+    height: { control: "inline-radio", options: ["auto", "fill"] },
     children: { control: false },
   },
 } satisfies Meta<typeof AppShellContent>;
@@ -92,5 +96,50 @@ export const WithFooter: Story = {
     const main = within(canvasElement).getByRole("main");
     await expect(main.lastElementChild?.tagName).toBe("FOOTER");
     await expect(within(main).getByRole("navigation", { name: "Site" })).toBeTruthy();
+  },
+};
+
+const readings = Array.from({ length: 40 }, (_, i) => ({
+  id: `R-${String(1040 + i)}`,
+  gauge: ["North weir", "Mill race", "Lower ford", "Upper sluice"][i % 4],
+}));
+
+/**
+ * `height="fill"`: a view that scrolls itself. The page is the window below
+ * the bar and does not scroll; the line notice takes its line, and the last
+ * child, the log, takes the rest and scrolls in its own frame.
+ */
+export const Fill: Story = {
+  args: { height: "fill" },
+  render: (args) => (
+    <AppShellContent {...args}>
+      <Notice variant="line" tone="warn">
+        <NoticeTitle>The upper sluice reports every hour instead of every minute.</NoticeTitle>
+      </Notice>
+      <Panel title="Gauge log">
+        <div
+          style={{ flex: "1 1 0%", minHeight: 0, overflowY: "auto" }}
+          tabIndex={0}
+          role="region"
+          aria-label="Readings"
+        >
+          <EntryList>
+            {readings.map((r) => (
+              <Entry key={r.id}>
+                {r.gauge}
+                <EntryEnd mono>{r.id}</EntryEnd>
+              </Entry>
+            ))}
+          </EntryList>
+        </div>
+      </Panel>
+    </AppShellContent>
+  ),
+  play: async ({ canvasElement }) => {
+    const main = within(canvasElement).getByRole("main");
+    await expect(main.offsetHeight).toBeLessThanOrEqual(window.innerHeight);
+    await expect(main.scrollHeight).toBeLessThanOrEqual(main.clientHeight + 1);
+    const log = within(canvasElement).getByRole("region", { name: "Readings" });
+    await expect(log.scrollHeight).toBeGreaterThan(log.clientHeight);
   },
 };

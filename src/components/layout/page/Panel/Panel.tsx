@@ -32,6 +32,14 @@ import "./Panel.css";
  * edge of the one block that matters in the view. `wide` spans every column
  * of the `Grid` it sits in.
  *
+ * On a phone: `narrow="stack"` (the default) drops the meta and the actions
+ * under the title when they do not fit beside it. `"inline"` is for a
+ * collection (a list with its action, "Add"): the title wraps beside its
+ * actions and never drops them, the lead reads as a quiet lede in the hint
+ * size, and so is the body of an `EmptyState` in it. `"bleed"` is that and
+ * more, for the one collection a page is: the panel draws no surface and
+ * its rows run to the page's gutter, under the title and the search.
+ *
  * Content rules: only the title is bold; a lead, the body, a value and a
  * note are regular weight. A panel carries no number of its own.
  *
@@ -43,6 +51,7 @@ export function Panel({
   tone = "neutral",
   emphasis = false,
   wide = false,
+  narrow = "stack",
   label,
   title,
   heading,
@@ -58,6 +67,8 @@ export function Panel({
   emphasis?: boolean;
   /** Spans every column of the `Grid` it sits in, for a chart that needs the width. */
   wide?: boolean;
+  /** On a phone: `stack` drops the actions under the title; `inline` keeps them beside it, for a collection; `bleed` also drops the surface, for the one collection of a page. */
+  narrow?: "stack" | "inline" | "bleed";
   /** A mono capital line above the title: a kind, a source, a period. */
   label?: string;
   title?: string;
@@ -118,6 +129,7 @@ export function Panel({
         emphasis && "is-emphasis",
         tone === "danger" && "is-danger",
         wide && "is-wide",
+        narrow !== "stack" && `is-narrow-${narrow}`,
         className,
       )}
       data-theme={hero ? "dark" : undefined}
