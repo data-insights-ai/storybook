@@ -29,7 +29,15 @@ const meta = {
       },
     },
   },
-  args: { label: "Verifying the manifest", shape: "inline", rows: 5, heading: true, index: false, delay: 150 },
+  args: {
+    label: "Verifying the manifest",
+    shape: "inline",
+    rows: 5,
+    heading: true,
+    index: false,
+    delay: 150,
+    inset: "none",
+  },
   argTypes: {
     label: { control: "text" },
     shape: { control: "inline-radio", options: ["inline", "app", "list", "detail", "form", "table"] },
@@ -37,6 +45,7 @@ const meta = {
     heading: { control: "boolean" },
     index: { control: "boolean" },
     delay: { control: { type: "number" } },
+    inset: { control: "inline-radio", options: ["none", "surface"] },
   },
 } satisfies Meta<typeof Loading>;
 
@@ -118,6 +127,38 @@ export const Inline: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitFor(() => expect(canvas.getByText("Verifying the manifest")).toBeVisible());
+  },
+};
+
+/** `inset="surface"`: in a pane that runs its content to the edges, the wait starts where the pane's title does. */
+export const InsetInAPane: Story = {
+  args: { inset: "surface", delay: 0, label: "Loading earlier readings" },
+  render: (args) => (
+    <Panel title="Manifest" padded={false}>
+      <Loading {...args} />
+      <DataTable caption="Readings">
+        <TableHead>
+          <TableColumn>Gauge</TableColumn>
+          <TableColumn align="end">Level</TableColumn>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell>North weir</TableCell>
+            <TableCell align="end">1.84 m</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell>Mill race</TableCell>
+            <TableCell align="end">0.62 m</TableCell>
+          </TableRow>
+        </TableBody>
+      </DataTable>
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const title = canvas.getByText("Manifest").getBoundingClientRect();
+    const ring = canvasElement.querySelector<HTMLElement>(".di-loading-ring")!.getBoundingClientRect();
+    await expect(Math.abs(ring.left - title.left)).toBeLessThan(1);
   },
 };
 

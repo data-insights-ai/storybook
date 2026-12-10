@@ -23,6 +23,11 @@ const roles = { banner: "note", line: "note" } as const;
  * an optional `NoticeBody` and an optional `NoticeAction`; in a `banner`
  * the title and body sit in one `NoticeText`.
  *
+ * A `line` with `inset="surface"` stands in a pane that runs its content to
+ * the edges (a conversation, a list pane): its rules span the pane and its
+ * words start where the pane's content does, at the inset of the surface it
+ * sits in.
+ *
  * `danger` takes `role="alert"`, so it is announced when it appears.
  * Content that is absent is not a message about the system: that is an
  * `EmptyState`.
@@ -30,11 +35,14 @@ const roles = { banner: "note", line: "note" } as const;
 export function Notice({
   tone = "neutral",
   variant = "banner",
+  inset = "none",
   className,
   children,
 }: {
   tone?: NoticeTone;
   variant?: NoticeVariant;
+  /** `line` only: `surface` sets the words in by the inset of the surface it stands in, so they line up with the pane's content. */
+  inset?: "none" | "surface";
   className?: string;
   children?: ReactNode;
 }) {
@@ -46,6 +54,7 @@ export function Notice({
           "di-notice",
           `di-notice-${variant}`,
           `di-notice-${tone}`,
+          variant === "line" && inset === "surface" && "is-inset",
           className,
         )}
         role={tone === "danger" ? "alert" : roles[variant]}

@@ -5,6 +5,7 @@ import { Stack } from "../../layout/arrange/Stack";
 import { Panel } from "../../layout/page/Panel";
 import { TextLink } from "../../text/TextLink";
 import { MetaLine } from "../../text/MetaLine";
+import { DataTable, TableBody, TableCell, TableColumn, TableHead, TableRow } from "../../tables/DataTable";
 import { Notice, NoticeAction, NoticeBody, NoticeIcon, NoticeText, NoticeTitle } from "./Notice";
 
 const meta = {
@@ -30,11 +31,13 @@ const meta = {
   args: {
     tone: "neutral",
     variant: "banner",
+    inset: "none",
     children: null,
   },
   argTypes: {
     tone: { control: "radio", options: ["neutral", "ok", "warn", "danger"] },
     variant: { control: "radio", options: ["banner", "line"] },
+    inset: { control: "radio", options: ["none", "surface"] },
     children: { control: false },
   },
 } satisfies Meta<typeof Notice>;
@@ -406,4 +409,45 @@ export const LineGerman: Story = {
       </Notice>
     </div>
   ),
+};
+
+/**
+ * A line in a pane that runs its content to the edges: `inset="surface"`
+ * keeps the rules across the pane and starts the words where the pane's
+ * title does.
+ */
+export const LineInAPane: Story = {
+  args: { variant: "line", tone: "warn", inset: "surface" },
+  render: (args) => (
+    <Panel title="Gauge log" padded={false}>
+      <Notice {...args}>
+        <NoticeTitle>The upper sluice reports every hour instead of every minute.</NoticeTitle>
+      </Notice>
+      <DataTable caption="Readings">
+        <TableHead>
+          <TableColumn>Gauge</TableColumn>
+          <TableColumn align="end">Level</TableColumn>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell>North weir</TableCell>
+            <TableCell align="end">1.84 m</TableCell>
+          </TableRow>
+          <TableRow>
+            <TableCell>Mill race</TableCell>
+            <TableCell align="end">0.62 m</TableCell>
+          </TableRow>
+        </TableBody>
+      </DataTable>
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    const title = within(canvasElement).getByText("Gauge log").getBoundingClientRect();
+    const line = canvasElement.querySelector<HTMLElement>(".di-notice-line")!;
+    const panel = canvasElement.querySelector<HTMLElement>(".di-panel")!.getBoundingClientRect();
+    await expect(Math.abs(line.getBoundingClientRect().left - panel.left)).toBeLessThan(1);
+    await expect(
+      Math.abs(line.getBoundingClientRect().left + parseFloat(getComputedStyle(line).paddingLeft) - title.left),
+    ).toBeLessThan(1);
+  },
 };
