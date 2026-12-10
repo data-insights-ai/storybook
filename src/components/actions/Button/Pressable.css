@@ -1,0 +1,37 @@
+@layer components {
+  /*
+   * A press with no face of its own: everything a native button or link would draw is taken away, so the face the
+   * caller composes keeps its look. Only the focus ring stays, round the face.
+   */
+  .di-press {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--di-radius-control);
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .di-press.is-inline {
+    display: inline-block;
+    width: auto;
+    max-width: 100%;
+  }
+
+  /* The ring follows a face that is a surface (a card) round its corners. */
+  .di-press:has(> .di-surface) {
+    border-radius: var(--di-panel-radius);
+  }
+
+  .di-press:disabled {
+    cursor: not-allowed;
+  }
+}

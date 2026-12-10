@@ -2,7 +2,7 @@ export { AppShellBar, AppShellBarEnd, AppShellBarKeep } from "./components/shell
 export { AppShellContent, AppShellFooter } from "./components/shell/AppShellContent";
 export { Badge } from "./components/status/Badge";
 export { Breadcrumb } from "./components/navigation/Breadcrumb";
-export { Button } from "./components/actions/Button";
+export { Button, Pressable } from "./components/actions/Button";
 export { ChainTimeline } from "./components/timelines/ChainTimeline";
 export type {
   ChainTimelineClock,
