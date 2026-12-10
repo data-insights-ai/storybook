@@ -18,6 +18,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* A lead taller than a line (an avatar, a tile): the end stands at its middle. */
+  .di-entries.is-centred > .di-entry {
+    align-items: center;
+  }
+
   .di-entry-lead {
     flex: 1 1 12rem;
     min-width: 0;

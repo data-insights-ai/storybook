@@ -3,6 +3,10 @@ import { expect, within } from "storybook/test";
 import { StatusPill } from "../../../status/StatusPill";
 import { Tag } from "../../../status/Tag";
 import { TextLink } from "../../../text/TextLink";
+import { Button } from "../../../actions/Button";
+import { IconTile } from "../../../records/IconTile";
+import { Icon } from "../../../text/Icon";
+import { UserRound, X } from "lucide-react";
 import { Entry, EntryDetail, EntryEnd, EntryList } from "./EntryList";
 import { onPanel } from "../../../../../.storybook/onPanel";
 
@@ -10,8 +14,8 @@ const meta = {
   title: "Layout/Arrange/EntryList",
   component: EntryList,
   tags: ["layer:block", "autodocs"],
-  args: { label: "Affected products", children: null },
-  argTypes: { children: { control: false } },
+  args: { label: "Affected products", align: "baseline", children: null },
+  argTypes: { align: { control: "radio", options: ["baseline", "center"] }, children: { control: false } },
   decorators: [onPanel("Affected products")],
   render: (args) => (
     <EntryList {...args}>
@@ -90,5 +94,51 @@ export const Phone: Story = {
   play: async ({ canvasElement }) => {
     const item = within(canvasElement).getByRole("listitem");
     await expect(item.scrollWidth).toBeLessThanOrEqual(item.clientWidth + 1);
+  },
+};
+
+const keepers = [
+  { name: "Nora Feld", mail: "nora.feld@data-insights.ai" },
+  { name: "Jonas Reiter", mail: "jonas.reiter@data-insights.ai" },
+];
+
+/**
+ * `align="center"`: a lead taller than a line, a tile beside a name and an
+ * address. The remove button stands beside the middle of the lead, not on
+ * the baseline of its first line.
+ */
+export const CentredOnATallLead: Story = {
+  name: "Centred on a tall lead",
+  args: { label: "Keepers of the log", align: "center" },
+  render: (args) => (
+    <EntryList {...args}>
+      {keepers.map((k) => (
+        <Entry key={k.mail}>
+          <span style={{ display: "flex", alignItems: "center", gap: "var(--di-gap-12)" }}>
+            <IconTile size="lg">
+              <Icon size={24} label="">
+                <UserRound aria-hidden />
+              </Icon>
+            </IconTile>
+            <span>
+              {k.name}
+              <br />
+              <span className="di-quiet">{k.mail}</span>
+            </span>
+          </span>
+          <EntryEnd>
+            <Button variant="ghost" size="sm" iconOnly aria-label={`Remove ${k.name}`}>
+              <X aria-hidden />
+            </Button>
+          </EntryEnd>
+        </Entry>
+      ))}
+    </EntryList>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lead = canvasElement.querySelector<HTMLElement>(".di-entry-lead")!.getBoundingClientRect();
+    const remove = canvas.getByRole("button", { name: "Remove Nora Feld" }).getBoundingClientRect();
+    await expect(Math.abs((remove.top + remove.bottom) / 2 - (lead.top + lead.bottom) / 2)).toBeLessThan(2);
   },
 };

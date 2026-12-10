@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Page } from "../../layout/page/Page";
 import { PageHeader, PageHeaderTitle } from "../../layout/page/PageHeader";
 import { Panel } from "../../layout/page/Panel";
+import { Entry, EntryList } from "../../layout/arrange/EntryList";
 import { TabPanel, Tabs } from "./Tabs";
 
 const meta = {
@@ -284,5 +285,59 @@ export const Empty: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.queryAllByRole("tab")).toHaveLength(0);
     canvas.getByRole("tablist").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+  },
+};
+
+const gauges = Array.from({ length: 24 }, (_, i) => `Gauge ${String(i + 1).padStart(2, "0")}`);
+
+function GaugePicker() {
+  const [value, setValue] = useState("north");
+  return (
+    <Panel title="Pick a gauge">
+      <div data-testid="frame" style={{ height: 320 }}>
+        <Tabs
+          label="District"
+          value={value}
+          onChange={setValue}
+          items={[
+            { value: "north", label: "North" },
+            { value: "south", label: "South" },
+          ]}
+        />
+        <TabPanel value={value} gap={8} fill>
+          <div style={{ overflowY: "auto" }} tabIndex={0} role="region" aria-label={`Gauges ${value}`}>
+            <EntryList>
+              {(value === "north" ? gauges : gauges.slice(12)).map((gauge) => (
+                <Entry key={gauge}>{gauge}</Entry>
+              ))}
+            </EntryList>
+          </div>
+        </TabPanel>
+      </div>
+    </Panel>
+  );
+}
+
+/**
+ * `fill` in a frame of a fixed height: the strip keeps its line, the panel
+ * takes the rest and the list fills it and scrolls, so the frame is one
+ * height whichever tab is chosen. `gap={8}` sets the list close under the
+ * strip that filters it.
+ */
+export const FillsItsFrame: Story = {
+  render: () => <GaugePicker />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const frame = canvas.getByTestId("frame").getBoundingClientRect();
+    const panel = canvas.getByRole("tabpanel");
+    await expect(getComputedStyle(panel).paddingTop).toBe(
+      getComputedStyle(document.documentElement).getPropertyValue("--di-gap-8").trim(),
+    );
+    await expect(Math.abs(panel.getBoundingClientRect().bottom - frame.bottom)).toBeLessThan(1);
+    const north = canvas.getByRole("region", { name: "Gauges north" });
+    await expect(north.scrollHeight).toBeGreaterThan(north.clientHeight);
+    await userEvent.click(canvas.getByRole("tab", { name: "South" }));
+    const south = canvas.getByRole("region", { name: "Gauges south" });
+    await expect(Math.abs(south.getBoundingClientRect().bottom - frame.bottom)).toBeLessThan(1);
   },
 };
