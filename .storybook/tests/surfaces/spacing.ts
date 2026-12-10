@@ -6,7 +6,7 @@ import { describe, groundOf, hasEdge, opaque } from "./paint";
  * below (within 2px), and the gaps between its parts — head, body, foot —
  * are steps of the space scale. Text is measured by its line box (its
  * line-height, centred on the glyphs), a control, a medium, a drawn box or
- * a nested surface by its border box. Each surface is measured at its own content height,
+ * a nested surface by its border box, a scroll frame by its content box. Each surface is measured at its own content height,
  * so a panel stretched to its row's height is judged by its padding, not by
  * the row.
  */
@@ -102,11 +102,15 @@ function extentsIn(
     const root = node === whole;
     if (
       !root &&
-      ((!isPart && node.matches(BLEED)) || node.matches(".di-chart") || surfaceOf(node) || paintsBox(node))
+      ((!isPart && node.matches(BLEED)) ||
+        node.matches(".di-chart") ||
+        surfaceOf(node) ||
+        paintsBox(node) ||
+        scrollFrame(node))
     ) {
       const rect = node.getBoundingClientRect();
       if (rect.width < 1 || rect.height < 1 || rail(rect)) return;
-      take(laidOut(node, rect));
+      take(scrollFrame(node) ? contentBox(node, rect) : laidOut(node, rect));
       if (node.matches(EDGE_TO_EDGE))
         bleeds = {
           top: Math.min(bleeds?.top ?? Infinity, rect.top),
@@ -174,6 +178,30 @@ function paintsBox(el: Element): boolean {
   return opaque(style.backgroundColor) && groundOf(el)?.color !== style.backgroundColor;
 }
 
+/*
+ * A frame that scrolls what it holds (a conversation, a log in a view that fills its page) is content by its box:
+ * the lines that scroll in it sit above or below its edge by design, not at the surface's inset. It is told on the
+ * page, where it scrolls, and marked for the copy, which lays it out at its content height.
+ */
+const SCROLLS = "data-spacing-scrolls";
+
+function markScrollFrames(el: HTMLElement): HTMLElement[] {
+  const frames = [...el.querySelectorAll<HTMLElement>("*")].filter(
+    (node) => /^(auto|scroll)$/.test(getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight + 1,
+  );
+  for (const frame of frames) frame.setAttribute(SCROLLS, "");
+  return frames;
+}
+
+function contentBox(el: Element, rect: DOMRect): Extent {
+  const style = getComputedStyle(el);
+  return { top: rect.top + parseFloat(style.paddingTop), bottom: rect.bottom - parseFloat(style.paddingBottom) };
+}
+
+function scrollFrame(el: Element): boolean {
+  return el.hasAttribute(SCROLLS);
+}
+
 /* The surface's parts: its children, read through any wrapper that holds just one. */
 function partsOf(surface: Element): Element[] {
   let parts = [...surface.children].filter(seen);
@@ -207,7 +235,9 @@ function settle(animation: Animation) {
 function atContentHeight<T>(el: HTMLElement, measure: (copy: HTMLElement) => T): T {
   const still = document.createElement("style");
   still.textContent = "[data-spacing-copy], [data-spacing-copy] * { transition: none !important; }";
+  const frames = markScrollFrames(el);
   const copy = el.cloneNode(true) as HTMLElement;
+  for (const frame of frames) frame.removeAttribute(SCROLLS);
   copy.setAttribute("data-spacing-copy", "");
   copy.removeAttribute("id");
   copy.style.cssText += `;position:absolute!important;inset:0 auto auto -100000px!important;width:${el.getBoundingClientRect().width}px!important;box-sizing:border-box!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;translate:none!important;transform:none!important`;

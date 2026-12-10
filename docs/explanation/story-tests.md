@@ -28,7 +28,7 @@ Beside the text, the harness measures the chart marks listed in `markContrast.ts
 
 - `nesting.ts`: never a surface on the same surface. A nested group takes the inset tone or drops its frame.
 - `clearance.ts`: text and controls keep at least 12px from the inner edge of the surface that holds them; table rows, menu rows and media run full-bleed, and its allow-list says why for each.
-- `spacing.ts`: a surface holds its content at the same inset above as below (within 2px), except that one on the window's bottom edge keeps the screen's safe area (`--di-safe-bottom`) below where that is more, and its head, body and foot sit a step of the space scale apart. It is measured on a copy at the surface's content height, so a panel stretched by its row is judged by its padding.
+- `spacing.ts`: a surface holds its content at the same inset above as below (within 2px), except that one on the window's bottom edge keeps the screen's safe area (`--di-safe-bottom`) below where that is more, and its head, body and foot sit a step of the space scale apart. It is measured on a copy at the surface's content height, so a panel stretched by its row is judged by its padding. A frame that scrolls on the page (a conversation, a log) counts by its content box, because what scrolls in it runs past its edges by design.
 - `toolbar.ts`: every control in a toolbar or filter bar is one height.
 - `underline.ts`: no underlined text outside `a[href]`, `button`, `summary` or a link or button role, because underline means a link.
 
