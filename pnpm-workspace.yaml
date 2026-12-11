@@ -3,12 +3,13 @@ allowBuilds:
   esbuild: true
 overrides:
   # Development tooling only; none of these is in what the package ships.
-  # ESLint's minimatch 10 and glob's minimatch 11 take 11.0.8: it fixes a glob
+  # ESLint's minimatch 10 and glob's minimatch 11 take 11.0.10: it fixes a glob
   # DoS (GHSA-g3hv-75wg-m249), the quadratic compile of long wildcards
-  # (GHSA-cf2h-pxjq-68xw) and escape() (GHSA-c859-jr93-m5j4), and keeps the
+  # (GHSA-cf2h-pxjq-68xw), escape() (GHSA-c859-jr93-m5j4) and the proto key in
+  # its matcher cache (GHSA-3924-r96c-gp9w), and keeps the
   # Minimatch class and minimatch() that ESLint calls.
-  "minimatch@10": 11.0.8
-  "minimatch@11": 11.0.8
+  "minimatch@10": 11.0.10
+  "minimatch@11": 11.0.10
   # ESLint's cross-spawn: command and argument injection on Windows
   # (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
   "cross-spawn@7": 7.1.1
