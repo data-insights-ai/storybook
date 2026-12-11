@@ -199,7 +199,8 @@ function contentBox(el: Element, rect: DOMRect): Extent {
 }
 
 function scrollFrame(el: Element): boolean {
-  return el.hasAttribute(SCROLLS);
+  // A frame of table rows keeps the rule for rows: they run to the surface's edge.
+  return el.hasAttribute(SCROLLS) && !el.matches(EDGE_TO_EDGE) && !el.querySelector(EDGE_TO_EDGE);
 }
 
 /* The surface's parts: its children, read through any wrapper that holds just one. */
