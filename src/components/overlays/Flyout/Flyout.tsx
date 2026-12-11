@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { useRender } from "@base-ui/react/use-render";
 import { cx } from "../../../internal/cx";
@@ -30,7 +31,9 @@ import "./Flyout.css";
  * cuts it off or covers it; above the trigger where only that has room,
  * limited to the window and scrolling inside where neither has. `size="md"`
  * is the panel of a list (440px); `size="sm"` is as wide as its content, up
- * to that, for a small card such as a person's profile.
+ * to that, for a small card such as a person's profile. `anchor` names the
+ * control the trigger sits in (a composer, a search field): the panel then
+ * stands against that control, clear of all of it, not against the trigger.
  *
  * Not modal: the page stays usable. The panel is a labelled `dialog`
  * region. When it opens, the focus goes to what its content focused itself
@@ -48,6 +51,7 @@ export function Flyout({
   open,
   onOpenChange,
   size = "md",
+  anchor,
   children,
 }: {
   /** The panel's id, for the trigger's `aria-controls`. */
@@ -58,15 +62,25 @@ export function Flyout({
   onOpenChange: (open: boolean) => void;
   /** `md`: the panel of a list, 440px; `sm`: as wide as its content, up to that. */
   size?: "sm" | "md";
+  /** The host control the trigger sits in; the panel opens against it instead of the trigger. */
+  anchor?: RefObject<HTMLElement | null>;
   /** `FlyoutTrigger`, the body (usually `FlyoutItems`), and optionally one `FlyoutFooter`. */
   children: ReactNode;
 }) {
-  const anchor = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLElement>(null);
   const [anchorNode, setAnchorNode] = useState<HTMLDivElement | null>(null);
   const [panelNode, setPanelNode] = useState<HTMLElement | null>(null);
   const triggerNode = anchorNode?.querySelector<HTMLElement>(".di-flyout-trigger") ?? null;
-  usePlane({ open, trigger: triggerNode, plane: panelNode, container: anchorNode, align: "end", beside: false });
+  usePlane({
+    open,
+    trigger: triggerNode,
+    anchor,
+    plane: panelNode,
+    container: anchorNode,
+    align: "end",
+    beside: false,
+  });
   const trigger: ReactNode[] = [];
   const footer: ReactNode[] = [];
   const body: ReactNode[] = [];
@@ -96,7 +110,7 @@ export function Flyout({
     if (!open) return;
     // A press in a menu or dialog opened from the panel is that layer's, as its Escape is.
     const press = (event: PointerEvent) => {
-      if (anchor.current?.contains(event.target as Node) || inLayer(event.target, panel.current)) return;
+      if (box.current?.contains(event.target as Node) || inLayer(event.target, panel.current)) return;
       change.current(false);
     };
     // The Escape that closes the panel is used up: it is prevented, and taken
@@ -108,7 +122,7 @@ export function Flyout({
       if (inLayer(event.target, panel.current)) return;
       event.preventDefault();
       change.current(false);
-      anchor.current?.querySelector<HTMLElement>(".di-flyout-trigger button, .di-flyout-trigger a")?.focus();
+      box.current?.querySelector<HTMLElement>(".di-flyout-trigger button, .di-flyout-trigger a")?.focus();
     };
     document.addEventListener("pointerdown", press);
     document.addEventListener("keydown", key, true);
@@ -122,7 +136,7 @@ export function Flyout({
   return (
     <div
       ref={(node) => {
-        anchor.current = node;
+        box.current = node;
         setAnchorNode(node);
       }}
       className="di-flyout-anchor"

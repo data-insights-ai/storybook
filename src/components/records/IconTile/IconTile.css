@@ -3,8 +3,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: var(--di-control-h-md);
-    height: var(--di-control-h-md);
+    width: var(--di-tile-md);
+    height: var(--di-tile-md);
     border-radius: var(--di-radius-surface);
     flex: none;
   }
@@ -12,6 +12,16 @@
   .di-tile svg {
     width: var(--di-icon-md);
     height: var(--di-icon-md);
+  }
+
+  .di-tile-lg {
+    width: var(--di-tile-lg);
+    height: var(--di-tile-lg);
+  }
+
+  .di-tile-lg svg {
+    width: var(--di-icon-xl);
+    height: var(--di-icon-xl);
   }
 
   .di-tile-neutral {

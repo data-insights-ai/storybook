@@ -19,6 +19,30 @@
     max-width: var(--di-content-max);
   }
 
+  /*
+   * A view that scrolls itself: the page is the window below the sticky bar (`--di-sticky-top`, 0 without one) and
+   * above the home indicator, so it never scrolls; the blocks above take what they need and the last one the rest.
+   */
+  .di-content.is-fill {
+    flex: none;
+    height: calc(100dvh - var(--di-sticky-top) - var(--di-safe-bottom));
+    min-height: 0;
+  }
+
+  .di-content.is-fill > :last-child {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  /* On a phone the view is the screen: the view and the lines above it draw their own inset. */
+  @media (max-width: 600px) {
+    .di-content.is-fill,
+    .di-sb-inset .di-content.is-fill {
+      gap: 0;
+      padding: 0;
+    }
+  }
+
   .di-content:focus {
     outline: none;
   }

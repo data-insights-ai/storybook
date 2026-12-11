@@ -15,12 +15,34 @@ import "./AppShellContent.css";
  * use every column they are given, and `Page` keeps a record or a form at its
  * measure. `contained` stops widening at 1440px.
  *
- * An `AppShellFooter` among its direct children closes every page.
+ * `height="fill"` is for a view that scrolls itself (a conversation, a map,
+ * a board): the page is exactly the window below the bar and never scrolls.
+ * Its blocks above (a `Notice`, a `Loading`) take what they need and its
+ * last child takes the rest, so that child scrolls in its own frame and
+ * what stands at its foot (a composer) stays in view. On a phone the view
+ * is the screen: no gutter and no gap, so the view and the lines above it
+ * draw their own inset (`Notice inset="surface"`).
+ *
+ * An `AppShellFooter` among its direct children closes every page; a
+ * `fill` page has none, because nothing follows a view that fills it.
  */
-export function AppShellContent({ width = "full", children }: { width?: "contained" | "full"; children: ReactNode }) {
+export function AppShellContent({
+  width = "full",
+  height = "auto",
+  children,
+}: {
+  width?: "contained" | "full";
+  /** `auto` grows with the page, which scrolls; `fill` is the window below the bar, and its last child fills it. */
+  height?: "auto" | "fill";
+  children: ReactNode;
+}) {
   const [footer, page] = takeSlot(children, AppShellFooter);
   return (
-    <main id="di-content" className={cx("di-content", width === "contained" && "is-contained")} tabIndex={-1}>
+    <main
+      id="di-content"
+      className={cx("di-content", width === "contained" && "is-contained", height === "fill" && "is-fill")}
+      tabIndex={-1}
+    >
       {page}
       {footer}
     </main>

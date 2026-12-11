@@ -9,6 +9,11 @@
     max-width: 100%;
   }
 
+  /* In a pane that runs to its edges: it starts where the pane's content does. */
+  .di-loading-inline.is-inset {
+    padding-inline: var(--di-surface-inner, var(--di-panel-pad));
+  }
+
   .di-loading-ring {
     width: var(--di-icon-sm);
     height: var(--di-icon-sm);

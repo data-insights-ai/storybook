@@ -153,6 +153,11 @@
     border-block: 1px solid var(--di-rule);
   }
 
+  /* In a pane that runs to its edges: the rules span the pane, the words start at its content's inset. */
+  .di-notice-line.is-inset {
+    padding-inline: var(--di-surface-inner, var(--di-panel-pad));
+  }
+
   .di-notice-line.di-notice-ok {
     --di-notice-dot-colour: var(--di-status-ok-dot);
   }

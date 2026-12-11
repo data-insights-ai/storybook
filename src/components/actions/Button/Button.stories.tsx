@@ -1,12 +1,17 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bell, Check, Plus, Trash2 } from "lucide-react";
+import { Bell, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { AppShellBar, AppShellBarEnd, AppShellBarKeep } from "../../shell/AppShellBar";
 import { TextField } from "../../forms/text/TextField";
 import { Page } from "../../layout/page/Page";
 import { Panel, PanelActions, PanelFooter } from "../../layout/page/Panel";
 import { Button } from "./Button";
+import { Pressable } from "./Pressable";
+import { Figure } from "../../figures/Figure";
+import { SearchField } from "../../forms/text/SearchField";
+import { Menu, MenuItem } from "../Menu";
+import { Icon } from "../../text/Icon";
 import { onPanel } from "../../../../.storybook/onPanel";
 
 const row = { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--di-gap-8)" } as const;
@@ -31,7 +36,7 @@ const meta = {
       control: "radio",
       options: ["primary", "secondary", "ghost", "link", "danger", "seal", "inferred"],
     },
-    size: { control: "radio", options: ["sm", "md", "lg"] },
+    size: { control: "radio", options: ["sm", "md", "lg", "field"] },
     type: { control: "radio", options: ["button", "submit", "reset"] },
     iconOnly: { control: "boolean" },
     loading: { control: "boolean" },
@@ -213,6 +218,23 @@ export const Small: Story = {
 export const Large: Story = {
   decorators: [onPanel("Welcome back")],
   args: { size: "lg", children: "Sign in" },
+};
+
+/** `field`: as tall as the field it stands in or beside, on a touch screen the 44px target itself. */
+export const FieldHeight: Story = {
+  decorators: [onPanel("Gauge log")],
+  args: { size: "field", variant: "secondary", children: "Search" },
+  render: (args) => (
+    <div style={row}>
+      <SearchField label="Search the log" shortcut="" />
+      <Button {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const field = canvasElement.querySelector<HTMLElement>(".di-search")!.getBoundingClientRect();
+    const button = within(canvasElement).getByRole("button", { name: "Search" }).getBoundingClientRect();
+    await expect(Math.abs(button.height - field.height)).toBeLessThan(1);
+  },
 };
 
 export const WithIcon: Story = {
@@ -515,4 +537,77 @@ export const NightSheet: Story = {
       </Panel>
     </div>
   ),
+};
+
+/**
+ * `Pressable`: a press with no face of its own, round a face composed from
+ * the library. The whole card opens the reading; only the focus ring is the
+ * press's own.
+ */
+export const PressableCard: StoryObj = {
+  render: () => (
+    <div style={{ maxWidth: "20rem" }}>
+      <Pressable href="#reading-r-1042">
+        <Panel title="North weir">
+          <Figure label="Level" value="1.84 m" />
+        </Panel>
+      </Pressable>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const card = canvas.getByRole("link", { name: /North weir/ });
+    await expect(getComputedStyle(card).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+    await expect(getComputedStyle(card).textDecorationLine).toBe("none");
+    await userEvent.tab();
+    await expect(card).toHaveFocus();
+    await expect(getComputedStyle(card).outlineStyle).toBe("solid");
+  },
+};
+
+function TitleMenu() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Menu
+      open={open}
+      onOpenChange={setOpen}
+      label="Gauge log"
+      align="start"
+      trigger={(props) => (
+        <Pressable {...props} layout="inline">
+          <span style={{ display: "inline-flex", alignItems: "center", gap: "var(--di-gap-4)" }}>
+            Gauge log
+            <Icon size={16}>
+              <ChevronDown aria-hidden />
+            </Icon>
+          </span>
+        </Pressable>
+      )}
+    >
+      <MenuItem onSelect={() => setOpen(false)}>Rename</MenuItem>
+      <MenuItem onSelect={() => setOpen(false)}>Mute</MenuItem>
+    </Menu>
+  );
+}
+
+/** `Pressable layout="inline"` as a `Menu`'s trigger: a title that opens its menu, in the line it stands in. */
+export const PressableTitle: StoryObj = {
+  decorators: [
+    onPanel("Gauge log"),
+    (Story) => (
+      <div style={{ paddingBottom: 160 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => <TitleMenu />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const title = canvas.getByRole("button", { name: "Gauge log" });
+    await expect(title).toHaveAttribute("type", "button");
+    await userEvent.click(title);
+    const menu = await canvas.findByRole("menu", { name: "Gauge log" });
+    await waitFor(() => expect(menu).toBeVisible());
+    await expect(title).toHaveAttribute("aria-expanded", "true");
+  },
 };

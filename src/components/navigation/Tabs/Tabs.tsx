@@ -117,15 +117,36 @@ function tabId(kind: "tab" | "panel", value: string, prefix?: string) {
  * The content of one tab in `Tabs`, shown while its tab is selected. `value`
  * matches its tab, and `idPrefix` matches the `Tabs` it belongs to when a page
  * holds more than one.
+ *
+ * `gap` is the space under the strip: 16 by default, 8 or 4 where the strip
+ * and what it filters read as one block (a list under its filter tabs).
+ * `fill` is for a frame of a fixed height (a picker in a `Flyout`, a sheet,
+ * the last block of a `fill` page): the strip keeps its line, the panel
+ * takes the rest, and its child fills the panel, so every tab is one height
+ * and the frame does not jump as one switches. That child scrolls itself.
  */
-export function TabPanel({ value, idPrefix, children }: { value: string; idPrefix?: string; children: ReactNode }) {
+export function TabPanel({
+  value,
+  idPrefix,
+  gap = 16,
+  fill = false,
+  children,
+}: {
+  value: string;
+  idPrefix?: string;
+  /** The space between the strip and the panel. */
+  gap?: 4 | 8 | 16;
+  /** Fills the height its frame leaves under the strip; its child fills the panel. */
+  fill?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div
       role="tabpanel"
       id={tabId("panel", value, idPrefix)}
       aria-labelledby={tabId("tab", value, idPrefix)}
       tabIndex={0}
-      className="di-tabpanel"
+      className={cx("di-tabpanel", gap !== 16 && `is-gap-${gap}`, fill && "is-fill")}
     >
       {children}
     </div>

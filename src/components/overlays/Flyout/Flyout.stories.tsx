@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bell } from "lucide-react";
-import { useState } from "react";
+import { Bell, Plus } from "lucide-react";
+import { useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../actions/Button";
 import { AppShellBar, AppShellBarEnd, AppShellBarKeep } from "../../shell/AppShellBar";
@@ -300,5 +300,64 @@ export const KeepsOpenUnderItsDialog: StoryObj = {
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(body.queryByRole("dialog", { name: "Rename Nora Feld" })).toBeNull());
     await expect(canvas.getByRole("dialog", { name: "People" })).toBeInTheDocument();
+  },
+};
+
+function NoteWithAttachments() {
+  const [open, setOpen] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  return (
+    <div>
+      <div ref={host} style={{ display: "flex", alignItems: "flex-end", gap: "var(--di-gap-8)" }}>
+        <TextField id="note" label="Note" placeholder="Add a note to the reading" />
+        <Flyout id="attach" title="Attach" size="sm" open={open} onOpenChange={setOpen} anchor={host}>
+          <FlyoutTrigger>
+            <Button
+              variant="secondary"
+              size="field"
+              iconOnly
+              aria-label="Attach"
+              aria-expanded={open}
+              aria-controls="attach"
+              onClick={() => setOpen(!open)}
+            >
+              <Plus aria-hidden />
+            </Button>
+          </FlyoutTrigger>
+          <FactList layout="pairs">
+            <Fact label="Photo">From the gauge</Fact>
+            <Fact label="File">Up to 20 MB</Fact>
+          </FactList>
+        </Flyout>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * `anchor`: the panel opens against the control its trigger belongs to,
+ * clear of the whole of it, its end at that control's end.
+ */
+export const AgainstItsHost: StoryObj = {
+  decorators: [
+    onPanel("Reading R-1042"),
+    (Story) => (
+      <div style={{ paddingTop: 200 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => <NoteWithAttachments />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const attach = canvas.getByRole("button", { name: "Attach" });
+    const host = attach.closest(".di-flyout-anchor")!.parentElement!.getBoundingClientRect();
+    await userEvent.click(attach);
+    const panel = await canvas.findByRole("dialog", { name: "Attach" });
+    await waitFor(() => {
+      const at = panel.getBoundingClientRect();
+      return expect(at.top >= host.bottom || at.bottom <= host.top).toBe(true);
+    });
+    await expect(Math.abs(panel.getBoundingClientRect().right - host.right)).toBeLessThan(2);
   },
 };

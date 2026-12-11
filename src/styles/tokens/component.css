@@ -181,6 +181,9 @@
     --di-shell-bar-height: calc(var(--di-control-h-md) + var(--di-gap-24) + 2px);
     --di-sb-rail: calc(var(--di-control-h-md) + var(--di-gap-24));
     --di-command-input-h: calc(var(--di-control-h-lg) + var(--di-gap-12));
+    /* A row's lead: an icon tile beside one line, and the large one a thumbnail beside it matches (48px comfortable). */
+    --di-tile-md: var(--di-control-h-md);
+    --di-tile-lg: calc(var(--di-control-h-lg) + var(--di-gap-12));
     /* Small marks that carry text: a tooltip's bubble, a step's bullet. */
     --di-tooltip-h: var(--di-tip-h);
     --di-step-bullet: var(--di-tip-h);

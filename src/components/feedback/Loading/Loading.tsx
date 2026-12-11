@@ -19,6 +19,10 @@ export type LoadingShape = "inline" | "app" | "list" | "detail" | "form" | "tabl
  * stand in the frame's head from the first frame, so nothing moves when
  * the rows arrive.
  *
+ * `inset="surface"` sets an `inline` wait in by the inset of the surface it
+ * stands in, so in a pane that runs its content to the edges it starts where
+ * the pane's content does.
+ *
  * Nothing appears for the first `delay` ms, and the space is reserved
  * from the first frame, so a fast answer neither flashes nor shifts the
  * page. Only the bars and the dots breathe; nothing sweeps, and
@@ -31,6 +35,7 @@ export function Loading({
   heading = true,
   index = false,
   delay = 150,
+  inset = "none",
   className,
   children,
 }: {
@@ -45,6 +50,8 @@ export function Loading({
   index?: boolean;
   /** Milliseconds before anything appears; 0 shows it at once. */
   delay?: number;
+  /** `inline`: `surface` sets it in by the inset of the surface it stands in, in line with the pane's content. */
+  inset?: "none" | "surface";
   className?: string;
   /** `table`: the `FilterBar` the loaded `DataTable` holds, drawn in the frame's head while the rows load. */
   children?: ReactNode;
@@ -60,7 +67,13 @@ export function Loading({
   }
   return (
     <div
-      className={cx("di-loading", visible && `di-loading-${shape}`, "di-delayed", className)}
+      className={cx(
+        "di-loading",
+        visible && `di-loading-${shape}`,
+        shape === "inline" && inset === "surface" && "is-inset",
+        "di-delayed",
+        className,
+      )}
       data-shown={shown}
       role="status"
       aria-live="polite"

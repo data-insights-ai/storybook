@@ -100,6 +100,40 @@
     padding-top: var(--di-gap-16);
   }
 
+  .di-tabpanel.is-gap-8 {
+    padding-top: var(--di-gap-8);
+  }
+
+  .di-tabpanel.is-gap-4 {
+    padding-top: var(--di-gap-4);
+  }
+
+  /*
+   * A panel that fills a frame of a fixed height: the frame stacks the strip over the panel, the strip keeps its line,
+   * the panel takes the rest and its child fills it, so the frame does not jump between tabs.
+   */
+  :where(:has(> .di-tabpanel.is-fill)) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  :where(:has(> .di-tabpanel.is-fill)) > .di-tabs {
+    flex: none;
+  }
+
+  .di-tabpanel.is-fill {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .di-tabpanel.is-fill > * {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
   /* The panel sits right under the strip: its ring is drawn inside, clear of the tabs. */
   .di-tabpanel:focus-visible {
     outline-offset: var(--di-focus-ring-inset);

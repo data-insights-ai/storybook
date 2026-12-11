@@ -104,11 +104,13 @@
     min-height: var(--di-control-h-sm);
   }
 
+  /* A panel given a height (the last block of a `fill` page) lets its content shrink, so a frame in it scrolls. */
   .di-panel-content {
     flex: 1;
     display: flex;
     flex-direction: column;
     min-width: 0;
+    min-height: 0;
   }
 
   /*
@@ -278,6 +280,45 @@
   @container (width < 44rem) {
     .di-panel.is-hero {
       gap: var(--di-gap-16);
+    }
+  }
+
+  /*
+   * A collection on a phone (`narrow="inline"`, `"bleed"`): the title gives way to its actions on one line, never
+   * the other way round, the lead steps back to a lede and an empty state sits closer to the head. `bleed` is the one
+   * collection of the page: no surface, its rows run to the page's gutter.
+   */
+  @media (max-width: 600px) {
+    .di-panel:is(.is-narrow-inline, .is-narrow-bleed) > .di-panel-header {
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+
+    .di-panel:is(.is-narrow-inline, .is-narrow-bleed) > .di-panel-header > .di-panel-titles {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+
+    .di-panel:is(.is-narrow-inline, .is-narrow-bleed) > .di-panel-header > :is(.di-panel-meta, .di-panel-actions) {
+      flex: none;
+    }
+
+    .di-panel:is(.is-narrow-inline, .is-narrow-bleed) .di-panel-lead {
+      font-size: var(--di-font-size-300);
+      color: var(--di-text-muted);
+    }
+
+    .di-panel:is(.is-narrow-inline, .is-narrow-bleed) .di-empty-state-body {
+      font-size: var(--di-font-size-300);
+    }
+
+    /* Without a surface nothing is clipped at its corners, and a ring at its edge stays whole. */
+    .di-panel.is-narrow-bleed {
+      overflow: visible;
+      --di-surface-bg: transparent;
+      --di-surface-shadow: none;
+      --di-surface-radius: 0;
+      --di-surface-inner: 0px;
     }
   }
 }

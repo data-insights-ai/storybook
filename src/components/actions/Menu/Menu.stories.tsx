@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MoreVertical } from "lucide-react";
+import { MoreVertical, SlidersHorizontal } from "lucide-react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../Button";
 import { Toolbar } from "../Toolbar";
 import { DataTable, TableBody, TableCell, TableRow } from "../../tables/DataTable";
 import { StatusPill } from "../../status/StatusPill";
+import { SearchField } from "../../forms/text/SearchField";
 import { Menu, MenuCheckboxItem, MenuDivider, MenuGroup, MenuItem, MenuSubmenu, MenuSubmenuDetail } from "./Menu";
 import { onPanel } from "../../../../.storybook/onPanel";
 
@@ -647,5 +648,52 @@ export const TriggerCloses: StoryObj = {
     await waitFor(() => expect(canvas.queryByRole("menu")).toBeNull());
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await expect(trigger).toHaveFocus();
+  },
+};
+
+function SearchWithScopes() {
+  const [open, setOpen] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={host} style={{ display: "flex", gap: "var(--di-gap-8)", maxWidth: "28rem" }}>
+      <SearchField label="Search the log" shortcut="" />
+      <Menu
+        open={open}
+        onOpenChange={setOpen}
+        label="Search in"
+        anchor={host}
+        trigger={(props) => (
+          <Button {...props} variant="secondary" size="field" iconOnly aria-label="Search in">
+            <SlidersHorizontal aria-hidden />
+          </Button>
+        )}
+      >
+        <MenuItem checked onSelect={() => setOpen(false)}>
+          Every gauge
+        </MenuItem>
+        <MenuItem onSelect={() => setOpen(false)}>Northern district</MenuItem>
+      </Menu>
+    </div>
+  );
+}
+
+/**
+ * `anchor` names the control the trigger belongs to: the menu opens against
+ * the whole search, its end at the search's end, not under the button
+ * alone. The button is `size="field"`, as tall as the field beside it.
+ */
+export const AgainstItsHost: StoryObj = {
+  decorators: [onPanel("Gauge log")],
+  render: () => <SearchWithScopes />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const field = canvasElement.querySelector<HTMLElement>(".di-search")!.getBoundingClientRect();
+    const button = canvas.getByRole("button", { name: "Search in" });
+    await expect(Math.abs(button.getBoundingClientRect().height - field.height)).toBeLessThan(1);
+    await userEvent.click(button);
+    const menu = await canvas.findByRole("menu");
+    const host = button.parentElement!.parentElement!.getBoundingClientRect();
+    await waitFor(() => expect(menu.getBoundingClientRect().top).toBeGreaterThanOrEqual(host.bottom));
+    await expect(Math.abs(menu.getBoundingClientRect().right - host.right)).toBeLessThan(2);
   },
 };

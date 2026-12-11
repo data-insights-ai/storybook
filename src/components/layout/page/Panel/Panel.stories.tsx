@@ -21,6 +21,9 @@ import {
   PanelVisual,
 } from "./Panel";
 import { SealValue } from "../../../status/SealValue";
+import { EmptyState } from "../../../feedback/EmptyState";
+import { Entry, EntryEnd, EntryList } from "../../arrange/EntryList";
+import { Plus } from "lucide-react";
 import { StatusPill } from "../../../status/StatusPill";
 
 const meta = {
@@ -29,6 +32,7 @@ const meta = {
   tags: ["layer:block", "autodocs"],
   args: {
     surface: "sheet",
+    narrow: "stack",
     emphasis: false,
     title: "Graz office",
     padded: true,
@@ -38,6 +42,7 @@ const meta = {
     surface: { control: "radio", options: ["sheet", "inset", "hero"] },
     tone: { control: "radio", options: ["neutral", "danger"] },
     wide: { control: "boolean" },
+    narrow: { control: "radio", options: ["stack", "inline", "bleed"] },
     emphasis: { control: "boolean" },
     label: { control: "text" },
     heading: { control: "radio", options: [2, 3, 4] },
@@ -583,5 +588,72 @@ export const SlotsWrittenReversed: Story = {
     const retry = canvas.getByRole("button", { name: "Retry" }).getBoundingClientRect();
     const footer = canvas.getByText("3 attempts left").getBoundingClientRect();
     await expect(Math.abs(retry.top + retry.height / 2 - (footer.top + footer.height / 2))).toBeLessThanOrEqual(2);
+  },
+};
+
+function Watchlists(args: Parameters<typeof Panel>[0]) {
+  return (
+    <Panel {...args}>
+      <PanelActions>
+        <Button variant="ghost" iconOnly aria-label="Add a watchlist">
+          <Plus aria-hidden />
+        </Button>
+      </PanelActions>
+      <PanelLead>Lists that raise a case when one of their terms turns up in a new entry.</PanelLead>
+      <EntryList>
+        <Entry>
+          Harbour suppliers
+          <EntryEnd>12 terms</EntryEnd>
+        </Entry>
+        <Entry>
+          Former staff
+          <EntryEnd>4 terms</EntryEnd>
+        </Entry>
+      </EntryList>
+    </Panel>
+  );
+}
+
+/**
+ * `narrow="inline"` on a phone: a collection keeps its action beside a
+ * title that wraps, its lead reads as a lede, and an empty state sits close
+ * under the head.
+ */
+export const NarrowInline: Story = {
+  name: "Narrow: inline",
+  tags: ["pinned-viewport"],
+  globals: { viewport: { value: "phone", isRotated: false } },
+  args: { narrow: "inline", title: "Watchlists of the northern district", heading: 2 },
+  render: (args) => (
+    <>
+      <Watchlists {...args} />
+      <Panel narrow="inline" title="Muted sources" heading={2}>
+        <EmptyState title="No source is muted" body="A muted source still records; it raises no case." />
+      </Panel>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const title = canvasElement.querySelector<HTMLElement>(".di-panel-titles")!.getBoundingClientRect();
+    const add = canvas.getByRole("button", { name: "Add a watchlist" }).getBoundingClientRect();
+    await expect(add.top).toBeLessThan(title.bottom);
+    await expect(add.left).toBeGreaterThanOrEqual(title.right);
+    const lead = canvas.getByText(/Lists that raise a case/);
+    await expect(getComputedStyle(lead).fontSize).toBe(getComputedStyle(canvas.getByText("12 terms")).fontSize);
+  },
+};
+
+/** `narrow="bleed"` on a phone: the one collection of a page draws no surface; its rows run to the page's gutter. */
+export const NarrowBleed: Story = {
+  name: "Narrow: bleed",
+  tags: ["pinned-viewport"],
+  globals: { viewport: { value: "phone", isRotated: false } },
+  args: { narrow: "bleed", title: "Watchlists", heading: 2 },
+  render: (args) => <Watchlists {...args} />,
+  play: async ({ canvasElement }) => {
+    const panel = canvasElement.querySelector<HTMLElement>(".di-panel")!;
+    const style = getComputedStyle(panel);
+    await expect(style.paddingLeft).toBe("0px");
+    await expect(style.boxShadow).toBe("none");
   },
 };

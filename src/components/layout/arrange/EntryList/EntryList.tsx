@@ -20,13 +20,27 @@ import "./EntryList.css";
  * the line is too narrow for both; an `EntryDetail` runs under them, for a
  * second line or the marks of the entry. Slots may be written in any order.
  *
+ * **Alignment:** `align="baseline"` (the default) sets the end on the
+ * lead's first line of text. `"center"` centres it on a lead taller than a
+ * line (a person's avatar beside a name and an address, an `IconTile`), so
+ * a remove button at the end stands beside the middle of the lead.
+ *
  * **Accessibility:** a list, so a screen reader hears how many entries there
  * are; `label` names it when no heading above does.
  */
-export function EntryList({ label, children }: { label?: string; children: ReactNode }) {
+export function EntryList({
+  label,
+  align = "baseline",
+  children,
+}: {
+  label?: string;
+  /** Where an entry's end stands against its lead: on its first line's baseline, or at the middle of a tall lead. */
+  align?: "baseline" | "center";
+  children: ReactNode;
+}) {
   return (
     // role="list": Safari drops the list role from a <ul> whose markers are styled away.
-    <ul className="di-entries" role="list" aria-label={label}>
+    <ul className={cx("di-entries", align === "center" && "is-centred")} role="list" aria-label={label}>
       {children}
     </ul>
   );
