@@ -29,7 +29,7 @@ const meta = {
     required: false,
   },
   argTypes: {
-    hintTone: { control: "radio", options: ["neutral", "sealed", "error"] },
+    hintTone: { control: "radio", options: ["neutral", "warn", "sealed", "error"] },
     labelTrack: { control: "radio", options: ["record", "prose"] },
     file: { control: false },
     onFileChange: { control: false },

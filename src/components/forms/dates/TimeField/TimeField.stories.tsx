@@ -25,7 +25,7 @@ const meta = {
     onChange: fn(),
   },
   argTypes: {
-    hintTone: { control: "radio", options: ["neutral", "sealed", "error"] },
+    hintTone: { control: "radio", options: ["neutral", "warn", "sealed", "error"] },
     labelTrack: { control: "radio", options: ["record", "prose"] },
     children: { control: false },
   },

@@ -67,6 +67,7 @@
   }
 
   .di-field-hint.is-error,
+  .di-field-hint.is-warn,
   .di-field-hint.is-sealed {
     display: flex;
     align-items: flex-start;
@@ -77,7 +78,13 @@
     color: var(--di-status-danger-fg);
   }
 
-  /* The icon centres on the first line, so a wrapped error still hangs off it. */
+  /* A risk the choice carries, said before it is made; the control stays valid. */
+  .di-field-hint.is-warn {
+    color: var(--di-status-warn-fg);
+  }
+
+  /* The icon centres on the first line, so a wrapped warning or error still hangs off it. */
+  .di-field-hint.is-warn > svg,
   .di-field-hint.is-error > svg {
     width: var(--di-icon-sm);
     height: calc(1em * var(--di-leading-snug));

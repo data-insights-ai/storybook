@@ -28,7 +28,7 @@ const meta = {
     id: { control: "text" },
     label: { control: "text" },
     hint: { control: "text" },
-    hintTone: { control: "radio", options: ["neutral", "sealed", "error"] },
+    hintTone: { control: "radio", options: ["neutral", "warn", "sealed", "error"] },
     labelTrack: { control: "radio", options: ["record", "prose"] },
     mono: { control: "boolean" },
     placeholder: { control: "text" },

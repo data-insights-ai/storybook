@@ -16,7 +16,7 @@ const meta = {
   },
   argTypes: {
     id: { control: "text" },
-    tone: { control: "radio", options: ["neutral", "sealed", "error"] },
+    tone: { control: "radio", options: ["neutral", "warn", "sealed", "error"] },
     children: { control: "text" },
   },
 } satisfies Meta<typeof FieldHint>;
@@ -26,13 +26,23 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * The one line under a control. `TextField` and `Select` both render it,
- * so a product building its own control can keep the same three tones
- * rather than inventing a fourth.
+ * so a product building its own control can keep the same four tones
+ * rather than inventing a fifth.
  */
 export const Neutral: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("A host name, without a scheme or a path.")).toBeVisible();
+  },
+};
+
+/** What choosing here risks, said before anyone chooses; the control stays valid. */
+export const Warn: Story = {
+  args: { tone: "warn", children: "A key with this can approve what its assistant asks for." },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("A key with this can approve what its assistant asks for.")).toBeVisible();
+    await expect(canvasElement.querySelector(".di-field-hint.is-warn > svg")).not.toBeNull();
   },
 };
 

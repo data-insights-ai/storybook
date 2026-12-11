@@ -2,6 +2,11 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.60.0
+
+- `hintTone="warn"` on `FieldHint` and every field that takes a `hint` (`ChoiceGroup`, `TextField`, `Select`, `DateField`, `TimeField`, `QuantityField` and the rest): the line under a control says what choosing there risks, before anyone chooses, with the warning icon in the status warn colour. The control stays valid, unlike `error`; the line stays the control's description, so a screen reader reads it with the control.
+- Upgrade: nothing breaks. A product that showed such a warning as a `Notice` beside a control, outside its description, can pass it as the control's `hint` with `hintTone="warn"`.
+
 ## 0.59.0
 
 - New slot `--di-pane-inset`: a product sets it on a pane it draws itself (a conversation, a list pane), and a `Notice variant="line"` or a `Loading` with `inset="surface"` in that pane starts its words at that inset, so they line up with the pane's own head. Unset, they take the inset of the surface they stand in, as in 0.58.0.
