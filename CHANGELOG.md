@@ -2,6 +2,20 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.58.0
+
+- `AppShellContent height="fill"`: for a view that scrolls itself (a conversation, a map, a board). The page is the window below the bar and never scrolls; the blocks above take what they need and the last child the rest, so it scrolls in its own frame and what stands at its foot stays in view. On a phone the view is the screen, without gutter or gap. A `Panel` given a height lets its content shrink, so a frame in it scrolls.
+- `Panel narrow`: how a panel stands on a phone. `stack` (the default, as before) drops the meta and actions under the title; `inline` is for a collection: the title wraps beside its actions and never drops them, the lead reads as a quiet lede in the hint size, an `EmptyState`'s body is set at the hint size; `bleed` is that without a surface, for the one collection of a page, its rows at the page's gutter.
+- `Notice variant="line" inset="surface"` and `Loading inset="surface"` (shape `inline`): in a pane that runs its content to its edges, the words start at the inset of the surface they stand in, while a line's rules span the pane.
+- `Button size="field"`: as tall as a field (and as wide, icon only), for a button inside a field's frame or beside it; on a touch screen that is the 44px target itself.
+- `Menu anchor` and `Flyout anchor`: a ref to the control the trigger sits in (a composer, a search). The plane opens against that control, clear of all of it and aligned to its edge, instead of against the trigger.
+- `TabPanel gap` (16, the default, 8 or 4) sets the space under the strip; `TabPanel fill` fills a frame of a fixed height under the strip, and its child fills the panel, so the frame does not jump between tabs.
+- `EntryList align="center"`: an entry's end stands at the middle of a lead taller than a line (an avatar beside a name and an address), not on its first line's baseline.
+- `IconTile size="lg"`: the side of a thumbnail, the new token `--di-tile-lg` (48px comfortable); a thumbnail beside it takes the same token. `--di-tile-md` is the standard tile.
+- New `Pressable`: a native button or link with no face of its own, round a face composed from the library (a card that opens its record, a tile, a title that opens its `Menu` as its `trigger`). Only the focus ring is its own; on a touch screen its hit area reaches 44px. `layout` block (the default) or inline; `href` and `render` as on `Button`.
+- Touch targets: `TextLink`, an icon-only `Button`, `SidebarMenuButton`, a collapsible `SidebarGroup`'s heading, `MenuItem` (also outside a menu's plane) and a `Button` in a bottom `Dialog` already reach 44px on a touch screen (`pointer: coarse`) by default since 0.48.0: rows and options are 44px tall, other controls keep their look and their hit area reaches the target. Nothing changes here; a narrow window with a mouse keeps the desk sizes.
+- Upgrade: nothing breaks. A product can replace its own overrides with the props above: a full-height page, a phone layout of a list card, a pane inset on line notices and waits, a field-high button, a plane offset under a composite control, a tab panel that fills its frame, an entry's end centred on an avatar, a thumbnail-size tile, a raw button round a card. Its own 44px rules for the controls named under touch targets can go.
+
 ## 0.57.2
 
 - `AppShellBar`: what is held under the bar (a sticky toolbar, filter bar or table head, `--di-sticky-top`) stops right at its foot. Before, it stopped 1px lower, because the bar's height already holds its bottom rule, and a line of the list scrolling under them showed between the two. Tab scrolls a control 1px less far clear of the bar, for the same reason.
