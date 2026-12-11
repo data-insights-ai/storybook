@@ -2,6 +2,17 @@ minimumReleaseAge: 10080
 allowBuilds:
   esbuild: true
 overrides:
-  # ESLint's minimatch 10 has a glob DoS (GHSA-g3hv-75wg-m249); 11.0.1 fixes
-  # it and keeps the Minimatch class and minimatch() that ESLint calls.
-  "minimatch@10": 11.0.1
+  # Development tooling only; none of these is in what the package ships.
+  # ESLint's minimatch 10 and glob's minimatch 11 take 11.0.8: it fixes a glob
+  # DoS (GHSA-g3hv-75wg-m249), the quadratic compile of long wildcards
+  # (GHSA-cf2h-pxjq-68xw) and escape() (GHSA-c859-jr93-m5j4), and keeps the
+  # Minimatch class and minimatch() that ESLint calls.
+  "minimatch@10": 11.0.8
+  "minimatch@11": 11.0.8
+  # ESLint's cross-spawn: command and argument injection on Windows
+  # (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f).
+  "cross-spawn@7": 7.1.1
+  # Storybook's docgen plugin asks for glob 13; the ignore-pattern fixes
+  # (GHSA-qxr8-q827-836c, GHSA-c6wh-w8c3-cv3g) are only in 14, whose glob()
+  # the plugin calls the same way.
+  "glob@13": 14.0.7
