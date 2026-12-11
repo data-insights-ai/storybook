@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import { Button } from "../../actions/Button";
@@ -449,5 +450,41 @@ export const LineInAPane: Story = {
     await expect(
       Math.abs(line.getBoundingClientRect().left + parseFloat(getComputedStyle(line).paddingLeft) - title.left),
     ).toBeLessThan(1);
+  },
+};
+
+/**
+ * A pane the product draws itself sets its inset as `--di-pane-inset`
+ * (here 12px, where its own head starts): a line with `inset="surface"`
+ * starts its words there, whatever surface is around it.
+ */
+export const LineInAProductPane: Story = {
+  args: { variant: "line", tone: "warn", inset: "surface" },
+  render: (args) => (
+    <Panel title="Gauge log" padded={false}>
+      <div data-testid="pane" style={{ "--di-pane-inset": "var(--di-space-12)" } as CSSProperties}>
+        <Notice {...args}>
+          <NoticeTitle>The upper sluice reports every hour instead of every minute.</NoticeTitle>
+        </Notice>
+      </div>
+      <DataTable caption="Readings">
+        <TableHead>
+          <TableColumn>Gauge</TableColumn>
+          <TableColumn align="end">Level</TableColumn>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell>North weir</TableCell>
+            <TableCell align="end">1.84 m</TableCell>
+          </TableRow>
+        </TableBody>
+      </DataTable>
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    const pane = within(canvasElement).getByTestId("pane").getBoundingClientRect();
+    const line = canvasElement.querySelector<HTMLElement>(".di-notice-line")!;
+    await expect(getComputedStyle(line).paddingLeft).toBe("12px");
+    await expect(Math.abs(line.getBoundingClientRect().left - pane.left)).toBeLessThan(1);
   },
 };

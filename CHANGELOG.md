@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.59.0
+
+- New slot `--di-pane-inset`: a product sets it on a pane it draws itself (a conversation, a list pane), and a `Notice variant="line"` or a `Loading` with `inset="surface"` in that pane starts its words at that inset, so they line up with the pane's own head. Unset, they take the inset of the surface they stand in, as in 0.58.0.
+- `Flyout align`: `"end"` (the default, as before) or `"start"`, the edge of the trigger, or of the `anchor`, the panel lines up with, as on `Menu`.
+- Upgrade: nothing breaks. A pane of a product's own sets `--di-pane-inset` (for example `var(--di-space-16)`, `var(--di-space-12)` on a phone); a trigger at the start of its control passes `align="start"` to its `Flyout`.
+
 ## 0.58.0
 
 - `AppShellContent height="fill"`: for a view that scrolls itself (a conversation, a map, a board). The page is the window below the bar and never scrolls; the blocks above take what they need and the last child the rest, so it scrolls in its own frame and what stands at its foot stays in view. On a phone the view is the screen, without gutter or gap. A `Panel` given a height lets its content shrink, so a frame in it scrolls.

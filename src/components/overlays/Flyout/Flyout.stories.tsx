@@ -361,3 +361,53 @@ export const AgainstItsHost: StoryObj = {
     await expect(Math.abs(panel.getBoundingClientRect().right - host.right)).toBeLessThan(2);
   },
 };
+
+function NoteWithAddFirst() {
+  const [open, setOpen] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+  return (
+    <div ref={host} style={{ display: "flex", alignItems: "flex-end", gap: "var(--di-gap-8)" }}>
+      <Flyout id="add" title="Add" size="sm" open={open} onOpenChange={setOpen} anchor={host} align="start">
+        <FlyoutTrigger>
+          <Button
+            variant="secondary"
+            size="field"
+            iconOnly
+            aria-label="Add"
+            aria-expanded={open}
+            aria-controls="add"
+            onClick={() => setOpen(!open)}
+          >
+            <Plus aria-hidden />
+          </Button>
+        </FlyoutTrigger>
+        <FactList layout="pairs">
+          <Fact label="Photo">From the gauge</Fact>
+          <Fact label="File">Up to 20 MB</Fact>
+        </FactList>
+      </Flyout>
+      <TextField id="note-start" label="Note" placeholder="Add a note to the reading" />
+    </div>
+  );
+}
+
+/** `align="start"` with `anchor`: a trigger at the start of its control opens the panel on that control's start edge. */
+export const AlignedToItsHostStart: StoryObj = {
+  decorators: [
+    onPanel("Reading R-1042"),
+    (Story) => (
+      <div style={{ paddingTop: 200 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => <NoteWithAddFirst />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const add = canvas.getByRole("button", { name: "Add" });
+    const host = add.closest(".di-flyout-anchor")!.parentElement!.getBoundingClientRect();
+    await userEvent.click(add);
+    const panel = await canvas.findByRole("dialog", { name: "Add" });
+    await waitFor(() => expect(Math.abs(panel.getBoundingClientRect().left - host.left)).toBeLessThan(2));
+  },
+};

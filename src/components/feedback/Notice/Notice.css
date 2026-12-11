@@ -155,7 +155,7 @@
 
   /* In a pane that runs to its edges: the rules span the pane, the words start at its content's inset. */
   .di-notice-line.is-inset {
-    padding-inline: var(--di-surface-inner, var(--di-panel-pad));
+    padding-inline: var(--di-pane-inset, var(--di-surface-inner, var(--di-panel-pad)));
   }
 
   .di-notice-line.di-notice-ok {
