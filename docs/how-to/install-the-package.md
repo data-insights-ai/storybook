@@ -1,6 +1,6 @@
 # Install the package in a product
 
-A tag `vX.Y.Z` publishes `@data-insights-ai/ui@X.Y.Z` to GitHub Packages. Products pin that number.
+A tag `vX.Y.Z` publishes `@data-insights-ai/ui@X.Y.Z` to GitHub Packages and, once the repository variable `NPMJS_PUBLISH` is `true`, to the public npm registry ([release](release.md)). Products pin that number. From npmjs no `.npmrc` entry and no token are needed; step 1 is for GitHub Packages.
 
 1. In the app's `.npmrc`:
 
