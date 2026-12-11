@@ -34,6 +34,8 @@ import "./Flyout.css";
  * to that, for a small card such as a person's profile. `anchor` names the
  * control the trigger sits in (a composer, a search field): the panel then
  * stands against that control, clear of all of it, not against the trigger.
+ * `align` lines the panel up with the start or the end (the default) of
+ * the trigger, or of the anchor where one is given, as on `Menu`.
  *
  * Not modal: the page stays usable. The panel is a labelled `dialog`
  * region. When it opens, the focus goes to what its content focused itself
@@ -51,6 +53,7 @@ export function Flyout({
   open,
   onOpenChange,
   size = "md",
+  align = "end",
   anchor,
   children,
 }: {
@@ -62,6 +65,8 @@ export function Flyout({
   onOpenChange: (open: boolean) => void;
   /** `md`: the panel of a list, 440px; `sm`: as wide as its content, up to that. */
   size?: "sm" | "md";
+  /** Line the panel up with the start or the end edge of its trigger, or of its anchor. */
+  align?: "start" | "end";
   /** The host control the trigger sits in; the panel opens against it instead of the trigger. */
   anchor?: RefObject<HTMLElement | null>;
   /** `FlyoutTrigger`, the body (usually `FlyoutItems`), and optionally one `FlyoutFooter`. */
@@ -78,7 +83,7 @@ export function Flyout({
     anchor,
     plane: panelNode,
     container: anchorNode,
-    align: "end",
+    align,
     beside: false,
   });
   const trigger: ReactNode[] = [];
