@@ -21,7 +21,8 @@ export type LoadingShape = "inline" | "app" | "list" | "detail" | "form" | "tabl
  *
  * `inset="surface"` sets an `inline` wait in by the inset of the surface it
  * stands in, so in a pane that runs its content to the edges it starts where
- * the pane's content does.
+ * the pane's content does; a pane the product draws itself sets that inset
+ * as `--di-pane-inset`.
  *
  * Nothing appears for the first `delay` ms, and the space is reserved
  * from the first frame, so a fast answer neither flashes nor shifts the
@@ -50,7 +51,7 @@ export function Loading({
   index?: boolean;
   /** Milliseconds before anything appears; 0 shows it at once. */
   delay?: number;
-  /** `inline`: `surface` sets it in by the inset of the surface it stands in, in line with the pane's content. */
+  /** `inline`: `surface` sets it in by the pane's inset (`--di-pane-inset` where the product sets it, else the surface's), in line with the pane's content. */
   inset?: "none" | "surface";
   className?: string;
   /** `table`: the `FilterBar` the loaded `DataTable` holds, drawn in the frame's head while the rows load. */

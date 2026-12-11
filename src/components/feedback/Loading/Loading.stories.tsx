@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import { Button } from "../../actions/Button";
@@ -159,6 +159,34 @@ export const InsetInAPane: Story = {
     const title = canvas.getByText("Manifest").getBoundingClientRect();
     const ring = canvasElement.querySelector<HTMLElement>(".di-loading-ring")!.getBoundingClientRect();
     await expect(Math.abs(ring.left - title.left)).toBeLessThan(1);
+  },
+};
+
+/** In a pane the product draws itself, the wait starts at the pane's own inset, `--di-pane-inset`. */
+export const InsetInAProductPane: Story = {
+  args: { inset: "surface", delay: 0, label: "Loading earlier readings" },
+  render: (args) => (
+    <Panel title="Manifest" padded={false}>
+      <div style={{ "--di-pane-inset": "var(--di-space-12)" } as CSSProperties}>
+        <Loading {...args} />
+      </div>
+      <DataTable caption="Readings">
+        <TableHead>
+          <TableColumn>Gauge</TableColumn>
+          <TableColumn align="end">Level</TableColumn>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell>North weir</TableCell>
+            <TableCell align="end">1.84 m</TableCell>
+          </TableRow>
+        </TableBody>
+      </DataTable>
+    </Panel>
+  ),
+  play: async ({ canvasElement }) => {
+    const status = within(canvasElement).getByRole("status", { name: "Loading earlier readings" });
+    await expect(getComputedStyle(status).paddingLeft).toBe("12px");
   },
 };
 

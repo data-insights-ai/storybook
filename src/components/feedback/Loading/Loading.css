@@ -11,7 +11,7 @@
 
   /* In a pane that runs to its edges: it starts where the pane's content does. */
   .di-loading-inline.is-inset {
-    padding-inline: var(--di-surface-inner, var(--di-panel-pad));
+    padding-inline: var(--di-pane-inset, var(--di-surface-inner, var(--di-panel-pad)));
   }
 
   .di-loading-ring {

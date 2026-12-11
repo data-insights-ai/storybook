@@ -206,6 +206,12 @@
     /* The sticky row above a list, the filter bar or the selection bar in its place: one field high with the air it needs. */
     --di-list-bar-h: calc(var(--di-field-height) + 2 * var(--di-gap-8));
     /* The search in a filter bar gives up width down to this before a filter folds; a phone of 360px in spacious keeps it, the Filters button and an action on one row. */
+    /*
+     * The inset of a pane the product draws itself (a conversation, a list pane), set on that pane, so a line notice
+     * or a wait with `inset="surface"` in it starts where the pane's own head does. Unset, they take the inset of the
+     * surface they stand in: `initial` leaves the slot empty, so the fallback applies.
+     */
+    --di-pane-inset: initial;
     /* A panel's title keeps this much beside its actions before they drop below it. */
     --di-panel-title-min: 12rem;
     /* How far the toast region stands from the window's edge; a product with a bar of its own there raises it. */

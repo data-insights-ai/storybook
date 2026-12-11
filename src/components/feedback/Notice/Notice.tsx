@@ -26,7 +26,8 @@ const roles = { banner: "note", line: "note" } as const;
  * A `line` with `inset="surface"` stands in a pane that runs its content to
  * the edges (a conversation, a list pane): its rules span the pane and its
  * words start where the pane's content does, at the inset of the surface it
- * sits in.
+ * sits in, or at `--di-pane-inset` where a product sets that on a pane it
+ * draws itself.
  *
  * `danger` takes `role="alert"`, so it is announced when it appears.
  * Content that is absent is not a message about the system: that is an
@@ -41,7 +42,7 @@ export function Notice({
 }: {
   tone?: NoticeTone;
   variant?: NoticeVariant;
-  /** `line` only: `surface` sets the words in by the inset of the surface it stands in, so they line up with the pane's content. */
+  /** `line` only: `surface` sets the words in by the pane's inset (`--di-pane-inset` where the product sets it, else the surface's), so they line up with the pane's content. */
   inset?: "none" | "surface";
   className?: string;
   children?: ReactNode;
