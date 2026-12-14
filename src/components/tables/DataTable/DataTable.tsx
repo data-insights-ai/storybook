@@ -321,7 +321,8 @@ function rowHeaderColumn(grid: ReactNode[]) {
  * it is: a scrolling grid keeps the pinned name on one line, so a tag
  * beside the name needs the width it wrapped into before. A head whose
  * columns change (one added, taken away or resized) is measured again:
- * widths locked for the old columns would land on the wrong ones.
+ * widths locked for the old columns would land on the wrong ones. A grid
+ * in a hidden panel is measured once it shows.
  */
 function useMeasuredColumns(
   frame: { current: HTMLDivElement | null },
@@ -335,7 +336,7 @@ function useMeasuredColumns(
   useLayoutEffect(() => {
     const el = frame.current;
     const table = el?.querySelector("table");
-    if (!enabled || !el || !table || widths) return;
+    if (!enabled || !el || !table || widths || el.clientWidth === 0) return;
     const heads = table.tHead?.rows[0]?.cells;
     const row = table.tBodies[0]?.querySelector("tr:not(.di-table-spacer)");
     if (!heads || !row || getComputedStyle(table).display !== "table") return;

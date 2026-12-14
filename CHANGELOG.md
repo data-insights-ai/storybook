@@ -5,7 +5,7 @@ Each release, newest first: what changed and what a product has to do to take it
 ## 0.60.2
 
 - `Disclosure`: a folded disclosure inside an open one keeps its chevron pointing down. Only the open disclosure's own chevron turns, and only its own head keeps the open shading.
-- `DataTable layout="measured"` (and `InfiniteTable`, `CursorTable`): a head whose columns change, such as a selection column shown only while rows can be chosen, is measured again. Before, the widths locked for the old columns stayed, shifted onto the wrong ones, and a filling column could shrink to a few pixels with its label over the next one.
+- `DataTable layout="measured"` (and `InfiniteTable`, `CursorTable`): a head whose columns change, such as a selection column shown only while rows can be chosen, is measured again. Before, the widths locked for the old columns stayed, shifted onto the wrong ones, and a filling column could shrink to a few pixels with its label over the next one. A grid laid out in a hidden panel (a tab not shown) is measured once it shows, never at no width.
 - Upgrade: nothing breaks.
 
 ## 0.60.1

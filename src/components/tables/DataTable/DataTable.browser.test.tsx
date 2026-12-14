@@ -750,3 +750,38 @@ test("a measured grid whose head loses a column measures again, so the filling c
   expect(finding.textContent).toBe("Finding");
   expect(finding.getBoundingClientRect().width).toBeGreaterThanOrEqual(160);
 });
+
+test("a measured grid laid out in a hidden panel measures once the panel shows", async () => {
+  const host = document.createElement("div");
+  host.style.width = "700px";
+  host.hidden = true;
+  document.body.append(host);
+  root = createRoot(host);
+  flushSync(() =>
+    root!.render(
+      <DataTable caption="Findings" indexed={false} layout="measured">
+        <TableHead>
+          <TableColumn pinned width="fill">
+            Finding
+          </TableColumn>
+          <TableColumn width="12rem">Host</TableColumn>
+          <TableColumn width="12rem">Account</TableColumn>
+          <TableColumn width="9rem">State</TableColumn>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell pinned>Clock drift on a gateway</TableCell>
+            <TableCell>edge-gw-01</TableCell>
+            <TableCell>nora.feld</TableCell>
+            <TableCell>Open</TableCell>
+          </TableRow>
+        </TableBody>
+      </DataTable>,
+    ),
+  );
+  await frames();
+  host.hidden = false;
+  await frames();
+  await frames();
+  expect(host.querySelector("thead th")!.getBoundingClientRect().width).toBeGreaterThanOrEqual(160);
+});
