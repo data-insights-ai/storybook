@@ -702,3 +702,51 @@ for (const layout of ["auto", "measured"] as const) {
     expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth + 1);
   });
 }
+
+test("a measured grid whose head loses a column measures again, so the filling column keeps its width", async () => {
+  const host = document.createElement("div");
+  host.style.width = "700px";
+  document.body.append(host);
+  root = createRoot(host);
+  const render = (select: boolean) =>
+    flushSync(() =>
+      root!.render(
+        <DataTable caption="Findings" indexed={false} layout="measured">
+          <TableHead>
+            {select ? <TableColumn index>Select</TableColumn> : null}
+            <TableColumn pinned width="fill">
+              Finding
+            </TableColumn>
+            <TableColumn width="12rem">Host</TableColumn>
+            <TableColumn width="12rem">Account</TableColumn>
+            <TableColumn width="9rem">State</TableColumn>
+          </TableHead>
+          <TableBody>
+            {["Sign-in from a new country", "Clock drift on a gateway"].map((finding) => (
+              <TableRow key={finding}>
+                {select ? (
+                  <TableCell>
+                    <Checkbox id={`select-${finding.length}`} label={`Select ${finding}`} hideLabel />
+                  </TableCell>
+                ) : null}
+                <TableCell pinned>{finding}</TableCell>
+                <TableCell>edge-gw-01</TableCell>
+                <TableCell>nora.feld</TableCell>
+                <TableCell>Open</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </DataTable>,
+      ),
+    );
+  render(true);
+  await frames();
+  await frames();
+  render(false);
+  await frames();
+  await frames();
+  expect(host.querySelectorAll("col").length).toBe(4);
+  const finding = host.querySelector("thead th")!;
+  expect(finding.textContent).toBe("Finding");
+  expect(finding.getBoundingClientRect().width).toBeGreaterThanOrEqual(160);
+});

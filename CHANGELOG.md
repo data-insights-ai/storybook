@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.60.2
+
+- `Disclosure`: a folded disclosure inside an open one keeps its chevron pointing down. Only the open disclosure's own chevron turns, and only its own head keeps the open shading.
+- `DataTable layout="measured"` (and `InfiniteTable`, `CursorTable`): a head whose columns change, such as a selection column shown only while rows can be chosen, is measured again. Before, the widths locked for the old columns stayed, shifted onto the wrong ones, and a filling column could shrink to a few pixels with its label over the next one.
+- Upgrade: nothing breaks.
+
 ## 0.60.1
 
 - The dependency `lucide-react` moves from `^0.544.0` to `^1.88.0`. No prop and no export of the package changes; the components take the icon names Lucide 1 gives as current. A product on lucide-react 1 now bundles one copy.

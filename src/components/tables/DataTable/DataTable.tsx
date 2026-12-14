@@ -141,7 +141,7 @@ export function DataTable({
   const stack = narrow === "stack";
   const scroll = useRef<HTMLDivElement>(null);
   const { overflowing, moreStart, moreEnd, through, offsets, pinEnd } = useFrame(scroll, stack);
-  const widths = useMeasuredColumns(scroll, layout === "measured", overflowing);
+  const widths = useMeasuredColumns(scroll, layout === "measured", overflowing, columnSet(grid));
   return (
     <div
       className={cx(
@@ -296,6 +296,16 @@ function fillColumn(grid: ReactNode[]) {
   );
 }
 
+function columnSet(grid: ReactNode[]) {
+  return headColumns(grid)
+    .map((column) =>
+      isValidElement<{ width?: string; index?: boolean }>(column)
+        ? `${String(column.key)}:${column.props.width ?? "auto"}:${column.props.index === true ? "index" : ""}`
+        : "",
+    )
+    .join(",");
+}
+
 function rowHeaderColumn(grid: ReactNode[]) {
   return headColumns(grid).findIndex(
     (column) => isValidElement<{ rowHeader?: boolean }>(column) && column.props.rowHeader === true,
@@ -309,11 +319,18 @@ function rowHeaderColumn(grid: ReactNode[]) {
  * measured while the rows are stacked, where there are no columns. Widths
  * taken before the grid was known to scroll sideways are taken again once
  * it is: a scrolling grid keeps the pinned name on one line, so a tag
- * beside the name needs the width it wrapped into before.
+ * beside the name needs the width it wrapped into before. A head whose
+ * columns change (one added, taken away or resized) is measured again:
+ * widths locked for the old columns would land on the wrong ones.
  */
-function useMeasuredColumns(frame: { current: HTMLDivElement | null }, enabled: boolean, overflowing: boolean) {
-  const [measured, setMeasured] = useState<{ widths: number[]; overflowing: boolean }>();
-  const widths = measured?.overflowing === overflowing ? measured.widths : undefined;
+function useMeasuredColumns(
+  frame: { current: HTMLDivElement | null },
+  enabled: boolean,
+  overflowing: boolean,
+  columns: string,
+) {
+  const [measured, setMeasured] = useState<{ widths: number[]; overflowing: boolean; columns: string }>();
+  const widths = measured?.overflowing === overflowing && measured.columns === columns ? measured.widths : undefined;
   // eslint-disable-next-line react-hooks/exhaustive-deps -- measures after every render until the head and a first row exist; once set it stops
   useLayoutEffect(() => {
     const el = frame.current;
@@ -326,7 +343,7 @@ function useMeasuredColumns(frame: { current: HTMLDivElement | null }, enabled: 
     const settled = cells.map((th) => th.getBoundingClientRect().width);
     const fill = cells.findIndex((th) => th.classList.contains("is-fill"));
     // eslint-disable-next-line react-hooks/set-state-in-effect -- column widths are read from the laid-out table before paint
-    setMeasured({ widths: wholeColumns(settled, fill, overflowing), overflowing });
+    setMeasured({ widths: wholeColumns(settled, fill, overflowing), overflowing, columns });
   });
   useLayoutEffect(() => {
     const el = frame.current;
