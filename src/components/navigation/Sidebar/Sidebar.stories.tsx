@@ -4,14 +4,14 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import {
   Archive,
   Bell,
-  Building2,
+  BuildingComplex,
   Ellipsis,
   FileSearch,
   Gauge,
   Plus,
   RefreshCw,
   Settings,
-  ShieldAlert,
+  ShieldExclamationPoint,
   UserRound,
 } from "lucide-react";
 import { AppShellBar, AppShellBarEnd } from "../../shell/AppShellBar";
@@ -84,7 +84,7 @@ const german: Words = {
 
 const sections = [
   { id: "overview", label: "Overview", icon: <Gauge /> },
-  { id: "findings", label: "Findings", icon: <ShieldAlert />, badge: "12", badgeTone: "alert" as const },
+  { id: "findings", label: "Findings", icon: <ShieldExclamationPoint />, badge: "12", badgeTone: "alert" as const },
   { id: "sources", label: "Sources", icon: <FileSearch /> },
 ];
 
@@ -129,7 +129,7 @@ function SampleSidebar({ label, closeLabel, defaultExpanded = true, storageKey, 
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton label={words.workspace} href="#/workspace">
-                <Building2 />
+                <BuildingComplex />
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -453,7 +453,7 @@ function WorkspaceSwitcher() {
       align="start"
       trigger={(props) => (
         <SidebarMenuButton label={current} menu {...props}>
-          <Building2 />
+          <BuildingComplex />
         </SidebarMenuButton>
       )}
     >
@@ -983,7 +983,7 @@ export const ArrangedGroupsInTheRail: Story = {
 /* Rows as a messaging sidebar has them: a count and an options menu per row. */
 const actioned = [
   { id: "overview", label: "Overview", icon: <Gauge />, badge: "@2", badgeTone: "alert" as const },
-  { id: "findings", label: "Findings with a name longer than the row", icon: <ShieldAlert />, badge: "12" },
+  { id: "findings", label: "Findings with a name longer than the row", icon: <ShieldExclamationPoint />, badge: "12" },
   { id: "sources", label: "Sources", icon: <FileSearch /> },
 ];
 

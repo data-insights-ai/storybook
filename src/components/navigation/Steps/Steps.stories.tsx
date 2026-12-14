@@ -1,5 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { FileCheck2, Link2, Radio, Stamp } from "lucide-react";
+import { FileCheckCorner, LinkHorizontal, Radio, Stamp } from "lucide-react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { Loading } from "../../feedback/Loading";
 import { TextField } from "../../forms/text/TextField";
@@ -186,7 +186,7 @@ export const Pipeline: Story = {
         <Step state="done" title="Connect">
           A source is named, reached and checked for a manifest.
           <StepIcon>
-            <Link2 aria-hidden />
+            <LinkHorizontal aria-hidden />
           </StepIcon>
           <StepFooter>≈ 30 seconds</StepFooter>
         </Step>
@@ -211,7 +211,7 @@ export const Pipeline: Story = {
         <Step state="upcoming" title="Publish">
           The sealed extract can be cited and verified offline.
           <StepIcon>
-            <FileCheck2 aria-hidden />
+            <FileCheckCorner aria-hidden />
           </StepIcon>
           <StepFooter>on request</StepFooter>
         </Step>
@@ -510,7 +510,7 @@ export const CardsInOneColumn: Story = {
         <Step state="done" title="Connect">
           A source is named and reached.
           <StepIcon>
-            <Link2 aria-hidden />
+            <LinkHorizontal aria-hidden />
           </StepIcon>
         </Step>
         <Step state="current" title="Seal">
@@ -525,7 +525,7 @@ export const CardsInOneColumn: Story = {
         <Step state="upcoming" title="Publish">
           The sealed extract can be cited.
           <StepIcon>
-            <FileCheck2 aria-hidden />
+            <FileCheckCorner aria-hidden />
           </StepIcon>
         </Step>
       </Steps>

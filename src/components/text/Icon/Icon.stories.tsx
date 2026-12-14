@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import {
-  Building2,
+  BuildingComplex,
   Bug,
   ChevronLeft,
   ChevronRight,
@@ -63,7 +63,7 @@ export const Mark: Story = {
 };
 
 const consoleIcons: { name: string; icon: ReactNode }[] = [
-  { name: "Building2", icon: <Building2 /> },
+  { name: "BuildingComplex", icon: <BuildingComplex /> },
   { name: "Bug", icon: <Bug /> },
   { name: "ChevronLeft", icon: <ChevronLeft /> },
   { name: "ChevronRight", icon: <ChevronRight /> },

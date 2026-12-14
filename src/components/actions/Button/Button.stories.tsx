@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bell, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { Bell, Check, ChevronDown, Plus, Trash } from "lucide-react";
 import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { AppShellBar, AppShellBarEnd, AppShellBarKeep } from "../../shell/AppShellBar";
@@ -254,7 +254,7 @@ export const IconOnly: Story = {
   args: { iconOnly: true, variant: "secondary", children: "" },
   render: (args) => (
     <Button {...args} aria-label="Remove entry">
-      <Trash2 aria-hidden />
+      <Trash aria-hidden />
     </Button>
   ),
   play: async ({ canvasElement }) => {

@@ -3,7 +3,7 @@ import {
   ArrowLeft,
   Bell,
   Boxes,
-  Building2,
+  BuildingComplex,
   CreditCard,
   FileText,
   Gauge,
@@ -107,7 +107,7 @@ export function ProductShell({
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton label={words.organization} href="#organization">
-                  <Building2 />
+                  <BuildingComplex />
                 </SidebarMenuButton>
               </SidebarMenuItem>
               {area === "workspace" ? (

@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { OctagonAlert, X } from "lucide-react";
+import { OctagonExclamationPoint, X } from "lucide-react";
 import { PageSide, SIDE_LIST } from "../../layout/page/pageSide";
 import { cx } from "../../../internal/cx";
 import { pressedOf, takePress } from "../../../internal/lastPress";
@@ -306,7 +306,7 @@ function DialogFrame({
           </Eyebrow>
         ) : null}
         <div className="di-dialog-title-row">
-          {tone === "danger" ? <OctagonAlert className="di-dialog-mark" aria-hidden /> : null}
+          {tone === "danger" ? <OctagonExclamationPoint className="di-dialog-mark" aria-hidden /> : null}
           <h2 className="di-dialog-title" id={titleId} tabIndex={-1}>
             {title}
           </h2>

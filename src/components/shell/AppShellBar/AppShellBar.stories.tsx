@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bell, Boxes, Building2, Gauge, RefreshCw, Search, Settings, ShieldAlert } from "lucide-react";
+import { Bell, Boxes, BuildingComplex, Gauge, RefreshCw, Search, Settings, ShieldExclamationPoint } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../actions/Button";
 import { PageHeader, PageHeaderTitle } from "../../layout/page/PageHeader";
@@ -57,7 +57,7 @@ const german: Words = {
   nav: { overview: "Übersicht", findings: "Befunde", sources: "Datenquellen", settings: "Einstellungen" },
 };
 
-const icons = { overview: <Gauge />, findings: <ShieldAlert />, sources: <Boxes />, settings: <Settings /> };
+const icons = { overview: <Gauge />, findings: <ShieldExclamationPoint />, sources: <Boxes />, settings: <Settings /> };
 
 /* The frame a product composes: the sidebar, the bar, the page. */
 function Frame({
@@ -76,7 +76,7 @@ function Frame({
           <SidebarMenu>
             <SidebarMenuItem>
               <SidebarMenuButton label="Example Security GmbH" href="#/organization">
-                <Building2 />
+                <BuildingComplex />
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>

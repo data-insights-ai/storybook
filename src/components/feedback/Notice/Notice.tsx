@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, Info, OctagonAlert } from "lucide-react";
+import { TriangleExclamationPoint, CircleCheck, Info, OctagonExclamationPoint } from "lucide-react";
 import { cx } from "../../../internal/cx";
 import { surfaceClass } from "../../../internal/surface";
 import { Eyebrow } from "../../text/Eyebrow";
@@ -66,7 +66,7 @@ export function Notice({
   );
 }
 
-const toneIcons = { neutral: Info, ok: CheckCircle2, warn: AlertTriangle, danger: OctagonAlert };
+const toneIcons = { neutral: Info, ok: CircleCheck, warn: TriangleExclamationPoint, danger: OctagonExclamationPoint };
 
 /**
  * The notice's icon, coloured by its tone. Without children it draws the

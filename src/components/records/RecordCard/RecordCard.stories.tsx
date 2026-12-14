@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
-import { Boxes, Eye, Laptop, Mail, MoreHorizontal, MoreVertical, Play, Smartphone, Webhook } from "lucide-react";
+import { Boxes, Eye, Laptop, Mail, Ellipsis, EllipsisVertical, Play, Smartphone, Webhook } from "lucide-react";
 import { expect, within } from "storybook/test";
 import { Button } from "../../actions/Button";
 import { Menu, MenuItem } from "../../actions/Menu";
@@ -154,7 +154,7 @@ export const WithInsight: Story = {
         </RecordStatus>
         <RecordActions>
           <Button variant="ghost" size="sm" iconOnly={true} aria-label="Card actions">
-            <MoreVertical aria-hidden />
+            <EllipsisVertical aria-hidden />
           </Button>
         </RecordActions>
         <RecordBody>
@@ -608,7 +608,7 @@ function RowMenu({ name }: { name: string }) {
       align="end"
       trigger={(props) => (
         <Button {...props} variant="ghost" iconOnly={true} aria-label={`Actions for ${name}`}>
-          <MoreHorizontal aria-hidden />
+          <Ellipsis aria-hidden />
         </Button>
       )}
     >

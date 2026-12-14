@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MoreVertical, Plus, Search } from "lucide-react";
+import { EllipsisVertical, Plus, Search } from "lucide-react";
 import {
   EmptyStateAction,
   EmptyState,
@@ -191,7 +191,7 @@ function EntryMenu({ row }: { row: Identity }) {
       align="end"
       trigger={(props) => (
         <Button {...props} variant="ghost" size="sm" iconOnly aria-label={`Actions for ${row.name}`}>
-          <MoreVertical aria-hidden />
+          <EllipsisVertical aria-hidden />
         </Button>
       )}
     >

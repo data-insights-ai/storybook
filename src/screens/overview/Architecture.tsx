@@ -1,4 +1,4 @@
-import { Database, LockKeyhole, Network, Radar, Share2, Workflow, AlertTriangle } from "lucide-react";
+import { Database, LockKeyhole, Network, Radar, Share2, Workflow, TriangleExclamationPoint } from "lucide-react";
 import {
   Button,
   Fact,
@@ -92,7 +92,7 @@ export function ArchitectureScreen({ state = "running" }: { state?: Architecture
         {backlog ? (
           <Notice tone="warn">
             <NoticeIcon>
-              <AlertTriangle aria-hidden />
+              <TriangleExclamationPoint aria-hidden />
             </NoticeIcon>
             <NoticeText>
               <NoticeTitle>Processing is 41 minutes behind.</NoticeTitle>
