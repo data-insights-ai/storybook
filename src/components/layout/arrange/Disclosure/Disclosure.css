@@ -54,7 +54,7 @@
     transition: background-color var(--di-duration) var(--di-ease);
   }
 
-  .di-disclosure.is-open button.di-disclosure-head::before {
+  button.di-disclosure-head[aria-expanded="true"]::before {
     bottom: calc(-1 * var(--di-disclosure-gap));
     border-radius: var(--di-radius-inset) var(--di-radius-inset) 0 0;
   }
@@ -137,7 +137,7 @@
     transition: transform var(--di-duration) var(--di-ease);
   }
 
-  .di-disclosure.is-open .di-disclosure-chevron {
+  [aria-expanded="true"] > .di-disclosure-chevron {
     transform: rotate(180deg);
   }
 

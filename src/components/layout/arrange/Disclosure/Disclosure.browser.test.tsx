@@ -54,3 +54,32 @@ test("on a phone a chevron group's meta goes under its lead", async () => {
   expect(meta.top).toBeGreaterThanOrEqual(lead.bottom);
   expect(toggle.top).toBeLessThan(lead.bottom);
 });
+
+test("a folded disclosure inside an open one keeps its chevron pointing down", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  flushSync(() =>
+    root!.render(
+      <Disclosure title="Outer" defaultOpen>
+        <Disclosure title="Inner">
+          <p>Body</p>
+        </Disclosure>
+        <Disclosure toggle="head" title="Inner head">
+          <p>Body</p>
+        </Disclosure>
+      </Disclosure>,
+    ),
+  );
+  const [outer, inner, innerHead] = [...host.querySelectorAll(".di-disclosure-chevron")].map(
+    (chevron) => getComputedStyle(chevron).transform,
+  );
+  expect(outer).not.toBe("none");
+  expect(inner).toBe("none");
+  expect(innerHead).toBe("none");
+  const headShade = getComputedStyle(
+    host.querySelector("button.di-disclosure-head")!,
+    "::before",
+  ).borderBottomLeftRadius;
+  expect(headShade).not.toBe("0px");
+});
