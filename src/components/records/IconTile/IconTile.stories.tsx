@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Boxes, CheckCircle2, Server } from "lucide-react";
+import { Boxes, CircleCheck, Server } from "lucide-react";
 import { expect, within } from "storybook/test";
 import { Icon } from "../../text/Icon";
 import { IconTile } from "./IconTile";
@@ -54,7 +54,7 @@ export const Ok: Story = {
   render: (args) => (
     <IconTile {...args}>
       <Icon size={16} label="Verified">
-        <CheckCircle2 aria-hidden />
+        <CircleCheck aria-hidden />
       </Icon>
     </IconTile>
   ),
@@ -76,7 +76,7 @@ export const AllTones: Story = {
       </IconTile>
       <IconTile variant="ok">
         <Icon size={16} label="Verified">
-          <CheckCircle2 aria-hidden />
+          <CircleCheck aria-hidden />
         </Icon>
       </IconTile>
     </div>

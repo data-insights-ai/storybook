@@ -1,4 +1,4 @@
-import { Download, MoreHorizontal, RotateCw } from "lucide-react";
+import { Download, Ellipsis, RotateCw } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "../Button";
 import { Checkbox } from "../../forms/choice/Checkbox";
@@ -200,7 +200,7 @@ export function MembersTable({
                   <RotateCw aria-hidden />
                 </Button>
                 <Button variant="ghost" size="sm" iconOnly aria-label={`More actions for ${m.name}`}>
-                  <MoreHorizontal aria-hidden />
+                  <Ellipsis aria-hidden />
                 </Button>
               </Toolbar>
             </TableCell>

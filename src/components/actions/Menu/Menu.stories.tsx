@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MoreVertical, SlidersHorizontal } from "lucide-react";
+import { EllipsisVertical, SlidersHorizontal } from "lucide-react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../Button";
 import { Toolbar } from "../Toolbar";
@@ -69,7 +69,7 @@ const meta = {
           }}
           trigger={(props) => (
             <Button {...props} variant="secondary" iconOnly={true} aria-label="Actions for entry 04">
-              <MoreVertical aria-hidden />
+              <EllipsisVertical aria-hidden />
             </Button>
           )}
         >
@@ -345,7 +345,7 @@ function RowMenu() {
               label="Actions for Splunk forwarder"
               trigger={(props) => (
                 <Button variant="ghost" iconOnly aria-label="Actions" {...props}>
-                  <MoreVertical />
+                  <EllipsisVertical />
                 </Button>
               )}
             >
@@ -389,7 +389,7 @@ export const LongGermanLabels: Story = {
           onOpenChange={setOpen}
           trigger={(props) => (
             <Button {...props} variant="secondary" iconOnly={true} aria-label="Aktionen für Eintrag 04">
-              <MoreVertical aria-hidden />
+              <EllipsisVertical aria-hidden />
             </Button>
           )}
         >
@@ -429,7 +429,7 @@ function MessageMenu({ initial = false }: { initial?: boolean }) {
         label="Message actions"
         trigger={(props) => (
           <Button {...props} variant="secondary" iconOnly={true} aria-label="Message actions">
-            <MoreVertical aria-hidden />
+            <EllipsisVertical aria-hidden />
           </Button>
         )}
       >

@@ -1,4 +1,4 @@
-import { AlertCircle, AlertTriangle } from "lucide-react";
+import { CircleExclamationPoint, TriangleExclamationPoint } from "lucide-react";
 import { cx } from "../../../../internal/cx";
 import { SealMark } from "../../../status/SealValue";
 import "../Field/Field.css";
@@ -21,7 +21,7 @@ export function FieldHint({ id, tone, children }: { id: string; tone: HintTone; 
   if (tone === "error") {
     return (
       <div className="di-field-hint is-error" id={id}>
-        <AlertCircle aria-hidden />
+        <CircleExclamationPoint aria-hidden />
         <span>{children}</span>
       </div>
     );
@@ -29,7 +29,7 @@ export function FieldHint({ id, tone, children }: { id: string; tone: HintTone; 
   if (tone === "warn") {
     return (
       <div className="di-field-hint is-warn" id={id}>
-        <AlertTriangle aria-hidden />
+        <TriangleExclamationPoint aria-hidden />
         <span>{children}</span>
       </div>
     );

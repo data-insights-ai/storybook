@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Building2, KeyRound, Network } from "lucide-react";
+import { BuildingComplex, KeyRound, Network } from "lucide-react";
 import {
   ChoiceGroup,
   CopyValue,
@@ -19,7 +19,12 @@ const kinds = [
     description: "Any identity provider that speaks OIDC.",
     icon: <KeyRound />,
   },
-  { value: "saml", label: "SAML 2.0", description: "A provider that signs SAML assertions.", icon: <Building2 /> },
+  {
+    value: "saml",
+    label: "SAML 2.0",
+    description: "A provider that signs SAML assertions.",
+    icon: <BuildingComplex />,
+  },
   { value: "ldap", label: "LDAP", description: "A directory reached through a relay.", icon: <Network /> },
 ];
 const steps = ["Choose a type", "Details", "Review"];

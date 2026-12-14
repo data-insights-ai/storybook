@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AlertTriangle, Globe, MoreVertical, Plus, RotateCw, Server, Stamp } from "lucide-react";
+import { TriangleExclamationPoint, Globe, EllipsisVertical, Plus, RotateCw, Server, Stamp } from "lucide-react";
 import {
   EmptyStateAction,
   EmptyState,
@@ -182,7 +182,7 @@ function Ready({
     <>
       <Notice tone="warn">
         <NoticeIcon>
-          <AlertTriangle aria-hidden />
+          <TriangleExclamationPoint aria-hidden />
         </NoticeIcon>
         <NoticeText>
           <NoticeTitle>{words.keyTitle}</NoticeTitle>
@@ -353,7 +353,7 @@ function registerFilters(
           label={words.actions}
           trigger={(props) => (
             <Button {...props} variant="secondary" iconOnly={true} aria-label={words.actions}>
-              <MoreVertical aria-hidden />
+              <EllipsisVertical aria-hidden />
             </Button>
           )}
         >

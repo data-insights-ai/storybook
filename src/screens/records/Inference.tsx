@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Globe, MoreVertical, Radar, Search, Settings2, ShieldCheck, Timer } from "lucide-react";
+import { Globe, EllipsisVertical, Radar, Search, Settings2, ShieldCheck, Timer } from "lucide-react";
 import {
   Button,
   CommandBar,
@@ -60,7 +60,7 @@ export function InferenceScreen() {
           </RecordStatus>
           <RecordActions>
             <Button variant="ghost" size="sm" iconOnly={true} aria-label="Card actions">
-              <MoreVertical aria-hidden />
+              <EllipsisVertical aria-hidden />
             </Button>
           </RecordActions>
           <RecordBody>

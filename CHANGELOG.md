@@ -2,6 +2,27 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.60.1
+
+- The dependency `lucide-react` moves from `^0.544.0` to `^1.88.0`. No prop and no export of the package changes; the components take the icon names Lucide 1 gives as current. A product on lucide-react 1 now bundles one copy.
+- What a screen shows: Lucide 1 redrew a few icons the components draw themselves: the tick in `Notice tone="success"`, the calendar in `DateField` and `DateRangePicker`, the page in `FileField`. Same size and stroke, slightly different lines; a screenshot baseline that shows them changes.
+- Lucide 1 sets `aria-hidden` on an icon without an accessible name. The components already hid their decorative icons and name the labelled ones through `Icon label`, so nothing a screen reader reads changes.
+- The dependency `@tanstack/react-virtual` moves from `3.14.17` to `3.14.32`. From 3.14.21 a virtualizer measures its frame by `clientHeight` instead of `offsetHeight`; `InfiniteTable` in a frame behaves the same in a browser. A test that fakes the frame's height (jsdom) sets both.
+- Upgrade: take lucide-react 1 in the product as well, so it bundles one copy. The old icon names stay valid in Lucide 1 as aliases, the brand icons (`Github`, `Slack` and the like) are gone. Renamed in the stories and pattern screens, old → new, same drawing:
+
+  | 0.x name | 1.x name |
+  | --- | --- |
+  | `AlertCircle` | `CircleExclamationPoint` |
+  | `AlertTriangle` | `TriangleExclamationPoint` |
+  | `OctagonAlert` | `OctagonExclamationPoint` |
+  | `ShieldAlert` | `ShieldExclamationPoint` |
+  | `CheckCircle2` | `CircleCheck` |
+  | `MoreHorizontal`, `MoreVertical` | `Ellipsis`, `EllipsisVertical` |
+  | `Building2` | `BuildingComplex` |
+  | `FileCheck2` | `FileCheckCorner` |
+  | `Link2` | `LinkHorizontal` |
+  | `Trash2` | `Trash` |
+
 ## 0.60.0
 
 - `hintTone="warn"` on `FieldHint` and every field that takes a `hint` (`ChoiceGroup`, `TextField`, `Select`, `DateField`, `TimeField`, `QuantityField` and the rest): the line under a control says what choosing there risks, before anyone chooses, with the warning icon in the status warn colour. The control stays valid, unlike `error`; the line stays the control's description, so a screen reader reads it with the control.

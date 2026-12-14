@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BadgeCheck, Download, FileText, Gauge, RefreshCw, ShieldAlert } from "lucide-react";
+import { BadgeCheck, Download, FileText, Gauge, RefreshCw, ShieldExclamationPoint } from "lucide-react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../actions/Button";
 import { Panel, PanelActions, PanelMeta } from "../../layout/page/Panel";
@@ -248,7 +248,7 @@ const contrast = (a: string, b: string) => {
 
 const rail = [
   { id: "overview", label: "Overview", icon: <Gauge />, badge: "", tone: "neutral" as const },
-  { id: "cases", label: "Cases", icon: <ShieldAlert />, badge: "3", tone: "alert" as const },
+  { id: "cases", label: "Cases", icon: <ShieldExclamationPoint />, badge: "3", tone: "alert" as const },
   { id: "reports", label: "Reports", icon: <FileText />, badge: "12", tone: "neutral" as const },
   { id: "licence", label: "Licence", icon: <BadgeCheck />, badge: "new", tone: "seal" as const },
 ];
