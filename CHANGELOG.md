@@ -2,6 +2,11 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.61.0
+
+- `NetworkGraph`: `onUp` and `upLabel` give the controls a button that goes back up to the level above, such as from a zone's networks to the zones. It stands first, before zoom in, and shows only with both props.
+- Upgrade: nothing breaks.
+
 ## 0.60.2
 
 - `Disclosure`: a folded disclosure inside an open one keeps its chevron pointing down. Only the open disclosure's own chevron turns, and only its own head keeps the open shading.

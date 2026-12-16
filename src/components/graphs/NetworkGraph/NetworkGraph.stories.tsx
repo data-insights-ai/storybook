@@ -56,6 +56,7 @@ const meta = {
     zoomInLabel: { control: "text" },
     zoomOutLabel: { control: "text" },
     fitLabel: { control: "text" },
+    upLabel: { control: "text" },
     height: { control: { type: "number", min: 240, step: 40 } },
     nodes: { control: "object" },
     edges: { control: "object" },
@@ -171,6 +172,24 @@ export const Networks: Story = {
  * marked and dims the rest, two hosts are new and the quiet ones are
  * folded into one node.
  */
+/** Below the zones the controls lead back up: the button goes to the level above. */
+export const WithTheWayUp: Story = {
+  args: {
+    title: "Networks in servers",
+    nodes: networkNodes,
+    edges: networkEdges,
+    onUp: fn(),
+    upLabel: "Up to the zones",
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const controls = canvasElement.querySelector<HTMLElement>(".di-netgraph-controls")!;
+    await expect(within(controls).getAllByRole("button")[0]).toHaveAccessibleName("Up to the zones");
+    await userEvent.click(canvas.getByRole("button", { name: "Up to the zones" }));
+    await expect(args.onUp).toHaveBeenCalledOnce();
+  },
+};
+
 export const Hosts: Story = {
   args: { title: "Hosts in 10.20.10.0/24", nodes: hostNodes, edges: hostEdges },
   play: async ({ canvasElement }) => {

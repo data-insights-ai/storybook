@@ -9,7 +9,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowUpLeft, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "../../actions/Button";
 import { Toolbar } from "../../actions/Toolbar";
 import { cx } from "../../../internal/cx";
@@ -79,6 +79,8 @@ export function NetworkGraph({
   zoomInLabel,
   zoomOutLabel,
   fitLabel,
+  onUp,
+  upLabel,
   className,
   children,
 }: {
@@ -98,6 +100,12 @@ export function NetworkGraph({
   zoomOutLabel: string;
   /** Names the button that fits the whole graph into view. */
   fitLabel: string;
+  /**
+   * Goes back up to the level above, such as from a zone's networks to the zones: a button first in the controls,
+   * shown only with `upLabel`, its name.
+   */
+  onUp?: () => void;
+  upLabel?: string;
   className?: string;
   /** `NetworkGraphLegend`, optional. */
   children?: ReactNode;
@@ -221,6 +229,11 @@ export function NetworkGraph({
   return (
     <div ref={frame} className={cx("di-netgraph", className)}>
       <Toolbar className="di-netgraph-controls">
+        {onUp && upLabel ? (
+          <Button variant="ghost" size="sm" iconOnly aria-label={upLabel} title={upLabel} onClick={onUp}>
+            <ArrowUpLeft aria-hidden />
+          </Button>
+        ) : null}
         <Button
           variant="ghost"
           size="sm"
