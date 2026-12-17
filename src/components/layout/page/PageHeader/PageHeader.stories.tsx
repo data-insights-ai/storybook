@@ -120,6 +120,35 @@ export const WithAction: Story = {
 };
 
 /**
+ * A record whose name is a sentence: over a lede the actions stand beside
+ * the lede, so the title has the whole row and stays on one line.
+ */
+export const LongTitle: Story = {
+  tags: ["pinned-viewport"],
+  globals: { viewport: { value: "desk", isRotated: false } },
+  args: { eyebrow: undefined, lede: "Nora Feld set up forwarding to an address outside the organization." },
+  render: (args) => (
+    <PageHeader {...args}>
+      <PageHeaderTitle>Mail forwarded outside the organization · Head office</PageHeaderTitle>
+      <PageHeaderStatus>{null}</PageHeaderStatus>
+      <PageHeaderAside>
+        <Button variant="secondary">Show on the network map</Button>
+        <Button>Open as a case</Button>
+      </PageHeaderAside>
+    </PageHeader>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const heading = canvas.getByRole("heading", { level: 1 });
+    const title = heading.getBoundingClientRect();
+    const action = canvas.getByRole("button", { name: "Show on the network map" }).getBoundingClientRect();
+    await expect(title.height).toBeLessThan(1.5 * parseFloat(getComputedStyle(heading).lineHeight));
+    await expect(title.right).toBeGreaterThan(action.left);
+    await expect(action.top).toBeGreaterThan(title.bottom - 1);
+  },
+};
+
+/**
  * On a phone the header is one column: the name, its state, the meta under
  * it, the action at full width, rather than a title squeezed to one word a
  * line.

@@ -102,6 +102,36 @@
     text-align: left;
   }
 
+  /*
+   * Over a lede the aside stands beside the lede, so a long title takes the
+   * whole row instead of wrapping beside an empty column. A state beside the
+   * name needs that row's end, so a wide header with one keeps its columns.
+   */
+  @container (width >= 56rem) {
+    .di-page-grid:has(> .di-page-aside):has(> .di-lede):not(:has(> .di-page-status:not(:empty))) {
+      grid-template-areas:
+        "crumbs crumbs crumbs"
+        "eyebrow eyebrow eyebrow"
+        "title title title"
+        "meta meta aside"
+        "lede lede aside"
+        "facts facts facts";
+    }
+  }
+
+  @container (40rem <= width < 56rem) {
+    .di-page-grid:has(> .di-page-aside):has(> .di-lede) {
+      grid-template-areas:
+        "crumbs crumbs"
+        "eyebrow eyebrow"
+        "title title"
+        "status aside"
+        "meta aside"
+        "lede aside"
+        "facts facts";
+    }
+  }
+
   .di-page-facts {
     grid-area: facts;
     min-width: 0;

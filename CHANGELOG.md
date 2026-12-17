@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.62.1
+
+- `PageHeader` (console tier): a title is measured to 960px instead of 680px (`--di-page-title-measure`).
+- `PageHeader` with a `lede` and a `PageHeaderAside`: the actions stand beside the lede only, so a long title takes the whole row instead of wrapping beside an empty column. On a header of 56rem or wider this holds while `PageHeaderStatus` is absent or empty; with a state beside the name the columns stay as they were. Below 40rem nothing changes.
+- Upgrade: nothing breaks. A screenshot of a page with a long title changes.
+
 ## 0.62.0
 
 - `DateField` and `DateRangePicker`: the calendar's month above the grid is a month select and a year select, so a month years away is two choices instead of many clicks on the month buttons. Both are native selects, reached by Tab and changed with the arrow keys. Years run from 50 before today to 10 after it, or from `min` to `max`; months outside `min` and `max` are not offered. The month shown is still announced as it changes.
