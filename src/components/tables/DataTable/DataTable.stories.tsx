@@ -332,6 +332,39 @@ export const Sortable: Story = {
 };
 
 /**
+ * Stacked as cards the columns are gone, and their heads with them: one
+ * button names the order, and its menu holds every sortable column.
+ * Choosing the column in force turns the order round. `TableHead sortLabel`
+ * gives the button its words.
+ */
+export const SortableStacked: Story = {
+  args: { caption: "Sources", narrow: "stack" },
+  render: (args) => (
+    <div style={{ maxWidth: 358 }}>
+      <SortableSources caption={args.caption} indexed={args.indexed ?? true} narrow={args.narrow} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const order = canvas.getByRole("button", { name: "Sort by Last seen" });
+    await expect(canvas.queryByRole("button", { name: "Host" })).toBeNull();
+    await expect(canvas.getByRole("columnheader", { name: "Last seen" })).toHaveAttribute("aria-sort", "descending");
+    await expect(order.closest(".di-table-sortbar")!.getBoundingClientRect().height).toBeLessThan(72);
+
+    await userEvent.click(order);
+    await expect(canvas.getByRole("menuitemradio", { name: "Last seen" })).toBeChecked();
+    await userEvent.click(canvas.getByRole("menuitemradio", { name: "Host" }));
+    await expect(order).toHaveAccessibleName("Sort by Host");
+    await expect(canvas.getByRole("columnheader", { name: "Host" })).toHaveAttribute("aria-sort", "descending");
+
+    await userEvent.click(order);
+    await userEvent.click(canvas.getByRole("menuitemradio", { name: "Host" }));
+    await expect(canvas.getByRole("columnheader", { name: "Host" })).toHaveAttribute("aria-sort", "ascending");
+    await expect(canvas.getAllByRole("row")[1]).toHaveTextContent("archive.example.com");
+  },
+};
+
+/**
  * `width="fill"` on one column hands it the width the others leave. Without
  * it a wide table spreads the spare room over every column; a bar or a
  * meter is the column that can use it.

@@ -133,7 +133,15 @@ type SortOrder = "ascending" | "descending";
  * fetches the page, so the server sorts every row rather than the slice
  * in hand; here the five sample rows stand in for that query.
  */
-export function SortableSources({ caption, indexed }: { caption: string; indexed: boolean }) {
+export function SortableSources({
+  caption,
+  indexed,
+  narrow,
+}: {
+  caption: string;
+  indexed: boolean;
+  narrow?: "scroll" | "stack";
+}) {
   const [by, setBy] = useState<SortKey>("seen");
   const [order, setOrder] = useState<SortOrder>("descending");
   const sortOn = (key: SortKey) => () => {
@@ -144,8 +152,8 @@ export function SortableSources({ caption, indexed }: { caption: string; indexed
   const state = (key: SortKey) => (key === by ? order : "none");
 
   return (
-    <DataTable caption={caption} indexed={indexed}>
-      <TableHead>
+    <DataTable caption={caption} indexed={indexed} narrow={narrow}>
+      <TableHead sortLabel="Sort by">
         <TableColumn index={true}>Ordinal</TableColumn>
         <TableColumn sort={state("host")} onSort={sortOn("host")}>
           Host

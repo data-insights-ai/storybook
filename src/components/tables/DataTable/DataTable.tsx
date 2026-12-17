@@ -14,6 +14,7 @@ import {
 import { cx } from "../../../internal/cx";
 import { FilterBar } from "../../actions/FilterBar";
 import { Toolbar } from "../../actions/Toolbar";
+import { SortBar } from "./columns/SortBar";
 import { wholeColumns } from "./columns/wholeColumns";
 import { useFrame } from "./frame";
 import "./DataTable.css";
@@ -72,7 +73,9 @@ import "./DataTable.css";
  * says there is more.
  * `narrow="stack"` lays each row out as a card instead: unlabelled cells run
  * on and wrap like words, a cell with a `label` takes a line of its own with
- * its column's name in front, and the ordinal keeps the left edge.
+ * its column's name in front, and the ordinal keeps the left edge. With
+ * `TableHead sortLabel` one button then holds the order in place of the
+ * sortable heads, which would stand under each other above the first card.
  */
 export function DataTable({
   caption,
@@ -137,6 +140,7 @@ export function DataTable({
   const rowHeader = rowHeaderColumn(grid);
   const indexColumn = hasIndexColumn(grid);
   const empty = holdsEmpty(grid);
+  const sortLabel = narrow === "stack" ? headSortLabel(grid) : "";
   const framed = maxRows !== undefined;
   const stack = narrow === "stack";
   const scroll = useRef<HTMLDivElement>(null);
@@ -147,6 +151,7 @@ export function DataTable({
       className={cx(
         "di-table-wrap",
         stack && "is-stackable",
+        sortLabel !== "" && "has-sortbar",
         overflowing && "is-overflowing",
         moreStart && "is-more-start",
         moreEnd && "is-more-end",
@@ -156,6 +161,7 @@ export function DataTable({
       style={framed ? ({ "--di-table-frame-rows": maxRows } as CSSProperties) : undefined}
     >
       {toolbar.length > 0 ? <div className="di-table-toolbar">{toolbar}</div> : null}
+      {sortLabel !== "" && !empty ? <SortBar label={sortLabel} columns={headColumns(grid)} /> : null}
       {/*
         The frame scrolls, not the page. A region that scrolls has to be
         reachable from the keyboard, so it takes a tab stop then, and only
@@ -186,17 +192,19 @@ export function DataTable({
                 ))}
               </colgroup>
             ) : null}
-            <StackContext.Provider value={stack}>
-              <MeasuredContext.Provider value={widths !== undefined}>
-                <IndexColumnContext.Provider value={indexColumn}>
-                  <FillColumnContext.Provider value={fill}>
-                    <RowHeaderColumnContext.Provider value={rowHeader}>
-                      <PinContext.Provider value={{ through, offsets }}>{grid}</PinContext.Provider>
-                    </RowHeaderColumnContext.Provider>
-                  </FillColumnContext.Provider>
-                </IndexColumnContext.Provider>
-              </MeasuredContext.Provider>
-            </StackContext.Provider>
+            <SortBarContext.Provider value={sortLabel !== ""}>
+              <StackContext.Provider value={stack}>
+                <MeasuredContext.Provider value={widths !== undefined}>
+                  <IndexColumnContext.Provider value={indexColumn}>
+                    <FillColumnContext.Provider value={fill}>
+                      <RowHeaderColumnContext.Provider value={rowHeader}>
+                        <PinContext.Provider value={{ through, offsets }}>{grid}</PinContext.Provider>
+                      </RowHeaderColumnContext.Provider>
+                    </FillColumnContext.Provider>
+                  </IndexColumnContext.Provider>
+                </MeasuredContext.Provider>
+              </StackContext.Provider>
+            </SortBarContext.Provider>
           </table>
         </div>
         {moreStart ? (
@@ -247,6 +255,8 @@ function controls(row: Element) {
 }
 
 const StackContext = createContext(false);
+/* Whether a `SortBar` takes the sortable heads' place once the rows are stacked. */
+const SortBarContext = createContext(false);
 const MeasuredContext = createContext(false);
 /* Which column fills, and which column a cell is in: the filling column's cells wrap, every other cell keeps its line. */
 const FillColumnContext = createContext(-1);
@@ -271,9 +281,17 @@ function usePin(pinned: boolean) {
   };
 }
 
-function headColumns(grid: ReactNode[]) {
+function headOf(grid: ReactNode[]) {
   const head = grid.find((child) => isValidElement(child) && child.type === TableHead);
-  return isValidElement<{ children?: ReactNode }>(head) ? Children.toArray(head.props.children) : [];
+  return isValidElement<{ children?: ReactNode; sortLabel?: string }>(head) ? head.props : undefined;
+}
+
+function headColumns(grid: ReactNode[]) {
+  return Children.toArray(headOf(grid)?.children);
+}
+
+function headSortLabel(grid: ReactNode[]) {
+  return headOf(grid)?.sortLabel ?? "";
 }
 
 function hasIndexColumn(grid: ReactNode[]) {
@@ -374,7 +392,16 @@ export function TableFooter({ children }: { children: ReactNode }) {
 /**
  * The header row of a `DataTable`, holding one `TableColumn` per column.
  */
-export function TableHead({ children }: { children: ReactNode }) {
+export function TableHead({
+  children,
+}: {
+  children: ReactNode;
+  /**
+   * "Sort by", in the reader's language. In a `narrow="stack"` table whose rows are stacked, one button then names
+   * the order and its menu holds the sortable columns; without it their heads stay above the first card.
+   */
+  sortLabel?: string;
+}) {
   const group = useRole("rowgroup");
   const row = useRole("row");
   return (
@@ -431,6 +458,7 @@ export function TableColumn({
 }) {
   const role = useRole("columnheader");
   const pin = usePin(pinned);
+  const sortBar = useContext(SortBarContext);
   if (index) {
     return (
       <th scope="col" role={role} className="di-table-index">
@@ -461,10 +489,14 @@ export function TableColumn({
       data-pinned={pinned || undefined}
     >
       {onSort ? (
-        <button type="button" className="di-table-sort-btn di-hit" onClick={onSort}>
-          {children}
-          {arrow}
-        </button>
+        <>
+          <button type="button" className="di-table-sort-btn di-hit" onClick={onSort}>
+            {children}
+            {arrow}
+          </button>
+          {/* Stacked, the bar sorts and the button is gone: the head still says its name. */}
+          {sortBar ? <span className="di-table-sort-name">{children}</span> : null}
+        </>
       ) : (
         <>
           {children}

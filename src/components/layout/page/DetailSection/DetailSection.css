@@ -55,6 +55,38 @@
     gap: var(--di-gap-8);
   }
 
+  /*
+   * On a phone a lede beside the Edit button would break after a few words
+   * with nothing under the button: there it runs the whole width under the
+   * title and the button. Other actions may be wide, and then drop below
+   * the lede as they are.
+   */
+  .di-detail-section-head.is-edit-only {
+    container-type: inline-size;
+  }
+
+  @container (18rem <= width < 30rem) {
+    .di-detail-section-head.is-edit-only > .di-detail-section-heading {
+      display: contents;
+    }
+
+    .di-detail-section-head.is-edit-only .di-detail-section-title {
+      flex: 1 1 0;
+      align-self: center;
+      min-width: 0;
+    }
+
+    .di-detail-section-head.is-edit-only > .di-detail-section-actions {
+      order: 1;
+    }
+
+    .di-detail-section-head.is-edit-only .di-detail-section-lede {
+      flex: 0 0 100%;
+      order: 2;
+      margin-top: 0;
+    }
+  }
+
   .di-detail-section-body {
     display: flex;
     flex-direction: column;

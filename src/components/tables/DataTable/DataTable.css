@@ -546,6 +546,16 @@
     height: var(--di-icon-sm);
   }
 
+  /* The order of a stacked register; where the rows are a grid, its heads hold it. */
+  .di-table-sortbar,
+  .di-table-sort-name {
+    display: none;
+  }
+
+  .di-table-sortbar-label {
+    color: var(--di-text-muted);
+  }
+
   /*
    * A stacked row: on a narrow frame the cells run on like words and wrap,
    * so short values share a line and prose takes one of its own. The
@@ -814,6 +824,25 @@
       padding-top: 0 !important;
     }
 
+    .di-table-sortbar {
+      display: flex;
+      align-items: center;
+      padding: var(--di-gap-12) var(--di-table-edge);
+      border-bottom: 1px solid var(--di-border);
+      background: var(--di-table-head-bg);
+    }
+
+    /* The bar's menu sorts, so the heads are read, not shown. */
+    .di-table-wrap.has-sortbar .di-table-sort-btn {
+      display: none;
+    }
+
+    .di-table-wrap.has-sortbar .di-table-sort-name {
+      display: inline;
+    }
+
+    .di-table-wrap.is-stackable.has-sortbar thead:not(:has(input)),
+    .di-table-wrap.is-stackable.has-sortbar thead th:not(:has(input)):not(.di-table-index),
     .di-table-wrap.is-stackable thead:not(:has(.di-table-sort-btn, input)),
     .di-table-wrap.is-stackable thead th:not(:has(.di-table-sort-btn, input)):not(.di-table-index) {
       position: absolute;

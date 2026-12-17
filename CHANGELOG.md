@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.63.0
+
+- `TableHead` takes `sortLabel` ("Sort by", in the reader's language). In a `narrow="stack"` table whose rows are stacked as cards, one button then names the order and its menu holds the sortable columns; choosing the column in force turns the order round. Without `sortLabel` the sortable heads stay under each other above the first card, as before. Wider, where the rows are a grid, nothing changes.
+- `DetailSection`: on a section narrower than 30rem whose only action is Edit, the `lede` runs the whole width under the title and the button instead of breaking beside the button.
+- Upgrade: nothing breaks. Pass `sortLabel` to the `TableHead` of a stacked table with `onSort` columns: `<TableHead sortLabel="Sort by">`.
+
 ## 0.62.1
 
 - `PageHeader` (console tier): a title is measured to 960px instead of 680px (`--di-page-title-measure`).

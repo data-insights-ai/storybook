@@ -69,6 +69,26 @@ export const ReadThenEdit: Story = {
   },
 };
 
+/** On a phone the lede runs the whole width under the title and Edit, not a few words a line beside the button. */
+export const Narrow: Story = {
+  args: { title: "Operations", lede: "The time zone that reports, schedules and business hours run in." },
+  render: (args) => (
+    <div style={{ maxWidth: 358 }}>
+      <Editable {...args} />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const title = canvas.getByRole("heading", { name: "Operations" }).getBoundingClientRect();
+    const edit = canvas.getByRole("button", { name: "Edit" }).getBoundingClientRect();
+    const lede = canvas.getByText(/^The time zone/).getBoundingClientRect();
+    await expect(edit.left).toBeGreaterThan(title.left);
+    await expect(Math.abs(edit.top + edit.height / 2 - (title.top + title.height / 2))).toBeLessThan(2);
+    await expect(lede.top).toBeGreaterThanOrEqual(edit.bottom);
+    await expect(lede.right).toBeGreaterThan(edit.left);
+  },
+};
+
 /** A section that only reads, with its own action beside the title. */
 export const WithActions: Story = {
   args: { title: "Domains", lede: "Addresses at these domains sign in through this connection.", editLabel: "" },
