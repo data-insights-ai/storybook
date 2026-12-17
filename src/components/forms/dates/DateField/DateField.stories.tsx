@@ -66,12 +66,47 @@ export const PickFromCalendar: Story = {
   play: async ({ canvasElement, args }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: /Choose a date/ }));
     const page = within(canvasElement.ownerDocument.body);
-    const month = page.getByText("October 2026", { selector: ".di-calendar-heading" });
+    const month = page.getByText("October 2026", { selector: ".di-calendar-live" });
     await expect(month).toHaveAttribute("aria-live", "polite");
     await expect(page.getByRole("dialog").querySelector("h1, h2, h3, h4, h5, h6, [role='heading']")).toBeNull();
     await userEvent.click(page.getByRole("button", { name: /20 October 2026/ }));
     await expect(args.onChange).toHaveBeenLastCalledWith("2026-10-20");
     await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+  },
+};
+
+/**
+ * A day years back is two choices away: the month and the year above the grid are selects, reached by Tab and
+ * changed with the arrow keys or a pointer. Both fit between the month buttons, within the grid's width.
+ */
+export const JumpToYear: Story = {
+  args: { value: "2026-10-12" },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: /Choose a date/ }));
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.selectOptions(page.getByRole("combobox", { name: "Year" }), "2018");
+    await userEvent.selectOptions(page.getByRole("combobox", { name: "Month" }), "8");
+    await waitFor(() => expect(page.getByText("August 2018", { selector: ".di-calendar-live" })).toBeInTheDocument());
+    const head = canvasElement.ownerDocument.querySelector(".di-calendar-head")!.getBoundingClientRect();
+    const grid = canvasElement.ownerDocument.querySelector(".di-calendar-grid")!.getBoundingClientRect();
+    await expect(head.width).toBeLessThanOrEqual(grid.width + 1);
+    await userEvent.click(page.getByRole("button", { name: /14 August 2018/ }));
+    await expect(args.onChange).toHaveBeenLastCalledWith("2018-08-14");
+  },
+};
+
+/** The years end at `min` and `max`, and a month outside them is not offered. */
+export const JumpBounded: Story = {
+  args: { value: "2026-10-20", min: "2025-03-10", max: "2026-11-30" },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: /Choose a date/ }));
+    const page = within(canvasElement.ownerDocument.body);
+    const year = page.getByRole("combobox", { name: "Year" });
+    await expect([...year.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["2026", "2025"]);
+    await userEvent.selectOptions(year, "2025");
+    const month = page.getByRole("combobox", { name: "Month" });
+    await expect(month.querySelector('option[value="2"]')).toBeDisabled();
+    await expect(month.querySelector('option[value="3"]')).toBeEnabled();
   },
 };
 
@@ -177,7 +212,7 @@ export const German: Story = {
   play: async ({ canvasElement }) => {
     await userEvent.click(within(canvasElement).getByRole("button", { name: "Datum wählen" }));
     const page = within(canvasElement.ownerDocument.body);
-    await waitFor(() => expect(page.getByText("Oktober 2026", { selector: ".di-calendar-heading" })).toBeVisible());
+    await waitFor(() => expect(page.getByText("Oktober 2026", { selector: ".di-calendar-live" })).toBeVisible());
     const control = canvasElement.querySelector(".di-date-control")!.getBoundingClientRect();
     const popup = canvasElement.ownerDocument.querySelector(".di-date-field-popover")!;
     await waitFor(() => expect(getComputedStyle(popup).opacity).toBe("1"));

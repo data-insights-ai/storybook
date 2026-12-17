@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type CalendarDate, startOfMonth } from "@internationalized/date";
 import { DayPicker, getDefaultClassNames, type Matcher } from "react-day-picker";
 import { CalendarDay } from "./CalendarDay";
+import { CalendarHeading } from "./CalendarHeading";
 import { calendarText, fromDate, toDate } from "./calendarText";
 
 export type DayRange = { start: CalendarDate; end: CalendarDate };
@@ -16,7 +17,7 @@ const ordered = (a: CalendarDate, b: CalendarDate): DayRange =>
 
 /**
  * One or two month grids under one header: the previous and next buttons
- * and the months shown. Arrows move by day and week, Page Up and Page Down
+ * and a month and a year select, which jump to any month at once. Arrows move by day and week, Page Up and Page Down
  * by month (with Shift by year), Home and End to the month's first and last
  * day, Enter picks. A range is picked as two days; between them the band
  * follows the pointer or the focus.
@@ -49,7 +50,7 @@ export function MonthCalendar({
   /** Where the keyboard starts; its month is shown first. A newly selected last day takes over. */
   focusDay: CalendarDate;
   onSelect: (range: DayRange) => void;
-  labels: { previous: string; next: string };
+  labels: { previous: string; next: string; month?: string; year?: string };
   /** Read before each month's name. */
   gridLabel?: string;
   className?: string;
@@ -101,8 +102,20 @@ export function MonthCalendar({
         >
           <ChevronLeft aria-hidden />
         </button>
-        <div className="di-calendar-heading" aria-live="polite">
-          {text.heading(toDate(month), toDate(last))}
+        <div className="di-calendar-heading">
+          <span className="di-calendar-live di-sr" aria-live="polite">
+            {text.heading(toDate(month), toDate(last))}
+          </span>
+          <CalendarHeading
+            month={month}
+            locale={locale}
+            today={today}
+            min={min}
+            max={max}
+            labels={{ month: labels.month ?? "Month", year: labels.year ?? "Year" }}
+            onMonth={setMonth}
+          />
+          {months > 1 ? <span aria-hidden>– {text.month(toDate(last))}</span> : null}
         </div>
         <button
           type="button"

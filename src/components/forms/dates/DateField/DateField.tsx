@@ -19,12 +19,17 @@ export type DateFieldLabels = {
   calendar: string;
   previous: string;
   next: string;
+  /** The calendar's month and year selects. */
+  month?: string;
+  year?: string;
 };
 
 export const defaultDateFieldLabels = {
   calendar: "Choose a date",
   previous: "Previous month",
   next: "Next month",
+  month: "Month",
+  year: "Year",
 } satisfies DateFieldLabels;
 
 /**

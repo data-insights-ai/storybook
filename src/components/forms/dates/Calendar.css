@@ -14,11 +14,23 @@
   }
 
   .di-calendar-heading {
+    display: flex;
     flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: var(--di-gap-4);
     margin: 0;
     font-size: var(--di-font-size-400);
     font-weight: var(--di-weight-semibold);
-    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* The month and year selects: as narrow as their longest choice, so both fit between the month buttons. */
+  .di-calendar-select .di-select-control {
+    inline-size: auto;
+    min-inline-size: 0;
+    padding-inline: var(--di-gap-8) calc(var(--di-icon-md) + var(--di-gap-8));
+    font-weight: inherit;
   }
 
   .di-calendar-nav {

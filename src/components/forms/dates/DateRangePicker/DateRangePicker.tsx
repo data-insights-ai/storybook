@@ -43,6 +43,9 @@ export type DateRangeLabels = Record<DateRangePreset, string> & {
   dialog: string;
   previous: string;
   next: string;
+  /** The calendar's month and year selects. */
+  month?: string;
+  year?: string;
   setTimes: string;
   fromTime: string;
   toTime: string;
@@ -72,6 +75,8 @@ export const defaultDateRangeLabels = {
   dialog: "Choose a period",
   previous: "Previous month",
   next: "Next month",
+  month: "Month",
+  year: "Year",
   setTimes: "Set times",
   fromTime: "From",
   toTime: "Until",

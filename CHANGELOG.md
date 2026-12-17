@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.62.0
+
+- `DateField` and `DateRangePicker`: the calendar's month above the grid is a month select and a year select, so a month years away is two choices instead of many clicks on the month buttons. Both are native selects, reached by Tab and changed with the arrow keys. Years run from 50 before today to 10 after it, or from `min` to `max`; months outside `min` and `max` are not offered. The month shown is still announced as it changes.
+- New optional labels `month` and `year` (default "Month" and "Year") name the selects in `DateFieldLabels` and `DateRangeLabels`.
+- Upgrade: nothing breaks. Pass `month` and `year` in the product's language.
+
 ## 0.61.0
 
 - `NetworkGraph`: `onUp` and `upLabel` give the controls a button that goes back up to the level above, such as from a zone's networks to the zones. It stands first, before zoom in, and shows only with both props.
