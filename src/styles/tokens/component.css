@@ -226,7 +226,8 @@
     --di-token-remove: calc(var(--di-token-h) - var(--di-space-4));
     /* end actions, forms */
     /* layout, overlays, shell, inference */
-    --di-page-title-measure: 960px;
+    /* A console title is measured by its row and the page's actions beside it, not by a fixed cap. */
+    --di-page-title-measure: none;
     --di-content-max: 1440px;
     --di-numbered-col: 36px;
     --di-hero-lead-min: 180px;

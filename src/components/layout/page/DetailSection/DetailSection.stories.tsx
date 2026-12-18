@@ -89,6 +89,34 @@ export const Narrow: Story = {
   },
 };
 
+/** On a phone a section's one action other than Edit, such as one that opens a side `Dialog`, takes the lede under it too. */
+export const NarrowWithAction: Story = {
+  args: {
+    title: "Notification e-mail",
+    lede: "Subject and text of the notification e-mails for each kind of event and language.",
+    editLabel: "",
+  },
+  render: (args) => (
+    <div style={{ maxWidth: 358 }}>
+      <DetailSection {...args}>
+        <DetailSectionActions>
+          <Button variant="secondary" size="sm">
+            Edit texts
+          </Button>
+        </DetailSectionActions>
+        <p>Every kind of event uses the built-in text.</p>
+      </DetailSection>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const action = canvas.getByRole("button", { name: "Edit texts" }).getBoundingClientRect();
+    const lede = canvas.getByText(/^Subject and text/).getBoundingClientRect();
+    await expect(lede.top).toBeGreaterThanOrEqual(action.bottom);
+    await expect(lede.right).toBeGreaterThan(action.left);
+  },
+};
+
 /** A section that only reads, with its own action beside the title. */
 export const WithActions: Story = {
   args: { title: "Domains", lede: "Addresses at these domains sign in through this connection.", editLabel: "" },

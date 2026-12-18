@@ -56,31 +56,32 @@
   }
 
   /*
-   * On a phone a lede beside the Edit button would break after a few words
-   * with nothing under the button: there it runs the whole width under the
-   * title and the button. Other actions may be wide, and then drop below
-   * the lede as they are.
+   * On a phone a lede beside the section's one action (Edit, or a button
+   * that opens a side Dialog) would break after a few words with nothing
+   * under the button: there it runs the whole width under the title and the
+   * action. Several actions may be wide, and then drop below the lede as
+   * they are.
    */
-  .di-detail-section-head.is-edit-only {
+  .di-detail-section-head:has(> .di-detail-section-actions > :only-child) {
     container-type: inline-size;
   }
 
   @container (18rem <= width < 30rem) {
-    .di-detail-section-head.is-edit-only > .di-detail-section-heading {
+    .di-detail-section-head:has(> .di-detail-section-actions > :only-child) > .di-detail-section-heading {
       display: contents;
     }
 
-    .di-detail-section-head.is-edit-only .di-detail-section-title {
+    .di-detail-section-head:has(> .di-detail-section-actions > :only-child) .di-detail-section-title {
       flex: 1 1 0;
       align-self: center;
       min-width: 0;
     }
 
-    .di-detail-section-head.is-edit-only > .di-detail-section-actions {
+    .di-detail-section-head:has(> .di-detail-section-actions > :only-child) > .di-detail-section-actions {
       order: 1;
     }
 
-    .di-detail-section-head.is-edit-only .di-detail-section-lede {
+    .di-detail-section-head:has(> .di-detail-section-actions > :only-child) .di-detail-section-lede {
       flex: 0 0 100%;
       order: 2;
       margin-top: 0;

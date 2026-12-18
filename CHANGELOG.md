@@ -2,6 +2,13 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.63.1
+
+- `PageHeader` (console tier): a title is no longer capped at 960px (`--di-page-title-measure` is `none`): without a `PageHeaderAside` it stays on one line while the row has room.
+- `PageHeader` with a `PageHeaderAside`: the actions keep their column beside the title again, also over a `lede`, so a long title wraps at their left edge into two even lines instead of running above the buttons. This takes back the whole-row title of 0.62.1.
+- `DetailSection`: on a section narrower than 30rem the `lede` runs under the title and the button whenever the section has one action, also one from `DetailSectionActions` (such as a button that opens a side `Dialog`), not only Edit.
+- Upgrade: nothing breaks; a product may still set `--di-page-title-measure`. A screenshot of a page with a long title, or of such a section on a phone, changes.
+
 ## 0.63.0
 
 - `TableHead` takes `sortLabel` ("Sort by", in the reader's language). In a `narrow="stack"` table whose rows are stacked as cards, one button then names the order and its menu holds the sortable columns; choosing the column in force turns the order round. Without `sortLabel` the sortable heads stay under each other above the first card, as before. Wider, where the rows are a grid, nothing changes.

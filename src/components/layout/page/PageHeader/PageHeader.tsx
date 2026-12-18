@@ -23,8 +23,8 @@ import "./PageHeader.css";
  * eyebrow's place: with crumbs the eyebrow is not drawn), the `eyebrow`, `PageHeaderTitle` with `PageHeaderStatus` beside it,
  * `PageHeaderMeta`, the `lede`, `PageHeaderFacts` (a record's key facts),
  * and `PageHeaderAside` at the right (a list or record page's one primary
- * action; an overview has none; over a `lede` it stands beside the lede and
- * leaves the title its row). The frame places every slot with grid
+ * action; an overview has none; a long title wraps at its left edge rather
+ * than running above it). The frame places every slot with grid
  * areas, so they may be written in any order.
  *
  * Content rules: no kicker, no claim, no button besides the one primary

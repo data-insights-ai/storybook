@@ -29,7 +29,8 @@
   }
 
   .di-page-grid:has(> .di-page-aside) {
-    /* The meta line spans the title and the status; the slack goes after the status, so the pill stays beside the name. */
+    /* The meta line spans the title and the status; the slack goes after the status, so the pill stays beside the name.
+       The actions keep their column from the title's row down, so a long title wraps before them, never above them. */
     grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
     grid-template-areas:
       "crumbs crumbs crumbs"
@@ -100,23 +101,6 @@
     margin-top: var(--di-gap-8);
     padding-left: 0;
     text-align: left;
-  }
-
-  /*
-   * Over a lede the aside stands beside the lede, so a long title takes the
-   * whole row instead of wrapping beside an empty column. A state beside the
-   * name needs that row's end, so a wide header with one keeps its columns.
-   */
-  @container (width >= 56rem) {
-    .di-page-grid:has(> .di-page-aside):has(> .di-lede):not(:has(> .di-page-status:not(:empty))) {
-      grid-template-areas:
-        "crumbs crumbs crumbs"
-        "eyebrow eyebrow eyebrow"
-        "title title title"
-        "meta meta aside"
-        "lede lede aside"
-        "facts facts facts";
-    }
   }
 
   @container (40rem <= width < 56rem) {

@@ -70,7 +70,7 @@ export function DetailSection({
   useShortcutKeys(canEdit);
   return (
     <section className={cx(surfaceClass({ padded: false }), "di-detail-section")} aria-labelledby={titleId}>
-      <header className={cx("di-detail-section-head", canEdit && actions.length === 0 && "is-edit-only")}>
+      <header className="di-detail-section-head">
         <div className="di-detail-section-heading">
           <Title className="di-detail-section-title" id={titleId}>
             {title}

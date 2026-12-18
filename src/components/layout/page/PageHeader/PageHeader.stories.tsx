@@ -120,8 +120,8 @@ export const WithAction: Story = {
 };
 
 /**
- * A record whose name is a sentence: over a lede the actions stand beside
- * the lede, so the title has the whole row and stays on one line.
+ * A record whose name is a sentence: the title wraps at the actions' left
+ * edge into two even lines, so it never runs above the buttons.
  */
 export const LongTitle: Story = {
   tags: ["pinned-viewport"],
@@ -129,7 +129,7 @@ export const LongTitle: Story = {
   args: { eyebrow: undefined, lede: "Nora Feld set up forwarding to an address outside the organization." },
   render: (args) => (
     <PageHeader {...args}>
-      <PageHeaderTitle>Mail forwarded outside the organization · Head office</PageHeaderTitle>
+      <PageHeaderTitle>New host using a service only a few hosts use outside · file-server-02</PageHeaderTitle>
       <PageHeaderStatus>{null}</PageHeaderStatus>
       <PageHeaderAside>
         <Button variant="secondary">Show on the network map</Button>
@@ -142,9 +142,10 @@ export const LongTitle: Story = {
     const heading = canvas.getByRole("heading", { level: 1 });
     const title = heading.getBoundingClientRect();
     const action = canvas.getByRole("button", { name: "Show on the network map" }).getBoundingClientRect();
-    await expect(title.height).toBeLessThan(1.5 * parseFloat(getComputedStyle(heading).lineHeight));
-    await expect(title.right).toBeGreaterThan(action.left);
-    await expect(action.top).toBeGreaterThan(title.bottom - 1);
+    const line = parseFloat(getComputedStyle(heading).lineHeight);
+    await expect(title.height).toBeGreaterThan(1.5 * line);
+    await expect(title.height).toBeLessThan(2.5 * line);
+    await expect(title.right).toBeLessThanOrEqual(action.left);
   },
 };
 
