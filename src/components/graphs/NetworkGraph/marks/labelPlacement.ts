@@ -1,5 +1,5 @@
 import type { NetworkGraphNode } from "../layout/graph";
-import type { Box } from "../layout/layout";
+import type { Box } from "../../view";
 import { truncated } from "./truncated";
 
 // What a label's box measures before it is drawn: wide enough for the type it is set in.

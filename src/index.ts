@@ -248,6 +248,16 @@ export { SealMark, SealValue } from "./components/status/SealValue";
 export { TickRule } from "./components/text/blocks/TickRule";
 export type { SealState } from "./components/status/SealValue";
 export { SearchField } from "./components/forms/text/SearchField";
+export { addFlowStep, FlowEditor, flowEditorLabels, moveFlowStep } from "./components/graphs/FlowEditor";
+export type {
+  FlowBranch,
+  FlowEditorLabels,
+  FlowKind,
+  FlowPlace,
+  FlowStep,
+  FlowStepState,
+  FlowTrigger,
+} from "./components/graphs/FlowEditor";
 export { NetworkGraph, NetworkGraphLegend } from "./components/graphs/NetworkGraph";
 export type {
   NetworkGraphEdge,

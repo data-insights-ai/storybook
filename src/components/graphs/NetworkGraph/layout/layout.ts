@@ -8,12 +8,11 @@ import {
   type SimulationLinkDatum,
   type SimulationNodeDatum,
 } from "d3-force";
+import type { Box } from "../../view";
 import { drawnEdges, radiiOf, type NetworkGraphEdge, type NetworkGraphNode } from "./graph";
 
 /** Where a node sits, in layout units (pixels at zoom 1), and how large it is drawn. */
 export type Placed = { x: number; y: number; r: number };
-
-export type Box = { left: number; top: number; right: number; bottom: number };
 
 const TICKS = 300;
 const SEED = 0x2f6b;

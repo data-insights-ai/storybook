@@ -21,9 +21,16 @@ import { EdgeLabel, edgeEnds, GraphEdge } from "./marks/GraphEdge";
 import { GraphNode, NodeLabel } from "./marks/GraphNode";
 import { labelledNodes } from "./marks/labelPlacement";
 import { NodeShape } from "./marks/NodeShape";
-import { nextInDirection, type Direction } from "./view/direction";
-import { usePanZoom } from "./view/usePanZoom";
-import { canZoomIn, canZoomOut, centreOn, zoomAt, ZOOM_STEP } from "./view/viewport";
+import {
+  canZoomIn,
+  canZoomOut,
+  centreOn,
+  nextInDirection,
+  usePanZoom,
+  zoomAt,
+  ZOOM_STEP,
+  type Direction,
+} from "../view";
 import "./NetworkGraph.css";
 
 export type { NetworkGraphEdge, NetworkGraphNode, NetworkGraphNodeKind, NetworkGraphTone } from "./layout/graph";

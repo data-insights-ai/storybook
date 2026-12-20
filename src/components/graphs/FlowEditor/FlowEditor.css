@@ -1,0 +1,196 @@
+@layer components {
+  .di-flow {
+    display: grid;
+    gap: var(--di-gap-8);
+    min-width: 0;
+  }
+
+  /*
+   * The drawing fills its container's width; it never scrolls, it pans. Every
+   * mark is placed absolutely at its point of the view, at the view's zoom.
+   */
+  .di-flow-plot {
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .di-flow-plot:active {
+    cursor: grabbing;
+  }
+
+  .di-flow-lines {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  .di-flow-line {
+    fill: none;
+    stroke: var(--di-chart-baseline);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  .di-flow-join {
+    fill: var(--di-chart-baseline);
+  }
+
+  /* A branch's label stands on its line, on a ground of the surface's colour. */
+  .di-flow-branch {
+    position: absolute;
+    padding: 0 var(--di-gap-6);
+    border-radius: var(--di-radius-micro);
+    background: var(--di-bg-surface);
+    color: var(--di-mono-label-color);
+    font-family: var(--di-mono-label-family);
+    font-size: var(--di-mono-label-size);
+    font-weight: var(--di-mono-label-weight);
+    letter-spacing: var(--di-mono-label-tracking);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* A step: a card on the inset tone, its state on its edge as well as in its words. */
+  .di-flow-node {
+    --di-flow-edge: var(--di-border-strong);
+    position: absolute;
+    transform-origin: center;
+  }
+
+  .di-flow-node-body {
+    display: grid;
+    grid-template-areas:
+      "kind state problem"
+      "title title title";
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-content: center;
+    align-items: center;
+    gap: var(--di-gap-2) var(--di-gap-6);
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    /* di-lint-allow density: a drawing at a fixed scale; the layout sets the node's box in pixels in every density */
+    padding: var(--di-space-12);
+    border: 1px solid var(--di-flow-edge);
+    border-radius: var(--di-radius-control);
+    background: var(--di-bg-subtle);
+    color: var(--di-text);
+    cursor: pointer;
+  }
+
+  .di-flow-node-body:focus {
+    outline: none;
+  }
+
+  .di-flow-node-body:focus-visible {
+    outline: var(--di-focus-ring-width) solid var(--di-focus-ring-color);
+    outline-offset: var(--di-focus-ring-offset);
+  }
+
+  .di-flow-node-body[draggable="true"] {
+    cursor: grab;
+  }
+
+  .di-flow-node-body:hover {
+    --di-flow-edge: var(--di-text-muted);
+  }
+
+  /* Selection is a fill, so the focus ring stays the one ring round a step. */
+  .di-flow-node.is-selected .di-flow-node-body {
+    background: var(--di-bg-selected);
+  }
+
+  .di-flow-node.is-failed,
+  .di-flow-node.has-problem {
+    --di-flow-edge: var(--di-status-danger-dot);
+  }
+
+  .di-flow-node.is-skipped .di-flow-node-body {
+    border-style: dashed;
+    color: var(--di-text-muted);
+  }
+
+  .di-flow-node-kind {
+    grid-area: kind;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--di-mono-label-color);
+    font-family: var(--di-mono-label-family);
+    font-size: var(--di-mono-label-size);
+    font-weight: var(--di-mono-label-weight);
+    letter-spacing: var(--di-mono-label-tracking);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .di-flow-node-state {
+    grid-area: state;
+    display: flex;
+  }
+
+  .di-flow-node-problem {
+    grid-area: problem;
+    display: flex;
+    color: var(--di-status-danger-fg);
+  }
+
+  .di-flow-node-title {
+    grid-area: title;
+    overflow: hidden;
+    font-family: var(--di-font-ui);
+    font-size: var(--di-font-size-400);
+    font-weight: var(--di-weight-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .di-flow-node-actions {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + var(--di-gap-4));
+    translate: 0 -50%;
+  }
+
+  /* A drop point: its button on the line; while something is dragged, the band round it takes the drop. */
+  .di-flow-drop {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    border: 1px dashed transparent;
+    border-radius: var(--di-radius-control);
+    transform-origin: center;
+    pointer-events: none;
+    transition:
+      background-color var(--di-duration),
+      border-color var(--di-duration);
+  }
+
+  .di-flow-drop > * {
+    pointer-events: auto;
+  }
+
+  .di-flow.is-dragging .di-flow-drop.is-target {
+    border-color: var(--di-select);
+    pointer-events: auto;
+  }
+
+  .di-flow.is-dragging .di-flow-drop.is-over {
+    background: var(--di-bg-selected);
+  }
+
+  .di-flow.is-dragging .di-flow-drop.is-off {
+    visibility: hidden;
+  }
+
+  /* On a touch screen a mark zoomed out still keeps a finger's target. */
+  @media (pointer: coarse) {
+    .di-flow-plot .di-hit::after {
+      width: max(100%, calc(var(--di-target) / min(1, var(--di-flow-k, 1))));
+      height: max(100%, calc(var(--di-target) / min(1, var(--di-flow-k, 1))));
+    }
+  }
+}
