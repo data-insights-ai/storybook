@@ -30,6 +30,7 @@ import { layoutFlow, type PlacedDrop, type PlacedNode } from "./layout/flowLayou
 import {
   canMoveTo,
   listsOf,
+  moveFlowStep,
   placeOf,
   type FlowKind,
   type FlowList,
@@ -77,6 +78,29 @@ const still = (target: Element) => target.closest("button, [role=button], [dragg
 const listName = (list: FlowList, labels: FlowEditorLabels) =>
   list.owner ? labels.branchOf(list.owner.step.title, list.owner.label) : labels.mainFlow;
 
+/** An add or move asked of the caller, waiting for the steps it comes back as. */
+type Pending =
+  | { kind: "move"; id: string; branch: string | undefined; index: number; focus: boolean }
+  | { kind: "add"; at: FlowPlace; before: Set<string> };
+
+/**
+ * The step a pending add or move made, where it now stands: a moved step at
+ * the place it was sent to, or a step new to the flow at the place of the
+ * add. Null when the steps show no such change.
+ */
+function settled(asked: Pending, steps: FlowStep[]): { step: FlowStep; list: FlowList; index: number } | null {
+  if (asked.kind === "move") {
+    const now = placeOf(steps, asked.id);
+    if (!now || now.list.branch !== asked.branch || now.index !== asked.index) return null;
+    return { step: now.list.steps[now.index]!, list: now.list, index: now.index };
+  }
+  const list = listsOf(steps).find((l) => l.branch === asked.at.branch);
+  if (!list) return null;
+  const index = Math.min(list.steps.length - 1, Math.max(0, asked.at.index));
+  const step = list.steps[index];
+  return step && !asked.before.has(step.id) ? { step, list, index } : null;
+}
+
 /**
  * A flow of steps, drawn from top to bottom: a trigger, then the steps in
  * order; a step with branches (a condition, a parallel step) forks into
@@ -96,7 +120,10 @@ const listName = (list: FlowList, labels: FlowEditorLabels) =>
  * step be dragged onto a drop point; its menu moves it up, down or to the
  * end of another branch, and Alt with an arrow up or down does the same
  * from the keyboard. `moveFlowStep` and `addFlowStep` apply a change to a
- * tree of `FlowStep`s. Without either callback it is a run's view: each
+ * tree of `FlowStep`s. Once the steps come back with the change, a polite
+ * live region says where the step now stands, and a step moved from the
+ * keyboard keeps the focus; a change the caller did not make is not
+ * announced. Without either callback it is a run's view: each
  * step shows its `state` and nothing moves.
  *
  * Every step is a button named by its kind, title, state and problem: a
@@ -189,42 +216,67 @@ export function FlowEditor({
     [onMove, steps, lists, labels],
   );
 
-  const latest = useRef({ onSelect, onMove, movesOf, centres });
+  const latest = useRef({ steps, onSelect, onAdd, onMove, movesOf, centres });
   useLayoutEffect(() => {
-    latest.current = { onSelect, onMove, movesOf, centres };
+    latest.current = { steps, onSelect, onAdd, onMove, movesOf, centres };
   });
 
   const focusNode = (id: string) =>
     plot.current?.querySelector<HTMLElement>(`[data-flow-node="${CSS.escape(id)}"]`)?.focus();
-  // A step moved from the keyboard keeps the focus, though its element moves in the document.
-  const refocus = useRef<string | null>(null);
+  // What the last add or move asked for. The next change of the steps settles it: only a step that landed where it
+  // was sent is announced (WCAG 4.1.3) and, moved from the keyboard, keeps the focus, though its element moves in the
+  // document. A change the caller ignored or made otherwise is dropped there, so it never pulls the focus later.
+  const pending = useRef<Pending | null>(null);
+  const live = useRef<HTMLSpanElement | null>(null);
   useLayoutEffect(() => {
-    if (refocus.current === null) return;
-    const id = refocus.current;
-    refocus.current = null;
-    if (document.activeElement?.closest("[data-flow-node]")?.getAttribute("data-flow-node") !== id) focusNode(id);
-  }, [layout]);
+    const asked = pending.current;
+    pending.current = null;
+    const landed = asked ? settled(asked, steps) : null;
+    if (!asked || !landed) return;
+    const say = asked.kind === "move" ? labels.moved : labels.added;
+    if (live.current)
+      live.current.textContent = say(landed.step.title, landed.index + 1, listName(landed.list, labels));
+    const focused = document.activeElement?.closest("[data-flow-node]")?.getAttribute("data-flow-node");
+    if (asked.kind === "move" && asked.focus && focused !== landed.step.id) focusNode(landed.step.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- settles on a change of the steps only
+  }, [steps]);
+  const requestMove = useCallback((id: string, to: FlowPlace, focus: boolean) => {
+    const { steps, onMove } = latest.current;
+    const expected = placeOf(moveFlowStep(steps, id, to), id);
+    pending.current = expected
+      ? { kind: "move", id, branch: expected.list.branch, index: expected.index, focus }
+      : null;
+    onMove?.(id, to);
+  }, []);
+  const requestAdd = useCallback((kind: string, at: FlowPlace) => {
+    const { steps, onAdd } = latest.current;
+    const before = new Set(listsOf(steps).flatMap((list) => list.steps.map((step) => step.id)));
+    pending.current = { kind: "add", at, before };
+    onAdd?.(kind, at);
+  }, []);
 
   const onSelectNode = useCallback((id: string) => latest.current.onSelect?.(id), []);
-  const onMoveNode = useCallback((id: string, to: FlowPlace) => latest.current.onMove?.(id, to), []);
-  const onNodeKey = useCallback((event: KeyboardEvent<HTMLDivElement>, id: string) => {
-    const direction = KEYS[event.key];
-    if (direction && event.altKey) {
-      const moves = latest.current.movesOf(id);
-      const to = direction === "up" ? moves?.up : direction === "down" ? moves?.down : undefined;
-      if (!to) return;
-      event.preventDefault();
-      refocus.current = id;
-      latest.current.onMove?.(id, to);
-    } else if (direction) {
-      event.preventDefault();
-      const next = nextInDirection(id, direction, latest.current.centres);
-      if (next) focusNode(next);
-    } else if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      latest.current.onSelect?.(id);
-    }
-  }, []);
+  const onMoveNode = useCallback((id: string, to: FlowPlace) => requestMove(id, to, false), [requestMove]);
+  const onNodeKey = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>, id: string) => {
+      const direction = KEYS[event.key];
+      if (direction && event.altKey) {
+        const moves = latest.current.movesOf(id);
+        const to = direction === "up" ? moves?.up : direction === "down" ? moves?.down : undefined;
+        if (!to) return;
+        event.preventDefault();
+        requestMove(id, to, true);
+      } else if (direction) {
+        event.preventDefault();
+        const next = nextInDirection(id, direction, latest.current.centres);
+        if (next) focusNode(next);
+      } else if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        latest.current.onSelect?.(id);
+      }
+    },
+    [requestMove],
+  );
   const onMenuOpenChange = useCallback((key: string, open: boolean) => {
     setMenu((current) => (open ? key : current === key ? null : current));
   }, []);
@@ -261,9 +313,9 @@ export function FlowEditor({
     setDragged(null);
     setOver(null);
   }, []);
-  const latestDrag = useRef({ dragged, accepts, onAdd, onMove });
+  const latestDrag = useRef({ dragged, accepts });
   useLayoutEffect(() => {
-    latestDrag.current = { dragged, accepts, onAdd, onMove };
+    latestDrag.current = { dragged, accepts };
   });
   const onDragOver = useCallback((event: DragEvent<HTMLDivElement>, key: string, place: FlowPlace) => {
     const { dragged, accepts } = latestDrag.current;
@@ -275,15 +327,15 @@ export function FlowEditor({
   const onDragLeave = useCallback((key: string) => setOver((current) => (current === key ? null : current)), []);
   const onDrop = useCallback(
     (event: DragEvent<HTMLDivElement>, place: FlowPlace) => {
-      const { dragged, accepts, onAdd, onMove } = latestDrag.current;
+      const { dragged, accepts } = latestDrag.current;
       event.preventDefault();
       if (dragged && accepts(place)) {
-        if ("kind" in dragged) onAdd?.(dragged.kind, place);
-        else onMove?.(dragged.step, place);
+        if ("kind" in dragged) requestAdd(dragged.kind, place);
+        else requestMove(dragged.step, place, false);
       }
       endDrag();
     },
-    [endDrag],
+    [endDrag, requestAdd, requestMove],
   );
   const onNodeDragStart = useCallback(
     (event: DragEvent<HTMLDivElement>, id: string) => startDrag(event, { step: id }, id),
@@ -343,7 +395,7 @@ export function FlowEditor({
         over={over === placed.key}
         menuOpen={menu === `drop:${placed.key}`}
         onMenuOpenChange={(key, open) => onMenuOpenChange(`drop:${key}`, open)}
-        onAdd={(kind, place) => onAdd?.(kind, place)}
+        onAdd={requestAdd}
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
@@ -356,6 +408,7 @@ export function FlowEditor({
 
   return (
     <div ref={frame} className={cx("di-flow", dragged && "is-dragging", className)}>
+      <span ref={live} className="di-sr" aria-live="polite" />
       <Toolbar label={adding ? labels.palette : undefined} className="di-flow-controls">
         {adding
           ? kinds.map((kind) => (
@@ -365,7 +418,7 @@ export function FlowEditor({
                 size="sm"
                 draggable
                 aria-label={labels.addToEnd(kind.label)}
-                onClick={() => onAdd?.(kind.kind, { index: steps.length })}
+                onClick={() => requestAdd(kind.kind, { index: steps.length })}
                 onDragStart={(event) => startDrag(event, { kind: kind.kind }, kind.label)}
                 onDragEnd={endDrag}
               >

@@ -30,6 +30,10 @@ export type FlowEditorLabels = {
   states: Record<FlowStepState, string>;
   /** Read before a step's problem. */
   problem: string;
+  /** Announced once a step the editor moved stands at its new place: its title, its position from 1, its list. */
+  moved: (title: string, position: number, list: string) => string;
+  /** Announced once a step the editor added stands in the flow. */
+  added: (title: string, position: number, list: string) => string;
 };
 
 /** The words of a `FlowEditor` in English, German and Spanish. */
@@ -52,6 +56,8 @@ export const flowEditorLabels = {
     back: "Back",
     states: { waiting: "Waiting", running: "Running", done: "Done", failed: "Failed", skipped: "Skipped" },
     problem: "Problem",
+    moved: (title, position, list) => `Moved ${title} to position ${position} of ${list}`,
+    added: (title, position, list) => `Added ${title} at position ${position} of ${list}`,
   },
   de: {
     zoomIn: "Vergrößern",
@@ -77,6 +83,8 @@ export const flowEditorLabels = {
       skipped: "Übersprungen",
     },
     problem: "Problem",
+    moved: (title, position, list) => `${title} an Position ${position} von ${list} verschoben`,
+    added: (title, position, list) => `${title} an Position ${position} von ${list} hinzugefügt`,
   },
   es: {
     zoomIn: "Acercar",
@@ -96,5 +104,7 @@ export const flowEditorLabels = {
     back: "Atrás",
     states: { waiting: "En espera", running: "En curso", done: "Completado", failed: "Fallido", skipped: "Omitido" },
     problem: "Problema",
+    moved: (title, position, list) => `Paso ${title} movido a la posición ${position} de ${list}`,
+    added: (title, position, list) => `Paso ${title} añadido en la posición ${position} de ${list}`,
   },
 } satisfies Record<string, FlowEditorLabels>;

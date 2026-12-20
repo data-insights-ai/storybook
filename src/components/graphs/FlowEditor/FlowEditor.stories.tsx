@@ -5,12 +5,13 @@ import { Panel } from "../../layout/page/Panel";
 import { addFlowStep, FlowEditor, flowEditorLabels, moveFlowStep, type FlowPlace } from "./FlowEditor";
 import { nestedSteps, runSteps, runTrigger, sampleKinds, sampleSteps, sampleTrigger } from "./flowEditor.sample";
 
-type Props = ComponentProps<typeof FlowEditor> & { title: string; editable: boolean };
+type Props = ComponentProps<typeof FlowEditor> & { title: string; editable: boolean; ignoreMoves: boolean };
 
 /** Holds the steps and the selection the way a product does, so an add, a move and a click show. */
 function Editing({
   title,
   editable,
+  ignoreMoves,
   steps: initial,
   selected: initialSelected,
   onSelect,
@@ -30,7 +31,7 @@ function Editing({
     onAdd?.(kind, at);
   };
   const move = (id: string, to: FlowPlace) => {
-    setSteps((current) => moveFlowStep(current, id, to));
+    if (!ignoreMoves) setSteps((current) => moveFlowStep(current, id, to));
     onMove?.(id, to);
   };
   return (
@@ -58,6 +59,7 @@ const meta = {
   args: {
     title: "Invoice approval",
     editable: true,
+    ignoreMoves: false,
     label: "Steps of the workflow",
     steps: sampleSteps,
     trigger: sampleTrigger,
@@ -71,6 +73,7 @@ const meta = {
   argTypes: {
     title: { control: "text" },
     editable: { control: "boolean" },
+    ignoreMoves: { control: "boolean" },
     label: { control: "text" },
     height: { control: { type: "number", min: 320, step: 40 } },
     steps: { control: "object" },
@@ -87,6 +90,9 @@ type Story = StoryObj<typeof meta>;
 // A step is named by its title, then its kind, state and problem.
 const step = (canvas: HTMLElement, title: string) =>
   within(canvas).getByRole("button", { name: (name) => name === title || name.startsWith(`${title} `) });
+
+// What the polite live region last said.
+const announced = (canvas: HTMLElement) => canvas.querySelector("[aria-live=polite]")?.textContent;
 
 const titles = (canvas: HTMLElement) =>
   [...canvas.querySelectorAll<HTMLElement>("[data-flow-node] .di-flow-node-title")].map((node) => node.textContent);
@@ -111,6 +117,7 @@ export const Build: Story = {
     await userEvent.click(await within(document.body).findByRole("menuitem", { name: "Approval" }));
     await expect(args.onAdd).toHaveBeenLastCalledWith("approval", { branch: "notify-chat", index: 0 });
     await waitFor(() => expect(step(canvasElement, "New approval")).toBeVisible());
+    await expect(announced(canvasElement)).toBe("Added New approval at position 1 of Tell both teams: Chat");
 
     // The menu moves a step down without a drag.
     await userEvent.click(canvas.getByRole("button", { name: "Actions for Read the invoice" }));
@@ -119,12 +126,14 @@ export const Build: Story = {
     await waitFor(() =>
       expect(titles(canvasElement).slice(0, 3)).toEqual(["Invoice received", "Amount over 5,000", "Ask finance"]),
     );
+    await expect(announced(canvasElement)).toBe("Moved Read the invoice to position 2 of Main flow");
 
     // Arrow keys go to the nearest step that way; Alt with an arrow moves the focused step.
     step(canvasElement, "Archive the PDF").focus();
     await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
     await expect(args.onMove).toHaveBeenLastCalledWith("archive", { index: 2 });
     await waitFor(() => expect(document.activeElement).toBe(step(canvasElement, "Archive the PDF")));
+    await expect(announced(canvasElement)).toBe("Moved Archive the PDF to position 3 of Main flow");
     await userEvent.keyboard("{ArrowUp}");
     await expect(document.activeElement).toBe(step(canvasElement, "Read the invoice"));
     await userEvent.keyboard("{Enter}");
@@ -221,5 +230,27 @@ export const Nested: Story = {
   play: async ({ canvasElement }) => {
     await expect(step(canvasElement, "Send a reminder")).toBeInTheDocument();
     await expect(step(canvasElement, "Customer known")).toBeVisible();
+  },
+};
+
+/**
+ * A caller that turns a move down keeps its steps as they were: nothing is
+ * announced, and a later change of the flow does not pull the focus back to
+ * the step the move was asked for.
+ */
+export const MoveNotApplied: Story = {
+  args: { ignoreMoves: true },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    step(canvasElement, "Archive the PDF").focus();
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    await expect(args.onMove).toHaveBeenLastCalledWith("archive", { index: 2 });
+    await expect(announced(canvasElement)).toBe("");
+
+    const palette = canvas.getByRole("button", { name: "Add Action at the end" });
+    await userEvent.click(palette);
+    await waitFor(() => expect(titles(canvasElement).at(-1)).toBe("New action"));
+    await expect(document.activeElement).toBe(palette);
+    await expect(announced(canvasElement)).toBe("Added New action at position 5 of Main flow");
   },
 };

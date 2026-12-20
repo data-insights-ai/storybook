@@ -93,9 +93,17 @@ function mapList(steps: FlowStep[], branch: string | undefined, change: (list: F
   );
 }
 
-/** The flow with `step` added at the place. */
+/**
+ * The flow with `step` added at the place. An index outside the list is
+ * clamped to its start or its end; a branch the flow does not hold returns
+ * the flow as it is.
+ */
 export function addFlowStep(steps: FlowStep[], step: FlowStep, at: FlowPlace): FlowStep[] {
-  return mapList(steps, at.branch, (list) => [...list.slice(0, at.index), step, ...list.slice(at.index)]);
+  if (at.branch !== undefined && !listsOf(steps).some((list) => list.branch === at.branch)) return steps;
+  return mapList(steps, at.branch, (list) => {
+    const index = Math.min(list.length, Math.max(0, Math.trunc(at.index)));
+    return [...list.slice(0, index), step, ...list.slice(index)];
+  });
 }
 
 /**
