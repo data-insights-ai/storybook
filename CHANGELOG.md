@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.64.0
+
+- New `FlowEditor` (Graphs): a flow of steps drawn from top to bottom, a trigger first; a step with `branches` (a condition, a parallel step) forks into columns side by side that join again, nested as deep as the data. It is controlled: `onAdd(kind, at)` and `onMove(stepId, to)` report a change and the caller passes the new `steps`; `addFlowStep` and `moveFlowStep` apply one to a tree of `FlowStep`s. A drop point stands before, between and after the steps of every list; a kind from the palette (`kinds`) or a placed step is dragged onto one. Without a drag, each drop point is an "Add step" button with the kinds, and each step's menu moves it up, down or to another branch (also Alt with an arrow key). Arrow keys move between steps; a click, Enter or Space selects one (`onSelect`). A step's `state` (waiting, running, done, failed, skipped) and `problem` show in a run's view. Its words are `flowEditorLabels.en`, `.de` and `.es`.
+- `NetworkGraph`: its pan, zoom, fit and arrow-key code moved to a module both graphs share; nothing changes on screen.
+- Upgrade: nothing breaks.
+
 ## 0.63.1
 
 - `PageHeader` (console tier): a title is no longer capped at 960px (`--di-page-title-measure` is `none`): without a `PageHeaderAside` it stays on one line while the row has room.
