@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { fitView, zoomAt, type View } from "./viewport";
-import type { Box } from "../layout/layout";
+import { fitView, zoomAt, type Box, type FitLimits, type View } from "./viewport";
 
 // A press has to travel this far before it pans instead of clicking.
 const MOUSE_SLOP = 3;
@@ -20,12 +19,19 @@ const middle = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2
  * The view of the drawing and the gestures that move it: a drag pans, two
  * fingers pinch, the wheel with Ctrl or Cmd (a trackpad's pinch) zooms at
  * the pointer. Until the reader moves it, the view fits the layout to the
- * frame, also as the frame resizes; a new set of nodes fits again.
+ * frame, also as the frame resizes; a new set of nodes fits again. A press
+ * that `still` accepts (one on a control or a draggable mark) never pans.
  */
-export function usePanZoom(box: Box, width: number, height: number, nodeKey: string) {
-  const [element, setElement] = useState<SVGSVGElement | null>(null);
+export function usePanZoom<E extends HTMLElement | SVGSVGElement = SVGSVGElement>(
+  box: Box,
+  width: number,
+  height: number,
+  nodeKey: string,
+  { maxFit, minFit, still }: FitLimits & { still?: (target: Element) => boolean } = {},
+) {
+  const [element, setElement] = useState<E | null>(null);
   const [moved, setMoved] = useState<{ nodeKey: string; view: View } | null>(null);
-  const fitted = fitView(box, width, height);
+  const fitted = fitView(box, width, height, { maxFit, minFit });
   const view = moved && moved.nodeKey === nodeKey ? moved.view : fitted;
   const latest = useRef({ view, nodeKey });
   useLayoutEffect(() => {
@@ -52,17 +58,21 @@ export function usePanZoom(box: Box, width: number, height: number, nodeKey: str
       const next = zoomAt(latest.current.view, factor, event.clientX - frame.left, event.clientY - frame.top);
       setMoved({ nodeKey: latest.current.nodeKey, view: next });
     };
-    element.addEventListener("wheel", onWheel, { passive: false });
-    return () => element.removeEventListener("wheel", onWheel);
+    const target: Element & GlobalEventHandlers = element;
+    target.addEventListener("wheel", onWheel, { passive: false });
+    return () => target.removeEventListener("wheel", onWheel);
   }, [element]);
 
-  const pointOf = (event: PointerEvent<SVGSVGElement>): Point => {
+  const pointOf = (event: PointerEvent<E>): Point => {
     const frame = event.currentTarget.getBoundingClientRect();
     return { x: event.clientX - frame.left, y: event.clientY - frame.top };
   };
 
-  const onPointerDown = (event: PointerEvent<SVGSVGElement>) => {
+  const onPointerDown = (event: PointerEvent<E>) => {
     if (event.pointerType === "mouse" && event.button !== 0) {
+      return;
+    }
+    if (still && event.target instanceof Element && still(event.target)) {
       return;
     }
     dragged.current = false;
@@ -77,7 +87,7 @@ export function usePanZoom(box: Box, width: number, height: number, nodeKey: str
     }
   };
 
-  const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
+  const onPointerMove = (event: PointerEvent<E>) => {
     if (!pointers.current.has(event.pointerId)) {
       return;
     }
@@ -108,7 +118,7 @@ export function usePanZoom(box: Box, width: number, height: number, nodeKey: str
     }
   };
 
-  const end = (event: PointerEvent<SVGSVGElement>) => {
+  const end = (event: PointerEvent<E>) => {
     pointers.current.delete(event.pointerId);
     gesture.current = null;
   };

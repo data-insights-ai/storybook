@@ -1,4 +1,5 @@
-import type { Box } from "../layout/layout";
+/** What a layout covers, in layout units. */
+export type Box = { left: number; top: number; right: number; bottom: number };
 
 /** How the layout is shown: a point at layout (lx, ly) is drawn at (lx · k + x, ly · k + y). */
 export type View = { k: number; x: number; y: number };
@@ -19,17 +20,30 @@ const MARGIN_BOTTOM = 44;
 
 const clampZoom = (k: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, k));
 
-/** The view that shows the whole layout in a frame of the given size, spread at most to twice its size. */
-export function fitView(box: Box, width: number, height: number): View {
+/** How far a fitted view may spread or shrink the layout. */
+export type FitLimits = {
+  /** The most a small layout is spread: twice its size by default. */
+  maxFit?: number;
+  /** The least a large layout is shrunk to; one still too tall then shows its top, and the reader pans down. */
+  minFit?: number;
+};
+
+/** The view that shows the whole layout in a frame of the given size, within the limits. */
+export function fitView(
+  box: Box,
+  width: number,
+  height: number,
+  { maxFit = MAX_FIT, minFit = MIN_ZOOM }: FitLimits = {},
+): View {
   const roomX = Math.max(1, width - 2 * Math.min(MARGIN_X, width * MARGIN_X_SHARE));
   const roomY = Math.max(1, height - MARGIN_TOP - MARGIN_BOTTOM);
   const spanX = Math.max(1, box.right - box.left);
   const spanY = Math.max(1, box.bottom - box.top);
-  const k = clampZoom(Math.min(MAX_FIT, roomX / spanX, roomY / spanY));
+  const k = clampZoom(Math.max(minFit, Math.min(maxFit, roomX / spanX, roomY / spanY)));
   return {
     k,
     x: width / 2 - ((box.left + box.right) / 2) * k,
-    y: MARGIN_TOP + roomY / 2 - ((box.top + box.bottom) / 2) * k,
+    y: spanY * k > roomY ? MARGIN_TOP - box.top * k : MARGIN_TOP + roomY / 2 - ((box.top + box.bottom) / 2) * k,
   };
 }
 

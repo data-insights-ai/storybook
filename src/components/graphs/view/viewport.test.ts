@@ -39,3 +39,10 @@ test("a phone's frame keeps a share of its width round the layout, not the desk'
   expect(fitView(box, 340, 1000).k).toBeCloseTo((340 - 2 * 340 * 0.08) / 1000);
   expect(fitView(box, 1200, 1000).k).toBeCloseTo((1200 - 2 * 72) / 1000);
 });
+
+test("a fit with a least zoom shows the top of a layout still too tall, centred across", () => {
+  const view = fitView({ left: -150, top: 0, right: 150, bottom: 3000 }, 800, 520, { maxFit: 1, minFit: 0.75 });
+  expect(view.k).toBe(0.75);
+  expect(view.y).toBe(44);
+  expect(view.x).toBe(400);
+});
