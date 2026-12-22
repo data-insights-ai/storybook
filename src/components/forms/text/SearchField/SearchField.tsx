@@ -1,4 +1,4 @@
-import type { InputHTMLAttributes, Ref } from "react";
+import { useId, type InputHTMLAttributes, type Ref } from "react";
 import { Search } from "lucide-react";
 import { cx } from "../../../../internal/cx";
 import { Kbd } from "../../../text/Kbd";
@@ -15,7 +15,7 @@ import "./SearchField.css";
  * field, so a filter bar of a search, filters and buttons is one height.
  */
 export function SearchField({
-  id = "search",
+  id: given,
   label,
   shortcut = "/",
   className,
@@ -34,6 +34,8 @@ export function SearchField({
   required?: boolean;
   ref?: Ref<HTMLInputElement>;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "size">) {
+  const own = useId();
+  const id = given ?? own;
   const slash = shortcut === "/" && !disabled;
   useShortcutKeys(slash);
   return (

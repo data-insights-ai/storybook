@@ -146,4 +146,19 @@
     border-radius: 0;
     background: var(--di-chart-compare);
   }
+
+  /* Forced colours drop every ground: the scale is an outline, the reading a system fill; the words name the zone. */
+  @media (forced-colors: active) {
+    .di-level-seg,
+    .is-continuous > .di-level-track {
+      border: 1px solid CanvasText;
+    }
+
+    .di-level .is-on.di-level-seg,
+    .di-level .di-level-fill,
+    .di-level-swatches > span,
+    .di-level-swatch-compare {
+      background: CanvasText;
+    }
+  }
 }

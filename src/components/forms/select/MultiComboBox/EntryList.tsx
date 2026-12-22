@@ -4,9 +4,8 @@ import { cx } from "../../../../internal/cx";
 /**
  * The entries standing in the field, each with its remove button. An entry
  * `isValid` rejects stays, marked, and `invalidLabel` is read after it.
- * `focusable` is off while a list is open around the input: the page behind
- * it is hidden from assistive technology, and the keyboard drops an entry in
- * the list or with Backspace instead.
+ * `onRemove` hears whether a key pressed the button, since the focus was then
+ * on it.
  */
 export function EntryList({
   entries,
@@ -15,15 +14,13 @@ export function EntryList({
   removeLabel,
   onRemove,
   disabled,
-  focusable,
 }: {
   entries: readonly { value: string; label: string }[];
   isValid: (value: string) => boolean;
   invalidLabel: string;
   removeLabel: (label: string) => string;
-  onRemove: (value: string) => void;
+  onRemove: (value: string, byKey: boolean) => void;
   disabled: boolean;
-  focusable: boolean;
 }) {
   return (
     <ul className="di-token-list">
@@ -36,11 +33,10 @@ export function EntryList({
             {ok || invalidLabel === "" ? null : <span className="di-sr">{invalidLabel}</span>}
             <button
               type="button"
-              tabIndex={focusable ? undefined : -1}
               className="di-token-remove di-hit"
               aria-label={removeLabel(label)}
               disabled={disabled}
-              onClick={() => onRemove(value)}
+              onClick={(event) => onRemove(value, event.detail === 0)}
             >
               <X aria-hidden />
             </button>

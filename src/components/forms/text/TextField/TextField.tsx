@@ -26,6 +26,7 @@ export function TextField({
   readOnly = false,
   required = false,
   children,
+  "aria-describedby": described,
   ...props
 }: {
   id: string;
@@ -60,7 +61,7 @@ export function TextField({
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "children">) {
   const invalid = hint !== "" && hintTone === "error";
   const reading = invalid ? undefined : confidence;
-  const describedBy = hint === "" && !reading ? undefined : `${id}-hint`;
+  const describedBy = cx((hint !== "" || reading) && `${id}-hint`, described) || undefined;
 
   return (
     <div className={cx("di-field", className)}>

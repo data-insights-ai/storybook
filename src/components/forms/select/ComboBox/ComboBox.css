@@ -59,7 +59,7 @@
     flex: 0 1 auto;
     min-width: 0;
   }
-  .di-combobox-empty {
+  .di-combobox-empty:not(:empty) {
     padding: var(--di-gap-8);
     color: var(--di-text-muted);
     font-size: var(--di-font-size-300);

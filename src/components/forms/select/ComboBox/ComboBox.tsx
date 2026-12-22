@@ -85,6 +85,7 @@ export function ComboBox({
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState(false);
   const locked = readOnly || disabled;
+  if (locked && open) setOpen(false);
   const invalid = hint !== "" && hintTone === "error";
   const reading = invalid ? undefined : confidence;
   const describedBy = hint === "" && !reading ? undefined : `${id}-hint`;
@@ -99,7 +100,7 @@ export function ComboBox({
     setOpen(true);
   };
   const shown = typed ? suggestions.filter(matches) : suggestions;
-  const visible = open && !locked && (shown.length > 0 || Boolean(emptyLabel));
+  const visible = open && (shown.length > 0 || Boolean(emptyLabel));
   const { host: overlay, update: updateOverlay } = useOverlayHost(root, visible);
   const control = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -139,7 +140,8 @@ export function ComboBox({
           else close();
         }}
         onValueChange={(next, details) => {
-          if (locked) return;
+          // Escape on a closed list would empty the field: one key too easily pressed twice.
+          if (locked || details.reason === "escape-key") return;
           if (details.reason === "input-change") setTyped(true);
           onValueChange(next);
         }}
@@ -201,7 +203,10 @@ export function ComboBox({
               style={{ zIndex: 100 }}
             >
               <Autocomplete.Popup className="di-combobox-popover">
-                {shown.length === 0 && emptyLabel ? <p className="di-combobox-empty">{emptyLabel}</p> : null}
+                {/* Stands before its text, so a screen reader hears the text arrive. */}
+                <div className="di-combobox-empty" role="status">
+                  {shown.length === 0 ? emptyLabel : null}
+                </div>
                 <Autocomplete.List className="di-combobox-list" aria-labelledby={`${id}-label`}>
                   {(item: ComboBoxSuggestion) => (
                     <Autocomplete.Item

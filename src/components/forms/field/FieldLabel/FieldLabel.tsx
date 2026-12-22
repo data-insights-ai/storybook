@@ -29,15 +29,21 @@ export function FieldLabel({
   htmlFor?: string;
   label: string;
   labelTrack?: LabelTrack;
-  /** Keeps the row for assistive technology only. */
+  /** Keeps the label for assistive technology only; the slot beside it stays in sight. */
   hideLabel?: boolean;
   required?: boolean;
   /** At the trailing edge of the row, such as a “Forgot password?” link. */
   children?: ReactNode;
 }) {
-  const className = cx("di-field-label", `di-field-label-${labelTrack}`, required && "is-required");
+  const alone = !children;
+  const className = cx(
+    "di-field-label",
+    `di-field-label-${labelTrack}`,
+    required && "is-required",
+    hideLabel && !alone && "di-sr",
+  );
   return (
-    <div className={cx("di-field-row", hideLabel && "di-sr")}>
+    <div className={cx("di-field-row", hideLabel && alone && "di-sr")}>
       {htmlFor === undefined ? (
         <span id={id} className={className}>
           {label}

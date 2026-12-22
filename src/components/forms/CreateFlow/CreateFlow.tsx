@@ -16,7 +16,8 @@ import "./CreateFlow.css";
  * The flow is a form. The caller owns the step and the values and checks
  * them; `canAdvance` false keeps Next disabled until the step is complete.
  * The steps span the flow, a completed step is pressed to return to it
- * (`onBack` once per step), and the actions sit in a footer that stays in
+ * (`onBack` once per step in one event, so count from the last state:
+ * `setStep((s) => s - 1)`), and the actions sit in a footer that stays in
  * view: Back and Cancel at the left, the one action that moves on at the
  * right.
  *
@@ -105,7 +106,7 @@ export function CreateFlow({
         variant="progress"
         label={label}
         stateLabels={stateLabels}
-        onStep={goTo}
+        onStep={busy ? undefined : goTo}
         layout={width === "page" ? "inline" : "spread"}
       >
         {steps.map((title, i) => (

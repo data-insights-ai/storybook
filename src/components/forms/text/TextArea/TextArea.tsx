@@ -21,6 +21,8 @@ export function TextArea({
   required = false,
   className,
   children,
+  rows = 3,
+  "aria-describedby": described,
   ...props
 }: {
   id: string;
@@ -43,10 +45,11 @@ export function TextArea({
       </FieldLabel>
       <textarea
         id={id}
+        rows={rows}
         className={cx("di-control", mono && "di-control-mono")}
         required={required}
         aria-invalid={invalid || undefined}
-        aria-describedby={hint === "" ? undefined : `${id}-hint`}
+        aria-describedby={cx(hint !== "" && `${id}-hint`, described) || undefined}
         {...props}
       />
       <FieldHint id={`${id}-hint`} tone={hintTone}>

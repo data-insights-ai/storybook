@@ -6,7 +6,7 @@
     justify-content: center;
     gap: var(--di-gap-4);
     min-width: var(--di-pill-height);
-    height: var(--di-pill-height);
+    min-height: var(--di-pill-height);
     padding: 0 var(--di-gap-6);
     border: 1px solid transparent;
     border-radius: var(--di-pill-radius);

@@ -1,7 +1,8 @@
 @layer components {
-  /* − value +, one control wide: a quantity is short, so the field is too. */
+  /* − value +, one control wide: a quantity is short, so the field is too; a long line under it wraps. */
   .di-quantity {
     width: max-content;
+    max-width: 100%;
   }
 
   .di-quantity-group {
@@ -31,21 +32,23 @@
   }
 
   .di-quantity-step:first-child {
-    border-right: 0;
-    border-radius: var(--di-field-radius) 0 0 var(--di-field-radius);
+    border-inline-end: 0;
+    border-start-start-radius: var(--di-field-radius);
+    border-end-start-radius: var(--di-field-radius);
   }
 
   .di-quantity-step:last-child {
-    border-left: 0;
-    border-radius: 0 var(--di-field-radius) var(--di-field-radius) 0;
+    border-inline-start: 0;
+    border-start-end-radius: var(--di-field-radius);
+    border-end-end-radius: var(--di-field-radius);
   }
 
-  .di-quantity-step:hover:not(:disabled) {
+  .di-quantity-step:hover:not(:disabled, [aria-disabled="true"]) {
     border-color: var(--di-field-border-hover);
     color: var(--di-text);
   }
 
-  .di-quantity-step:disabled {
+  .di-quantity-step:is(:disabled, [aria-disabled="true"]) {
     cursor: not-allowed;
     background: var(--di-bg-disabled);
     color: var(--di-text-disabled);
