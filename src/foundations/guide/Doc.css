@@ -13,7 +13,7 @@
   max-width: var(--di-measure-prose);
 }
 
-/* A token name is one word to copy: it never breaks, at any width, so its break hints are dropped. */
+/* A token name is one word to copy: from a phone's width up it never breaks, so its break hints are dropped. */
 .di-token-name .di-copy-value wbr {
   display: none;
 }
@@ -97,4 +97,16 @@
 
 .di-token-name .di-copy-button {
   margin-block: 0;
+}
+
+/* At 320px the longest names do not fit beside their drawing: there they break, after a hyphen, rather than be cut. */
+@media (max-width: 359px) {
+  .di-token-name .di-copy-value {
+    flex: 0 1 auto;
+    white-space: normal;
+  }
+
+  .di-token-name .di-copy-value wbr {
+    display: inline;
+  }
 }

@@ -16,14 +16,14 @@ const parkPointer: BrowserCommand<[]> = async ({ page }) => {
 
 /*
  * Every browser project has its own Chromium, and all of them run at once. Left to Vitest each would open a page per
- * core, seven times the cores in all: under that load a click waited seconds for a frame and stories ran into their
+ * core, eight times the cores in all: under that load a click waited seconds for a frame and stories ran into their
  * timeout. The cores are shared out instead, at least one page per project (one each on a four-core CI runner).
  * A machine short of memory sets TEST_PAGES in its gitignored .env.local: one project runs at a time, on that many pages.
  */
 const localEnv = path.join(dirname, ".env.local");
 if (existsSync(localEnv)) process.loadEnvFile(localEnv);
 const pages = Number(process.env.TEST_PAGES);
-const BROWSER_PROJECTS = 7;
+const BROWSER_PROJECTS = 8;
 const share = Math.max(1, Math.round(availableParallelism() / BROWSER_PROJECTS));
 const paced = (order: number) =>
   pages > 0 ? { maxWorkers: pages, sequence: { groupOrder: order } } : { maxWorkers: share };
@@ -49,7 +49,8 @@ const checkFiles: Record<Check, string[]> = {
  * A test matrix: each check runs in the passes where it can find something. The default pass (light, desk, comfortable)
  * runs every check and axe. Dark measures colour only, with the contrast check: axe's rules other than contrast do not
  * change with the theme. The phone pass runs every check at 390px, except on a story that pins its own viewport
- * (`pinned-viewport`), which would run there exactly as in the default pass. Compact and spacious check the surfaces; the
+ * (`pinned-viewport`), which would run there exactly as in the default pass. The reflow pass checks the
+ * surfaces at 320px, the width a desktop page zoomed to 400% has (WCAG 1.4.10). Compact and spacious check the surfaces; the
  * touch pass gives the page a coarse pointer in the tightest density and checks every control is a 44px target.
  * A pass in dark clears the root theme before each story and checks it is dark after (vitest.dark.setup.ts).
  * `initialGlobals` pins the toolbar globals for the whole project; a story's own `globals` still win.
@@ -60,7 +61,7 @@ function stories(
   order: number,
   pass: {
     theme: "light" | "dark";
-    viewport?: "phone";
+    viewport?: "phone" | "reflow";
     density?: "compact" | "comfortable" | "spacious";
     touch?: boolean;
     checks: Check[];
@@ -145,6 +146,13 @@ export default defineConfig({
         viewport: "phone",
         checks: ["focus", "contrast", "surfaces"],
         axe: true,
+        skipTags: ["pinned-viewport"],
+      }),
+      stories("storybook-reflow", 8, {
+        theme: "light",
+        viewport: "reflow",
+        checks: ["surfaces"],
+        axe: false,
         skipTags: ["pinned-viewport"],
       }),
       stories("storybook-compact", 5, { theme: "light", density: "compact", checks: ["surfaces"], axe: false }),

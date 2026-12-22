@@ -70,8 +70,9 @@ export const CaseOpen: Story = {
     ).toBeVisible();
     const decision = canvas.getByRole("button", { name: "Isolate srv-fs-02" }).closest(".di-toolbar")!;
     const rows = toolbarRows(decision).map((row) => row.length);
-    // Spacious buttons are wider and may take another row; every decision is there in all three densities.
-    if (document.documentElement.dataset.density === "spacious") await expect(rows.reduce((a, b) => a + b)).toBe(3);
+    // Spacious buttons, and a 320px screen, may take another row; every decision is there all the same.
+    if (document.documentElement.dataset.density === "spacious" || window.innerWidth < 360)
+      await expect(rows.reduce((a, b) => a + b)).toBe(3);
     else await expect(rows).toEqual(window.innerWidth <= 600 ? [1, 2] : [3]);
   },
 };

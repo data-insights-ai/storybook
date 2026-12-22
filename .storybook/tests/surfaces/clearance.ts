@@ -25,6 +25,7 @@ const FULL_BLEED: [selector: string, reason: string][] = [
   [".di-command-field", "the palette's input is its head, edge to edge"],
   [".di-token-field", "a token field is one control; its chips sit at the field's own inset"],
   [".di-choice-segments", "a row of segments is one control; wrapped, its segments keep the control's own inset"],
+  [".di-diff-mark", "the wash behind a changed passage is a text highlight, not a surface, however many lines it runs"],
   [".di-chart-tip", "a chart tooltip is a label, padded at the label scale"],
   [".di-icon-catalog", "an icon specimen grid: each cell is sized to its icon and longest name"],
 ];

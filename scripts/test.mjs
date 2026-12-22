@@ -16,6 +16,7 @@ const projects = [
   "storybook",
   "storybook-dark",
   "storybook-phone",
+  "storybook-reflow",
   "storybook-compact",
   "storybook-spacious",
   "storybook-touch",

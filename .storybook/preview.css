@@ -43,3 +43,14 @@ body,
   outline: revert;
   outline-offset: revert;
 }
+
+/* `onPanel`: the panel's column would stretch a lone button, badge or link over its width. */
+.story-on-panel > .di-panel-content {
+  display: block;
+}
+
+/* A lone link is its own line there, not a word on a line of the panel's larger type. */
+.story-on-panel > .di-panel-content > .di-textlink:only-child {
+  display: block;
+  width: fit-content;
+}

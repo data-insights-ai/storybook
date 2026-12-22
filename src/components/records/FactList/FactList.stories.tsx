@@ -258,7 +258,7 @@ export const Stacked: Story = {
     await expect(getComputedStyle(canvas.getByText("Matched on")).textTransform).toBe("uppercase");
     await expect(getComputedStyle(canvas.getByText("2026-09-22 → 2026-09-23")).wordBreak).toBe("keep-all");
     // A token longer than the column breaks where it would leave it, and stays inside.
-    const endpoint = canvas.getByText(/hooks.example.org/);
+    const endpoint = canvas.getByText(/^https:\/\/hooks\.example\.org\//);
     await expect(endpoint.scrollWidth).toBeLessThanOrEqual(endpoint.clientWidth);
   },
 };

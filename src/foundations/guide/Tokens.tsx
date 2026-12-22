@@ -49,7 +49,10 @@ export function brokenTokenNames(root: HTMLElement) {
     .filter((name) => {
       const tile = name.closest(".di-doc-tile, .di-doc-row") ?? name.parentElement!;
       const lines = new Set(Array.from(name.getClientRects(), (line) => Math.round(line.top))).size;
-      return lines > 1 || name.getBoundingClientRect().right > tile.getBoundingClientRect().right + 1;
+      return (
+        (lines > 1 && window.innerWidth >= 360) ||
+        name.getBoundingClientRect().right > tile.getBoundingClientRect().right + 1
+      );
     })
     .map((name) => name.textContent);
 }

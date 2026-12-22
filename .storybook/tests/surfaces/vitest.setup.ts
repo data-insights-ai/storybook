@@ -1,6 +1,7 @@
 import { afterEach, expect } from "vitest";
 import { SURFACES, surfaceFindings } from "../../../src/checks/surfaces";
 import { clearanceFindings, tableEdgeFindings } from "./clearance";
+import { cutoffFindings } from "./cutoff";
 import { nestingFindings } from "./nesting";
 import { outlineFindings } from "./outline";
 import { toolbarFindings } from "./toolbar";
@@ -26,6 +27,7 @@ afterEach(() => {
   expect(toolbarFindings(document.body), "a toolbar is one height").toEqual([]);
   expect(clearanceFindings(document.body), "text or a control closer than 12px to its surface's edge").toEqual([]);
   expect(tableEdgeFindings(document.body), "a table on a surface: inside its content edge or full bleed").toEqual([]);
+  expect(cutoffFindings(document.body).slice(0, 8), "text cut by a box that does not scroll").toEqual([]);
   expect(widthFindings(), "a story canvas wider than the viewport").toEqual([]);
   expect(scrollerFindings(document.body), "a grid cut at its frame: the name pinned, the hidden side shaded").toEqual(
     [],
