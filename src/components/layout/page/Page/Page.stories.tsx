@@ -217,8 +217,10 @@ export const WithSheet: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Linz branch" }));
-    await waitFor(() => expect(canvas.getByRole("heading", { level: 2, name: "Linz branch" })).toBeVisible());
-    await userEvent.click(canvas.getByRole("button", { name: "Close site" }));
-    await waitFor(() => expect(canvas.queryByRole("heading", { level: 2, name: "Linz branch" })).toBeNull());
+    // Docked in the page where it is wide enough, else a dialog over it.
+    const body = within(canvasElement.ownerDocument.body);
+    await waitFor(() => expect(body.getByRole("heading", { level: 2, name: "Linz branch" })).toBeVisible());
+    await userEvent.click(body.getByRole("button", { name: "Close site" }));
+    await waitFor(() => expect(body.queryByRole("heading", { level: 2, name: "Linz branch" })).toBeNull());
   },
 };

@@ -263,3 +263,27 @@ describe("menu choice mark", () => {
     expect(Math.abs(offset("Show unread only"))).toBeLessThanOrEqual(1);
   });
 });
+
+test("a dialog written among a menu's items keeps the menu, and itself, open while it is used", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  function Subject() {
+    const [open, setOpen] = useState(true);
+    return (
+      <Menu open={open} onOpenChange={setOpen} label="Entry" trigger={(props) => <button {...props}>Entry</button>}>
+        <MenuItem onSelect={() => {}}>Rename</MenuItem>
+        <Dialog open title="Rename" placement="center" onClose={() => {}}>
+          <p>What it is called.</p>
+          <input aria-label="Name" />
+        </Dialog>
+      </Menu>
+    );
+  }
+  flushSync(() => root!.render(<Subject />));
+  await userEvent.click(page.getByText("What it is called."));
+  await userEvent.fill(page.getByRole("textbox", { name: "Name" }), "North weir");
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.querySelector("dialog")!.open).toBe(true);
+  expect(document.querySelector<HTMLInputElement>("dialog input")!.value).toBe("North weir");
+});

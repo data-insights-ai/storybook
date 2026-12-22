@@ -58,7 +58,7 @@ export type {
 export type { FieldConfidenceReading } from "./components/forms/field/FieldConfidence";
 export { CompletingTextArea } from "./components/forms/text/CompletingTextArea";
 export type { Completion } from "./components/forms/text/CompletingTextArea";
-export { ConfirmDialog } from "./components/overlays/ConfirmDialog";
+export { ConfirmConsequences, ConfirmDialog } from "./components/overlays/ConfirmDialog";
 export { CopyValue } from "./components/actions/CopyValue";
 export { LinkRow } from "./components/actions/LinkRow";
 export { SecretReveal } from "./components/actions/SecretReveal";

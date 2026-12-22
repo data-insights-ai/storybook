@@ -195,7 +195,7 @@ function useBodyTop(body: HTMLElement | null, side: HTMLElement | null, wide: bo
 /** The list a toolbar filters: the first table after it, or the block that follows it while there is none. */
 function listAfter(body: HTMLElement, toolbar: HTMLElement): Element | null {
   const table = Array.from(body.querySelectorAll(".di-table-wrap")).find(
-    (el) => !el.closest("dialog") && toolbar.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
+    (el) => toolbar.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
   );
   return table ?? toolbar.nextElementSibling;
 }

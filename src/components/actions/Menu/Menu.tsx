@@ -8,6 +8,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -16,6 +17,7 @@ import { flushSync } from "react-dom";
 import type { useRender } from "@base-ui/react/use-render";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { cx } from "../../../internal/cx";
+import { inDialogOver } from "../../../internal/inDialogOver";
 import { renderInto } from "../../../internal/renderInto";
 import { useMedia } from "../../../internal/useMedia";
 import { usePlane } from "../../../internal/usePlane";
@@ -135,6 +137,8 @@ export function Menu({
     (all.length === 0 ? list : entry.current === "last" ? all[all.length - 1] : all[0])?.focus();
     entry.current = "first";
     const outside = (event: PointerEvent) => {
+      // A press in a dialog opened from the menu is that dialog's.
+      if (inDialogOver(event.target, anchor)) return;
       if (event.target instanceof Node && !anchor?.contains(event.target)) changeOpen.current(false);
     };
     document.addEventListener("pointerdown", outside);
@@ -164,7 +168,11 @@ export function Menu({
     triggerNode?.focus();
   }, [onOpenChange, triggerNode]);
 
+  const overMenu = (event: FocusEvent) =>
+    inDialogOver(event.target, anchor) || inDialogOver(event.relatedTarget, anchor);
+
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (inDialogOver(event.target, anchor)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       close();
@@ -185,7 +193,7 @@ export function Menu({
         pressingTrigger.current = false;
       }}
       onBlur={(event) => {
-        if (pressingTrigger.current) return;
+        if (pressingTrigger.current || overMenu(event)) return;
         if (open && !event.currentTarget.contains(event.relatedTarget)) onOpenChange(false);
       }}
     >
@@ -222,7 +230,8 @@ export function Menu({
           onKeyDown={onKeyDown}
           onBlur={(event) => {
             // Shift+Tab to the trigger leaves the menu too; a press on the trigger closes it with its click.
-            if (!pressingTrigger.current && !event.currentTarget.contains(event.relatedTarget)) onOpenChange(false);
+            if (!pressingTrigger.current && !overMenu(event) && !event.currentTarget.contains(event.relatedTarget))
+              onOpenChange(false);
           }}
         >
           {children}
@@ -479,6 +488,7 @@ export function MenuSubmenu({
       ref={setBox}
       className={cx("di-menu-sub", open && drill && "is-drilled")}
       onBlur={(event) => {
+        if (inDialogOver(event.target, item) || inDialogOver(event.relatedTarget, item)) return;
         if (open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
     >

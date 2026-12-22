@@ -1,10 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { useState } from "react";
+import { Button } from "../../actions/Button";
+import { Stack } from "../../layout/arrange/Stack";
+import { Panel } from "../../layout/page/Panel";
+import { Dialog, DialogFooter } from "../Dialog";
+import { ConfirmConsequences, ConfirmDialog } from "./ConfirmDialog";
 
 const meta = {
   title: "Overlays/ConfirmDialog",
   component: ConfirmDialog,
+  subcomponents: { ConfirmConsequences },
   tags: ["layer:block", "autodocs"],
   args: {
     open: true,
@@ -136,5 +142,107 @@ export const TypeToConfirm: Story = {
     await userEvent.click(confirm);
     await expect(args.onConfirm).toHaveBeenCalled();
     await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+  },
+};
+
+function DeleteAgain() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Panel title="Workspace" heading={2}>
+      <Button variant="danger" onClick={() => setOpen(true)}>
+        Delete workspace
+      </Button>
+      <ConfirmDialog
+        open={open}
+        title="Delete workspace Field Research?"
+        body="The workspace and its data are deleted for everyone."
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        confirmText="Field Research"
+        confirmTextLabel="Type Field Research to confirm"
+        onConfirm={() => setOpen(false)}
+        onClose={() => setOpen(false)}
+      />
+    </Panel>
+  );
+}
+
+/** Asked a second time, the question starts over: the name typed for the last answer is gone and the button waits again. */
+export const AskedAgain: StoryObj = {
+  render: () => <DeleteAgain />,
+  play: async ({ canvasElement }) => {
+    const opener = within(canvasElement).getByRole("button", { name: "Delete workspace" });
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(opener);
+    await userEvent.type(body.getByLabelText("Type Field Research to confirm"), "Field Research");
+    await userEvent.click(body.getByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+    await userEvent.click(opener);
+    await expect(body.getByLabelText("Type Field Research to confirm")).toHaveValue("");
+    await expect(body.getByRole("button", { name: "Delete" })).toBeDisabled();
+    await waitFor(() => expect(getComputedStyle(body.getByRole("dialog")).opacity).toBe("1"));
+  },
+};
+
+function ForgetDevice() {
+  const [open, setOpen] = useState(false);
+  const [answer, setAnswer] = useState("none");
+  const choose = (next: string) => {
+    setAnswer(next);
+    setOpen(false);
+  };
+  return (
+    <Panel title="This device" heading={2}>
+      <Stack gap={12}>
+        <p>Answer: {answer}</p>
+        <Button variant="danger" onClick={() => setOpen(true)}>
+          Forget this device
+        </Button>
+      </Stack>
+      <Dialog
+        open={open}
+        onClose={() => choose("cancel")}
+        placement="center"
+        tone="danger"
+        eyebrow="Device · Laptop, Graz"
+        title="Forget this device?"
+      >
+        <p>Its keys are deleted.</p>
+        <ConfirmConsequences
+          items={["Messages kept only on this device are lost", "Signing in again needs the recovery key"]}
+        />
+        <DialogFooter>
+          <Button variant="ghost" data-autofocus onClick={() => choose("cancel")}>
+            Cancel
+          </Button>
+          <Button variant="secondary" onClick={() => choose("sign out")}>
+            Only sign out
+          </Button>
+          <Button variant="danger" onClick={() => choose("forget")}>
+            Forget this device
+          </Button>
+        </DialogFooter>
+      </Dialog>
+    </Panel>
+  );
+}
+
+/**
+ * A question with a third answer is a `Dialog` in the centre: closing it is
+ * "no", and each other answer is a button of its own. `ConfirmConsequences`
+ * states what follows as a `ConfirmDialog` does.
+ */
+export const AThirdAnswer: StoryObj = {
+  render: () => <ForgetDevice />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Forget this device" }));
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", {
+      name: "Forget this device?",
+    });
+    await expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
+    await waitFor(() => expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus());
+    await userEvent.click(within(dialog).getByRole("button", { name: "Only sign out" }));
+    await expect(canvas.getByText("Answer: sign out")).toBeVisible();
   },
 };

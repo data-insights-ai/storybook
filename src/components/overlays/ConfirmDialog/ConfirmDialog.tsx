@@ -30,6 +30,10 @@ import "./ConfirmDialog.css";
  * Built on `Dialog placement="center"`, a native dialog: focus is trapped,
  * the page behind is inert, Escape closes and focus returns to the button
  * that opened it.
+ *
+ * It asks a yes or no question: every way of closing it is the same "no". A
+ * question with a third answer ("Only sign out") is a `Dialog` in the
+ * centre with its own footer, its consequences in `ConfirmConsequences`.
  */
 export function ConfirmDialog({
   open,
@@ -71,6 +75,12 @@ export function ConfirmDialog({
 }) {
   const fieldId = useId();
   const [typed, setTyped] = useState("");
+  // Each question starts unanswered: what was typed for the last one never allows the next.
+  const [asked, setAsked] = useState(open);
+  if (asked !== open) {
+    setAsked(open);
+    setTyped("");
+  }
   const needsText = confirmText !== "";
   const allowed = !needsText || typed.trim() === confirmText.trim();
 
@@ -78,15 +88,11 @@ export function ConfirmDialog({
     event.preventDefault();
     if (allowed && !busy) onConfirm();
   };
-  const close = () => {
-    setTyped("");
-    onClose();
-  };
 
   return (
     <Dialog
       open={open}
-      onClose={close}
+      onClose={onClose}
       title={title}
       eyebrow={eyebrow || undefined}
       tone={tone}
@@ -95,13 +101,7 @@ export function ConfirmDialog({
       onSubmit={submit}
     >
       <p>{body}</p>
-      {consequences.length > 0 ? (
-        <ul className="di-confirm-consequences">
-          {consequences.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-      ) : null}
+      <ConfirmConsequences items={consequences} />
       {needsText ? (
         <TextField
           id={fieldId}
@@ -121,7 +121,7 @@ export function ConfirmDialog({
         </div>
       ) : null}
       <DialogFooter>
-        <Button variant="secondary" onClick={close} data-autofocus={needsText ? undefined : true} disabled={busy}>
+        <Button variant="secondary" onClick={onClose} data-autofocus={needsText ? undefined : true} disabled={busy}>
           {cancelLabel}
         </Button>
         <Button type="submit" variant={tone === "danger" ? "danger" : "primary"} loading={busy} disabled={!allowed}>
@@ -129,5 +129,17 @@ export function ConfirmDialog({
         </Button>
       </DialogFooter>
     </Dialog>
+  );
+}
+
+/** What follows from an answer, one item each, under the sentence that states it: a `ConfirmDialog` draws its `consequences` with it. */
+export function ConfirmConsequences({ items }: { items: string[] }) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="di-confirm-consequences">
+      {items.map((item) => (
+        <li key={item}>{item}</li>
+      ))}
+    </ul>
   );
 }

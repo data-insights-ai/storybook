@@ -7,6 +7,7 @@ import {
   useInsertionEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -21,11 +22,12 @@ import { Eyebrow } from "../../text/Eyebrow";
 import { useShortcut } from "../../../internal/useShortcut";
 import { useModalDialog } from "../useModalDialog";
 import { useKeyboardInset } from "../../../internal/useKeyboardInset";
+import { useScrollStop } from "../../../internal/useScrollStop";
 import "./Dialog.css";
 
 export type DialogProps = {
   open: boolean;
-  /** Escape, Back, the close button or the scrim asked to close; never called for a `required` dialog. */
+  /** Escape, Back, the close button or the scrim asked to close; never called for a `required` dialog, nor when `open` closes it. */
   onClose: () => void;
   /**
    * How the dialog may be left. `dismissible` (the default): Escape, Back,
@@ -96,6 +98,11 @@ export type DialogProps = {
  * `aria-expanded` meanwhile); another row of the same list shows its record.
  * Opened from a row of a table, it stands level with that table.
  * A `required` dialog is always modal and only its own action leaves it.
+ *
+ * Rendered at the end of the document's body, in the theme, density,
+ * language and direction of the place it is written in, so a dialog with a form may be opened from
+ * inside another form: neither its markup nor its submit reaches that one.
+ * A body that scrolls and holds nothing to focus takes a tab stop itself.
  */
 export function Dialog(props: DialogProps) {
   const side = useContext(PageSide);
@@ -107,6 +114,9 @@ export function Dialog(props: DialogProps) {
 }
 
 const ignore = () => {};
+
+/* React passes events up its own tree, through a portal: a form in a dialog would submit the form its opener stands in. */
+const keepSubmit = (event: FormEvent) => event.stopPropagation();
 
 /**
  * The dialog's actions, pinned to its bottom edge: Cancel, then the one that
@@ -123,21 +133,51 @@ export function DialogFooter({ children, note }: { children: ReactNode; note?: R
   );
 }
 
+type Region = { "data-theme"?: string; "data-density"?: string; lang?: string; dir?: string };
+
+/** What a place in the page hands down to what stands in it; the document's own values reach the body anyway. */
+function regionOf(at: Element | null): Region {
+  const from = (name: string) => {
+    const region = at?.closest(`[${name}]`);
+    return region && region !== document.documentElement ? (region.getAttribute(name) ?? undefined) : undefined;
+  };
+  return {
+    "data-theme": from("data-theme"),
+    "data-density": from("data-density"),
+    lang: from("lang"),
+    dir: from("dir"),
+  };
+}
+
 function ModalDialog(props: DialogProps) {
-  const { open, placement = "side", size = "md" } = props;
+  const { open: asked, placement = "side", size = "md" } = props;
   const required = props.dismissal === "required";
   const onClose = required ? ignore : props.onClose;
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
+  // Each time it is asked to open, a marker stands in the dialog's place for one commit that is never painted, and
+  // reads the region there. Until then there is no dialog, so the server and the browser first render the same.
+  const marker = useRef<HTMLSpanElement>(null);
+  const [region, setRegion] = useState<Region>();
+  const [placed, setPlaced] = useState(false);
+  useLayoutEffect(() => {
+    if (asked) setRegion(regionOf(marker.current));
+    setPlaced(asked);
+  }, [asked]);
+  const open = asked && placed;
+
   useModalDialog(ref, open, ".di-dialog-title", props.initialFocus);
   // Sized to the part the reader sees, so an on-screen keyboard neither slides the sheet away nor covers its footer.
   useKeyboardInset();
 
-  return (
+  if (asked && !placed) return <span ref={marker} hidden />;
+  if (!region) return null;
+  return createPortal(
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Esc and a press on the scrim close the dialog
     <dialog
       ref={ref}
+      {...region}
       className="di-dialog"
       role={required ? "alertdialog" : undefined}
       closedby={required ? "none" : undefined}
@@ -145,6 +185,7 @@ function ModalDialog(props: DialogProps) {
       data-placement={placement}
       data-size={size}
       aria-labelledby={titleId}
+      onSubmit={keepSubmit}
       // React passes the cancel and close events of a dialog opened inside
       // this one (a ConfirmDialog over a record) on to this one; only its own
       // close it.
@@ -155,9 +196,12 @@ function ModalDialog(props: DialogProps) {
       }}
       onClose={(event) => {
         if (event.target !== event.currentTarget) return;
+        // Closed by `open`: the caller has decided already, and a second
+        // answer would overwrite the one it took.
+        if (!asked) return;
         // Close watchers let only one cancel per press be refused: a second
         // Escape or Back closes the dialog all the same, so it opens again.
-        if (required && open) event.currentTarget.showModal();
+        if (required) event.currentTarget.showModal();
         else onClose();
       }}
       onKeyDown={(event) => {
@@ -170,7 +214,8 @@ function ModalDialog(props: DialogProps) {
       }}
     >
       {open ? <DialogFrame {...props} onClose={onClose} titleId={titleId} /> : null}
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
 
@@ -260,6 +305,7 @@ function DockedDialog(props: DialogProps & { side: HTMLElement }) {
       ref={ref}
       className={cx(surfaceClass({ padded: false }), "di-dialog-docked")}
       aria-labelledby={titleId}
+      onSubmit={keepSubmit}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
@@ -291,9 +337,17 @@ function DialogFrame({
     if (isValidElement(child) && child.type === DialogFooter) footer.push(child);
     else body.push(child);
   });
+  const scroller = useRef<HTMLDivElement>(null);
+  const stop = useScrollStop(scroller, Boolean(onSubmit));
   const rest = (
     <>
-      <div className="di-dialog-body">{body}</div>
+      <div
+        ref={scroller}
+        className="di-dialog-body"
+        {...(stop ? { tabIndex: 0, role: "group", "aria-labelledby": titleId } : {})}
+      >
+        {body}
+      </div>
       {footer}
     </>
   );

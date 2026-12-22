@@ -15,9 +15,6 @@
     border: 0;
     background: var(--di-bg-surface);
     color: var(--di-text);
-    /* Opened from a table cell or a toolbar, it still reads from the start. */
-    text-align: start;
-    white-space: normal;
     box-shadow: var(--di-shadow-plane);
   }
 
@@ -292,6 +289,12 @@
     line-height: var(--di-leading-body);
   }
 
+  /* A body that scrolls with nothing in it to focus is a tab stop; its ring stays inside, where the plane cannot clip it. */
+  .di-dialog-body:focus-visible {
+    outline: var(--di-focus-ring-width) solid var(--di-focus-ring-color);
+    outline-offset: var(--di-focus-ring-inset);
+  }
+
   .di-dialog-body:has(+ .di-dialog-footer) {
     padding-bottom: var(--di-gap-16);
   }
@@ -347,6 +350,13 @@
     .di-dialog-footer-note {
       order: 1;
       margin: 0;
+    }
+  }
+
+  /* Stacked on a touch screen, the actions stand a target apart, so no two hit areas overlap. */
+  @media (max-width: 600px) and (pointer: coarse) {
+    .di-dialog-footer {
+      row-gap: max(var(--di-gap-8), calc(var(--di-target) - var(--di-control-h-md)));
     }
   }
 
