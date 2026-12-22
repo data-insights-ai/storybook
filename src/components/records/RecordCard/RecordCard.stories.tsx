@@ -368,8 +368,8 @@ export const WithBadge: Story = {
     await expect(box(fresh, ".di-record-badge").right).toBeLessThan(box(fresh, ".di-btn").left);
     // The detail stays under the name.
     await expect(box(fresh, ".di-record-detail").top).toBeGreaterThanOrEqual(box(fresh, ".di-record-title").bottom);
-    // A record without a badge draws no line for it.
-    await expect(heard.querySelector(".di-record-title-line")).toBeNull();
+    // A record without a badge spends no room on one: its title line is as high as its name.
+    await expect(box(heard, ".di-record-title-line").height).toBe(box(heard, ".di-record-title").height);
     // A name that fills the line sends its badge under it, never over the play button.
     await expect(box(long, ".di-record-badge").right).toBeLessThan(box(long, ".di-btn").left);
   },

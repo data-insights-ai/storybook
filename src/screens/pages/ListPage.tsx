@@ -1,9 +1,7 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Download, UserPlus } from "lucide-react";
 import {
   NoticeText,
-  EmptyStateAction,
-  EmptyState,
   Button,
   CellStack,
   ConfirmDialog,
@@ -37,11 +35,11 @@ import {
   TableBody,
   TableCell,
   TableColumn,
+  TableEmpty,
   TableFooter,
   TableHead,
   TableRow,
   ToolbarAction,
-  useShortcut,
 } from "../..";
 import { listWords, members, type Member, type Role } from "./members.sample";
 
@@ -50,8 +48,9 @@ const pageSize = 6;
 /**
  * A list page: the header orients and holds the one primary action, the
  * filter bar narrows the list, the table sits on a panel with its count
- * and pages under it, and a row opens its member beside the list. While the
- * list loads it keeps its shape; when it fails it says so in its place.
+ * and pages under it, and a row opens its member beside the list. A filter
+ * that matches nothing says so in the table, with its way back. While the list
+ * loads it keeps its shape; when it fails it says so in its place.
  */
 export function ListPageScreen({
   lang = "en",
@@ -63,18 +62,17 @@ export function ListPageScreen({
   query?: string;
 }) {
   const w = listWords[lang];
-  const search = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState(query);
   const [role, setRole] = useState<Role | "">("");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<Member>();
   const [editing, setEditing] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  useShortcut("/", () => search.current?.focus());
+  // Another member, or none, always starts in the read view.
+  const show = (member?: Member) => (setOpen(member), setEditing(false));
 
   const shown = members.filter(
-    (m) =>
-      (q === "" || `${m.name} ${m.email}`.toLowerCase().includes(q.toLowerCase())) && (role === "" || m.role === role),
+    (m) => `${m.name} ${m.email}`.toLowerCase().includes(q.trim().toLowerCase()) && (role === "" || m.role === role),
   );
   const pages = Math.max(1, Math.ceil(shown.length / pageSize));
   const current = Math.min(page, pages);
@@ -104,11 +102,9 @@ export function ListPageScreen({
           <FilterBarItem name="search" keep grow>
             {() => (
               <SearchField
-                ref={search}
                 id="screen-members-search"
                 label={w.search}
                 placeholder={w.searchHint}
-                shortcut="/"
                 value={q}
                 onChange={(e) => (setQ(e.target.value), setPage(1))}
               />
@@ -149,16 +145,6 @@ export function ListPageScreen({
               <Button variant="secondary">{w.retry}</Button>
             </NoticeAction>
           </Notice>
-        ) : shown.length === 0 ? (
-          <Panel>
-            <EmptyState title={w.emptyTitle} body={w.emptyBody}>
-              <EmptyStateAction>
-                <Button variant="secondary" onClick={() => (setQ(""), setRole(""))}>
-                  {w.clear}
-                </Button>
-              </EmptyStateAction>
-            </EmptyState>
-          </Panel>
         ) : (
           <Panel padded={false}>
             <DataTable caption={w.caption} narrow="stack">
@@ -177,9 +163,16 @@ export function ListPageScreen({
                     member={member}
                     lang={lang}
                     active={open?.id === member.id}
-                    onOpen={() => setOpen(member)}
+                    onOpen={() => show(member)}
                   />
                 ))}
+                {rows.length === 0 ? (
+                  <TableEmpty message={`${w.emptyTitle} ${w.emptyBody}`}>
+                    <Button variant="ghost" size="sm" onClick={() => (setQ(""), setRole(""))}>
+                      {w.clear}
+                    </Button>
+                  </TableEmpty>
+                ) : null}
               </TableBody>
               <TableFooter>
                 <span>
@@ -203,13 +196,20 @@ export function ListPageScreen({
 
         <Dialog
           open={open !== undefined}
-          onClose={() => (setOpen(undefined), setEditing(false))}
+          onClose={() => show()}
           eyebrow={open ? w.roles[open.role] : ""}
           title={open?.name ?? ""}
           lede={open?.email}
           closeLabel={w.close}
         >
-          <DetailSection title={w.roleSection} editLabel={w.edit} editing={editing} onEdit={() => setEditing(true)}>
+          <DetailSection
+            key={open?.id}
+            title={w.roleSection}
+            heading={3}
+            editLabel={w.edit}
+            editing={editing}
+            onEdit={() => setEditing(true)}
+          >
             <FactList layout="columns">
               <Fact label={w.role}>{open ? w.roles[open.role] : ""}</Fact>
               <Fact label={w.seatFact}>{open?.seat ? w.assigned : w.none}</Fact>
@@ -241,7 +241,7 @@ export function ListPageScreen({
         body={w.confirmBody}
         confirmLabel={w.confirmLabel}
         cancelLabel={w.cancel}
-        onConfirm={() => (setConfirm(false), setOpen(undefined))}
+        onConfirm={() => (setConfirm(false), show())}
         onClose={() => setConfirm(false)}
       />
     </>

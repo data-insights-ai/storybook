@@ -64,13 +64,9 @@ export function CoverageScreen({ state = "ready" }: { state?: CoverageState }) {
       <FilterBarItem name="gaps" active={onlyGaps}>
         {(place) => (
           <FilterTags label="Arrival" place={place}>
-            {onlyGaps ? (
-              <Tag pressed onRemove={() => setOnlyGaps(false)} removeLabel="Show every table">
-                Not arriving ({tables.filter((row) => row.arrival !== "arriving").length})
-              </Tag>
-            ) : (
-              <Tag onClick={() => setOnlyGaps(true)}>Not arriving</Tag>
-            )}
+            <Tag pressed={onlyGaps} onClick={() => setOnlyGaps(!onlyGaps)}>
+              Not arriving ({tables.filter((row) => row.arrival !== "arriving").length})
+            </Tag>
           </FilterTags>
         )}
       </FilterBarItem>
@@ -136,7 +132,11 @@ export function CoverageScreen({ state = "ready" }: { state?: CoverageState }) {
                 ))}
                 {shown.length === 0 ? (
                   <TableEmpty
-                    message={`No table matches “${query}”. Search by the table’s name or by the source that sends it.`}
+                    message={
+                      query.trim() === ""
+                        ? "Every table is arriving."
+                        : `No table matches “${query.trim()}”. Search by the table’s name or by the source that sends it.`
+                    }
                   >
                     <Button variant="secondary" size="sm" onClick={() => (setQuery(""), setOnlyGaps(false))}>
                       <RotateCw aria-hidden />

@@ -3,6 +3,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { ChevronRight } from "lucide-react";
 import { withAddressBreaks } from "../../../internal/addressBreaks";
 import { cx } from "../../../internal/cx";
+import { unwrapped } from "../../../internal/slots";
 import { surfaceClass } from "../../../internal/surface";
 import { MetaLine } from "../../text/MetaLine";
 import "./RecordCard.css";
@@ -17,15 +18,16 @@ import "./RecordCard.css";
  * component, so it is a slot. The mark, the badge beside the name, the
  * state, the actions, the count and the detail are placed in the head
  * whatever order they are written in; the body slots follow in the order
- * written, the footer last.
+ * written, the footer last. A slot that comes or goes (a badge once the
+ * record is read, a state) leaves the others mounted, their focus with them.
  *
  * A record that opens its own page takes `href`, or a router's link in
  * `render`; one that opens in a side `Dialog` takes a `<button>` in
  * `render`. The title becomes the link or button and the whole record its target,
  * tinted on hover and ringed on focus. A row without `RecordActions` ends
  * in a chevron, because a touch screen has no hover to show it. Controls
- * in `RecordActions`, `RecordInsight` and `RecordFooter` keep their own
- * press above the link.
+ * in `RecordActions`, `RecordInsight`, `RecordFooter` and the body keep
+ * their own press above the link.
  *
  * On a narrow record the name keeps its line: the state moves under it,
  * and so do the labelled actions, which wrap there onto as many lines as
@@ -36,7 +38,7 @@ export function RecordCard(props: RecordCardProps) {
   const { title, description, lang, heading = 2, layout = "card", className, href, render, children } = props;
   const slot = { mark: [], badge: [], under: [], end: [], body: [], footer: [] } as Record<string, ReactNode[]>;
   let hasActions = false;
-  Children.forEach(children, (child) => {
+  for (const child of unwrapped(children)) {
     if (!isValidElement(child)) slot.body.push(child);
     else if (child.type === RecordMark) slot.mark.push(child);
     else if (child.type === RecordBadge) slot.badge.push(child);
@@ -46,7 +48,7 @@ export function RecordCard(props: RecordCardProps) {
       if (child.type === RecordActions) hasActions = true;
     } else if (child.type === RecordFooter) slot.footer.push(child);
     else slot.body.push(child);
-  });
+  }
   const linked = href !== undefined || render !== undefined;
   const routed = useRender({ render: render ?? <span />, props: { className: "di-record-link", children: title } });
   const name = !linked ? (
@@ -82,14 +84,10 @@ export function RecordCard(props: RecordCardProps) {
       <div className="di-record-head">
         {slot.mark}
         <div className="di-record-name">
-          {slot.badge.length > 0 ? (
-            <div className="di-record-title-line">
-              {titled}
-              {slot.badge}
-            </div>
-          ) : (
-            titled
-          )}
+          <div className="di-record-title-line">
+            {titled}
+            {slot.badge}
+          </div>
           {slot.under}
           {description ? <p className="di-record-description">{description}</p> : null}
         </div>
@@ -159,18 +157,24 @@ export function RecordActions({ children }: { children: ReactNode }) {
   return <div className="di-record-actions">{children}</div>;
 }
 
+/** Text as a line of facts, a value set into it included (`{n} editions · week 24`); a component as it is. */
+function facts(children: ReactNode) {
+  const parts = Children.toArray(children);
+  return parts.some(isValidElement) ? children : <MetaLine items={parts.join("")} />;
+}
+
 /** How much the record holds, under its title. A slot: a count is a measured value and may arrive sealed. */
 export function RecordCount({ children }: { children: ReactNode }) {
   return <p className="di-record-count">{children}</p>;
 }
 
 /**
- * The line under the title: an address, when it was last seen. A string
+ * The line under the title: an address, when it was last seen. Text
  * breaks only between its " · " items, so a timestamp never splits. It is
  * drawn in the meta track, so a sentence goes in the record's `description`.
  */
 export function RecordDetail({ children }: { children: ReactNode }) {
-  return <p className="di-record-detail">{typeof children === "string" ? <MetaLine items={children} /> : children}</p>;
+  return <p className="di-record-detail">{facts(children)}</p>;
 }
 
 /**
@@ -188,7 +192,12 @@ export function RecordBody({ children }: { children: ReactNode }) {
 
 /** The lines that make the record up. Holds `RecordLine`. */
 export function RecordLines({ children }: { children: ReactNode }) {
-  return <ul className="di-record-lines">{children}</ul>;
+  return (
+    // role="list": Safari drops the list role from a <ul> whose markers are styled away.
+    <ul className="di-record-lines" role="list">
+      {children}
+    </ul>
+  );
 }
 
 /**
@@ -215,10 +224,10 @@ export function RecordLine({ primary, children }: { primary: string; children: R
 export function RecordInsight({ body, children }: { body: string; children?: ReactNode }) {
   const basis: ReactNode[] = [];
   const actions: ReactNode[] = [];
-  Children.forEach(children, (child) => {
+  for (const child of unwrapped(children)) {
     if (isValidElement(child) && child.type === RecordBasis) basis.push(child);
     else actions.push(child);
-  });
+  }
   return (
     <div className={cx(surfaceClass({ plane: "inset" }), "di-record-insight")}>
       <p className="di-record-insight-body">{body}</p>
@@ -228,9 +237,9 @@ export function RecordInsight({ body, children }: { body: string; children?: Rea
   );
 }
 
-/** Where an insight comes from: the sources and the confidence it rests on. A string breaks only between its " · " items. */
+/** Where an insight comes from: the sources and the confidence it rests on. Text breaks only between its " · " items. */
 export function RecordBasis({ children }: { children: ReactNode }) {
-  return <p className="di-record-basis">{typeof children === "string" ? <MetaLine items={children} /> : children}</p>;
+  return <p className="di-record-basis">{facts(children)}</p>;
 }
 
 /** The foot of the card: a timestamp, a source, one way on. */

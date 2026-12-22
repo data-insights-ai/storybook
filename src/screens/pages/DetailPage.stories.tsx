@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ProductShell } from "../shell/ProductShell";
 import { DetailPageScreen } from "./DetailPage";
 import { expectEndClearOfFootBand } from "./footBand.sample";
@@ -47,7 +47,33 @@ export const Editing: Story = {
   },
 };
 
-/** A rule switched: Discard and Save wait in the band at the foot of the column until the change is kept or dropped. */
+/** A name cannot be emptied: the field says so and the form stays open. */
+export const NameMissing: Story = {
+  name: "Name missing",
+  args: { editing: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.clear(canvas.getByRole("textbox", { name: "Name" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await expect(canvas.getByRole("textbox", { name: "Name" })).toBeInvalid();
+    await expect(canvas.getByText("Enter a name for the organization.")).toBeVisible();
+  },
+};
+
+/** The rules kept: a receipt says so, the bar goes, and the focus is back at the rules. */
+export const Saved: Story = {
+  args: { changed: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(canvas.queryByRole("region", { name: "Unsaved changes" })).toBeNull();
+    await expect(canvas.getByRole("checkbox", { name: "Require multi-factor sign-in" })).toHaveFocus();
+    await waitFor(() => expect(canvas.getByText("Security rules saved.")).toBeVisible());
+    await userEvent.click(canvas.getByRole("button", { name: "Dismiss this receipt" }));
+  },
+};
+
+/** A rule changed: Discard and Save wait in the band at the foot of the column until the change is kept or dropped. */
 export const UnsavedChanges: Story = {
   name: "Unsaved changes",
   args: { changed: true },

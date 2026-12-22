@@ -134,30 +134,35 @@ export const caseFour = {
   ],
   signals: [
     {
+      id: "s1",
       at: "12 Oct 03:38",
       severity: "critical" as Severity,
       source: "web proxy",
       text: "Large upload from srv-fs-02 to cloud storage at 192.0.2.88.",
     },
     {
+      id: "s2",
       at: "12 Oct 00:37",
       severity: "high" as Severity,
       source: "web proxy",
       text: "Chunked upload burst from srv-fs-02 to 192.0.2.88.",
     },
     {
+      id: "s3",
       at: "10 Oct 22:34",
       severity: "critical" as Severity,
       source: "edr",
       text: "Admin-share logon to ws-fin-025 as svc-backup, one of dozens within seconds.",
     },
     {
+      id: "s4",
       at: "10 Oct 09:41",
       severity: "high" as Severity,
       source: "edr",
       text: "Remote logon to srv-fs-02 as svc-backup from 10.20.4.14.",
     },
     {
+      id: "s5",
       at: "9 Oct 22:00",
       severity: "high" as Severity,
       source: "vpn gateway",

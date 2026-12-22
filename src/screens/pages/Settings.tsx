@@ -2,6 +2,7 @@ import { useState } from "react";
 import { LogOut, Mail, ShieldCheck, Webhook } from "lucide-react";
 import {
   Button,
+  Checkbox,
   DetailSection,
   Fact,
   FactList,
@@ -25,7 +26,8 @@ import {
   Select,
   Stack,
   StatusPill,
-  Switch,
+  Toast,
+  ToastRegion,
   Toolbar,
   ToolbarEnd,
   ToolbarStatus,
@@ -37,11 +39,14 @@ const stored: Rules = { keep: "90", purge: true };
 /**
  * A workspace's settings: what it keeps, where it reports, and who is
  * signed in. A changed rule is held until Save in the bar at the window's
- * foot; channels a company policy manages say so in their own section.
+ * foot, and a receipt says it is kept; channels a company policy manages say so in their own section.
  */
 export function SettingsScreen({ changed = false }: { changed?: boolean }) {
   const [saved, setSaved] = useState<Rules>(stored);
   const [rules, setRules] = useState<Rules>(changed ? { ...stored, keep: "180" } : stored);
+  const [receipt, setReceipt] = useState(false);
+  // The bar goes with its buttons: the focus returns to the rules it was about.
+  const toRules = () => document.getElementById("screen-keep")?.focus();
   const dirty = rules.keep !== saved.keep || rules.purge !== saved.purge;
 
   return (
@@ -65,15 +70,14 @@ export function SettingsScreen({ changed = false }: { changed?: boolean }) {
             <option value="90">90 days</option>
             <option value="180">180 days</option>
           </Select>
+          <Checkbox
+            id="screen-purge"
+            label="Delete closed cases after one year"
+            description="The audit log keeps that they existed and who closed them."
+            checked={rules.purge}
+            onChange={(e) => setRules({ ...rules, purge: e.target.checked })}
+          />
         </Stack>
-        <Switch
-          id="screen-purge"
-          layout="row"
-          title="Delete closed cases after one year"
-          description="The audit log keeps that they existed and who closed them."
-          on={rules.purge}
-          onToggle={(purge) => setRules({ ...rules, purge })}
-        />
       </DetailSection>
 
       <DetailSection title="Notification channels" lede="Where security events are sent as they happen.">
@@ -144,13 +148,23 @@ export function SettingsScreen({ changed = false }: { changed?: boolean }) {
         <Toolbar label="Unsaved changes" role="region" frame="bar" sticky="bottom">
           <ToolbarStatus>Retention changed and is not saved yet.</ToolbarStatus>
           <ToolbarEnd>
-            <Button variant="ghost" onClick={() => setRules(saved)}>
+            <Button variant="ghost" onClick={() => (setRules(saved), toRules())}>
               Discard
             </Button>
-            <Button onClick={() => setSaved(rules)}>Save changes</Button>
+            <Button onClick={() => (setSaved(rules), setReceipt(true), toRules())}>Save changes</Button>
           </ToolbarEnd>
         </Toolbar>
       ) : null}
+      <ToastRegion>
+        {receipt ? (
+          <Toast
+            title="Data retention saved."
+            body="It applies from the next nightly run."
+            onDismiss={() => setReceipt(false)}
+            dismissLabel="Dismiss this receipt"
+          />
+        ) : null}
+      </ToastRegion>
     </Page>
   );
 }

@@ -27,6 +27,19 @@ export const Monitor: Story = {
   },
 };
 
+/** A search that finds nothing says so in place of the rows, with the way back. */
+export const NoMatch: Story = {
+  name: "No match",
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Search the watchlist" }), "zander");
+    await expect(canvas.getByRole("status")).toHaveTextContent("No entry matches “zander”.");
+    await expect(canvas.queryByText("0 of 8 entries")).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Clear the search" }));
+    await expect(canvas.getByText("8 of 8 entries")).toBeVisible();
+  },
+};
+
 /** An entry's actions: pause or remove, the removal marked as danger. */
 export const EntryActions: Story = {
   name: "Entry actions",

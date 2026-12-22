@@ -312,6 +312,21 @@
     z-index: 2;
   }
 
+  /*
+   * A control in the body (a disclosure's toggle, a copy button, a term with
+   * a tooltip) keeps its own press too; the rest of its block is the link's.
+   */
+  .di-record.is-linked
+    > :not(.di-record-head, .di-record-footer):has(:is(a, button, input, select, summary, [tabindex])) {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .di-record.is-linked > :not(.di-record-head) :is(a, button, input, select, summary, [tabindex]) {
+    pointer-events: auto;
+  }
+
   /* The chevron of a linked row: where the row goes, for a screen with no hover to show it. */
   .di-record-go {
     flex: none;

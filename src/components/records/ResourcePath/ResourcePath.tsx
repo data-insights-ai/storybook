@@ -24,7 +24,12 @@ export function ResourcePath({
     <span>
       {segments.map((segment, i) => (
         <Fragment key={`${i}:${segment.label}`}>
-          {i > 0 ? <span aria-hidden> › </span> : null}
+          {i > 0 ? (
+            <>
+              {" "}
+              <span aria-hidden>›</span>{" "}
+            </>
+          ) : null}
           {segment.href === undefined ? (
             segment.label
           ) : renderLink ? (

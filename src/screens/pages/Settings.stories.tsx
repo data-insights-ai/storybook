@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ProductShell } from "../shell/ProductShell";
 import { expectEndClearOfFootBand } from "./footBand.sample";
 import { SettingsScreen } from "./Settings";
@@ -34,6 +34,19 @@ export const Workspace: Story = {
       (value) => value.textContent === "https://hooks.data-insights.ai/events",
     )!;
     for (const line of linesOf(address).slice(1)) await expect(line).toMatch(/^[/.\-_?#%~&=@]/);
+  },
+};
+
+/** The rule kept: a receipt says so, the bar goes, and the focus is back at the rule. */
+export const Saved: Story = {
+  args: { changed: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Save changes" }));
+    await expect(canvas.queryByRole("region", { name: "Unsaved changes" })).toBeNull();
+    await expect(canvas.getByLabelText("Keep raw events for")).toHaveFocus();
+    await waitFor(() => expect(canvas.getByText("Data retention saved.")).toBeVisible());
+    await userEvent.click(canvas.getByRole("button", { name: "Dismiss this receipt" }));
   },
 };
 

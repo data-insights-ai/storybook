@@ -9,9 +9,10 @@
   .di-pull {
     max-width: 16em;
     margin: 0;
-    padding: var(--di-space-2) 0 var(--di-space-2) var(--di-space-24);
+    padding-block: var(--di-space-2);
+    padding-inline: var(--di-space-24) 0;
     border: 0;
-    border-left: 1px solid var(--di-rule);
+    border-inline-start: 1px solid var(--di-rule);
     background: transparent;
     /* No glyphs: the rule already says this is lifted out of the page. */
     quotes: none;

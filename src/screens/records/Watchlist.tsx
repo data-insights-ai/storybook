@@ -29,6 +29,7 @@ import {
   TableBody,
   TableCell,
   TableColumn,
+  TableEmpty,
   TableFooter,
   TableHead,
   TableRow,
@@ -168,14 +169,15 @@ function Watched() {
                 </TableCell>
               </TableRow>
             ))}
+            {shown.length === 0 ? (
+              <TableEmpty message={`No entry matches “${query.trim()}”.`}>
+                <Button variant="ghost" size="sm" onClick={() => setQuery("")}>
+                  Clear the search
+                </Button>
+              </TableEmpty>
+            ) : null}
           </TableBody>
         </DataTable>
-        {shown.length === 0 ? (
-          <EmptyState
-            title={`No entry matches “${query}”.`}
-            body="Search by the name, the domain or the address as it was added."
-          />
-        ) : null}
       </Panel>
     </>
   );

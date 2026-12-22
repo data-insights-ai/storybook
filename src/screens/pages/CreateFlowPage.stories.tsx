@@ -58,6 +58,9 @@ export const CreateFailed: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("alert")).toHaveTextContent("did not answer");
     await expect(canvasElement.textContent).toContain("https://login.northwind.example");
-    await expect(canvas.getByRole("button", { name: "Create connection" })).toBeEnabled();
+    const create = canvas.getByRole("button", { name: "Create connection" });
+    await expect(create).toBeEnabled();
+    await userEvent.click(create);
+    await expect(canvas.queryByRole("alert")).toBeNull();
   },
 };

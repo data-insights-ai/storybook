@@ -24,7 +24,8 @@ import "./Kbd.css";
  *
  * **Accessibility:** a native `<kbd>`, read as its text. A key on a control
  * is hidden from screen readers by the control, which says it through
- * `aria-keyshortcuts`. Hidden on touch screens, where there are no keys.
+ * `aria-keyshortcuts`, and hidden on touch screens, where there are no
+ * keys; a key in a sentence stays.
  */
 export function Kbd({
   children,

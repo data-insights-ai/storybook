@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ListCardScreen } from "./ListCard";
 
 const meta = {
@@ -62,6 +62,18 @@ export const Empty: Story = {
     await expect(panelOf(canvasElement).contains(empty)).toBe(true);
     await noBand(canvasElement, ".di-empty-state");
     await expect(within(empty).getByRole("button", { name: "New case" })).toBeVisible();
+  },
+};
+
+/** A search that matches nothing says so, not that there are no cases, and leads back to the list. */
+export const NoMatch: Story = {
+  name: "No match",
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Search cases" }), "zander");
+    await expect(canvas.getByRole("status")).toHaveTextContent("No case matches");
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
+    await expect(canvasElement.querySelectorAll(".di-record-row")).toHaveLength(4);
   },
 };
 

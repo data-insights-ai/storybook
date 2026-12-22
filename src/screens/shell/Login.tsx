@@ -21,14 +21,10 @@ export function LoginScreen() {
           autoComplete="username"
           defaultValue="nora.feld@data-insights.ai"
         />
-        <TextField
-          id="login-password"
-          label="Password"
-          type="password"
-          autoComplete="current-password"
-          defaultValue="sample-password"
-        >
-          <TextLink quiet={true}>Forgot password?</TextLink>
+        <TextField id="login-password" label="Password" type="password" autoComplete="current-password">
+          <TextLink quiet={true} href="#forgot-password">
+            Forgot password?
+          </TextLink>
         </TextField>
         <Button type="submit">
           <LockKeyhole aria-hidden />

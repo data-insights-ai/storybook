@@ -96,7 +96,12 @@
     font-weight: var(--di-weight-bold);
     letter-spacing: var(--di-tracking-tight);
     line-height: 1.25;
+    overflow-wrap: anywhere;
     color: var(--di-text);
+  }
+
+  .di-facts-grid .di-fact-value.di-fact-mono {
+    font-family: var(--di-font-code);
   }
 
   /* A record’s facts in a section: label above value, columns as fit; fewer facts than columns share the row, so a long value is not held to a column beside empty ones. */

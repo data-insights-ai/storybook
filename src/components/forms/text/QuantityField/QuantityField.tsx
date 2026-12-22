@@ -7,6 +7,11 @@ import { FieldLabel } from "../../field/FieldLabel";
 import "../../field/Field/Field.css";
 import "./QuantityField.css";
 
+const whole = /^\s*-?\d+\s*$/;
+
+/** A value that is no number stands as an empty field. */
+const written = (value: number) => (Number.isNaN(value) ? "" : String(value));
+
 /**
  * A whole number between `min` and `max`, stepped with − and + or typed.
  * Only a valid number reaches `onChange`; while the typed text is not one,
@@ -15,11 +20,6 @@ import "./QuantityField.css";
  * whose column already names the value, `hideLabel` keeps the label for
  * screen readers only.
  */
-const whole = /^\s*-?\d+\s*$/;
-
-/** A value that is no number stands as an empty field. */
-const written = (value: number) => (Number.isNaN(value) ? "" : String(value));
-
 export function QuantityField({
   id,
   label,

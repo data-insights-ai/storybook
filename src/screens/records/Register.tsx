@@ -43,6 +43,7 @@ import {
   TableBody,
   TableCell,
   TableColumn,
+  TableEmpty,
   TableFooter,
   TableHead,
   TableIndex,
@@ -54,6 +55,13 @@ import { registerWords, sources, type Source } from "./register.sample";
 
 type Words = (typeof registerWords)["en"];
 export type RegisterState = "ready" | "empty" | "loading" | "error";
+
+const pageSize = 6;
+/* Every source of the sample is read by WS-01. */
+const matches = (source: Source, { query, workspace, state }: RegisterFilter) =>
+  `${source.host} ${source.hash}`.includes(query.trim().toLowerCase()) &&
+  workspace !== "ws-02" &&
+  (state === "" || source.state === state);
 
 /**
  * The source register: every host the workspace reads from, one row each,
@@ -67,7 +75,8 @@ export function RegisterScreen({ state = "ready", lang = "en" }: { state?: Regis
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
-  const [filter, setFilter] = useState<RegisterFilter>({ workspace: "ws-01", state: "" });
+  const [filter, setFilter] = useState<RegisterFilter>({ query: "", workspace: "ws-01", state: "" });
+  const narrow = (next: RegisterFilter) => (setFilter(next), setPage(1));
   const selected = sources.find((source) => source.ordinal === open) ?? null;
 
   return (
@@ -99,7 +108,7 @@ export function RegisterScreen({ state = "ready", lang = "en" }: { state?: Regis
             menu={menu}
             setMenu={setMenu}
             filter={filter}
-            setFilter={setFilter}
+            setFilter={narrow}
           />
         ) : null}
 
@@ -118,7 +127,7 @@ export function RegisterScreen({ state = "ready", lang = "en" }: { state?: Regis
 
         {state === "loading" ? (
           <Loading shape="table" label={words.loading} rows={6} index>
-            {registerFilters(words, filter, setFilter, menu, setMenu)}
+            {registerFilters(words, filter, narrow, menu, setMenu)}
           </Loading>
         ) : null}
 
@@ -178,6 +187,9 @@ function Ready({
   setMenu: (open: boolean) => void;
 }) {
   const { sealed, coverage, unsealed, sources: count } = words.figures;
+  const shown = sources.filter((source) => matches(source, filter));
+  const first = (page - 1) * pageSize;
+  const rows = shown.slice(first, first + pageSize);
   return (
     <>
       <Notice tone="warn">
@@ -215,10 +227,10 @@ function Ready({
         <DataTable caption={words.caption}>
           {registerFilters(words, filter, setFilter, menu, setMenu)}
           <TableFooter>
-            <span>{words.range}</span>
+            <span>{words.range(first + 1, first + rows.length, shown.length)}</span>
             <Pagination
               page={page}
-              pages={4}
+              pages={Math.max(1, Math.ceil(shown.length / pageSize))}
               onPageChange={setPage}
               label={words.pages}
               previousLabel={words.previous}
@@ -235,7 +247,7 @@ function Ready({
             <TableColumn align="end">{words.columns.state}</TableColumn>
           </TableHead>
           <TableBody>
-            {sources.map((source) => (
+            {rows.map((source) => (
               <TableRow key={source.ordinal} onSelect={() => setOpen(source.ordinal)} active={source.ordinal === open}>
                 <TableIndex>{source.ordinal}</TableIndex>
                 <TableCell>
@@ -258,6 +270,13 @@ function Ready({
                 </TableCell>
               </TableRow>
             ))}
+            {rows.length === 0 ? (
+              <TableEmpty message={words.noMatch}>
+                <Button variant="ghost" size="sm" onClick={() => setFilter({ query: "", workspace: "", state: "" })}>
+                  {words.clear}
+                </Button>
+              </TableEmpty>
+            ) : null}
           </TableBody>
         </DataTable>
       </Panel>
@@ -293,7 +312,7 @@ function SourceFacts({ source, words }: { source: Source; words: Words }) {
   );
 }
 
-type RegisterFilter = { workspace: "" | "ws-01" | "ws-02"; state: "" | "ok" | "warn" | "danger" };
+type RegisterFilter = { query: string; workspace: "" | "ws-01" | "ws-02"; state: "" | "ok" | "warn" | "danger" };
 
 /**
  * The register's filter bar, the same while the register loads as when it holds rows: a `FilterBar` element, so
@@ -315,7 +334,15 @@ function registerFilters(
       doneLabel={words.done}
     >
       <FilterBarItem name="search" keep grow>
-        {() => <SearchField id="register-search" label={words.search} placeholder={words.placeholder} />}
+        {() => (
+          <SearchField
+            id="register-search"
+            label={words.search}
+            placeholder={words.placeholder}
+            value={filter.query}
+            onChange={(event) => setFilter({ ...filter, query: event.target.value })}
+          />
+        )}
       </FilterBarItem>
       <FilterBarItem name="workspace" active={filter.workspace !== ""}>
         {(place) => (

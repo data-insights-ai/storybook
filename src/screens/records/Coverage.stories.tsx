@@ -33,12 +33,16 @@ export const AllTables: Story = {
   name: "All tables",
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const inBar = canvas.queryByRole("button", { name: "Show every table" });
-    if (inBar) await userEvent.click(inBar);
-    else {
+    const inBar = canvas.queryByRole("button", { name: "Not arriving (3)" });
+    if (inBar) {
+      await expect(inBar).toHaveAttribute("aria-pressed", "true");
+      await userEvent.click(inBar);
+      await expect(inBar).toHaveFocus();
+      await expect(inBar).toHaveAttribute("aria-pressed", "false");
+    } else {
       await userEvent.click(canvas.getByRole("button", { name: "Filters, 1 set" }));
       const sheet = within(await within(document.body).findByRole("dialog", { name: "Filters" }));
-      await userEvent.click(sheet.getByRole("button", { name: "Show every table" }));
+      await userEvent.click(sheet.getByRole("button", { name: "Not arriving (3)" }));
       await userEvent.click(sheet.getByRole("button", { name: "Done" }));
     }
     await waitFor(() => expect(canvas.getAllByRole("row")).toHaveLength(13));

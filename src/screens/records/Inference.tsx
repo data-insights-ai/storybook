@@ -9,6 +9,7 @@ import {
   FactList,
   Figure,
   FigureNote,
+  Grid,
   PageHeader,
   PageHeaderTitle,
   Panel,
@@ -25,20 +26,21 @@ import {
   RecordInsight,
   RecordStatus,
   Sparkline,
+  Stack,
   StatusPill,
   TextField,
   Toast,
   ToastAction,
   ToastRegion,
+  Toolbar,
 } from "../..";
 import { ProductShell } from "../shell/ProductShell";
-import "./Inference.css";
 
 /**
  * Everything a model touches, on one screen: the claim in place, the
  * question before anything runs and the reason behind it, the bar it is
  * asked through, the fields that state their confidence, and the receipt.
- * One two-column grid; every row shares its edges.
+ * One grid; every row shares its edges.
  */
 export function InferenceScreen() {
   const [query, setQuery] = useState("paused sources");
@@ -53,7 +55,7 @@ export function InferenceScreen() {
       <PageHeader level={2}>
         <PageHeaderTitle>The claim, and the question before it runs</PageHeaderTitle>
       </PageHeader>
-      <div className="inference-grid">
+      <Grid min="400px" gap={16}>
         <RecordCard title="Unsealed entries">
           <RecordStatus>
             <StatusPill tone="inferred">ai insight</StatusPill>
@@ -105,9 +107,9 @@ export function InferenceScreen() {
             <Button size="sm">Resume</Button>
           </ProposalActions>
         </ProposalPanel>
-        <div className="inference-column">
+        <Stack>
           <Panel title="Where a query goes">
-            <div className="inference-badges">
+            <Toolbar>
               <StatusPill tone="ok" track="record" icon={<ShieldCheck />}>
                 local processing
               </StatusPill>
@@ -117,10 +119,10 @@ export function InferenceScreen() {
               <StatusPill tone="neutral" track="record" icon={<Timer />}>
                 retained 30 days
               </StatusPill>
-            </div>
+            </Toolbar>
           </Panel>
           <Panel title="Resolved by a model">
-            <div className="inference-fields">
+            <Stack gap={24}>
               <TextField
                 id="screen-c-high"
                 label="Resolved operator"
@@ -147,50 +149,48 @@ export function InferenceScreen() {
                   onWhy: () => undefined,
                 }}
               />
-            </div>
+            </Stack>
           </Panel>
-        </div>
-      </div>
+        </Stack>
+      </Grid>
 
       <PageHeader level={2}>
         <PageHeaderTitle>Asking</PageHeaderTitle>
       </PageHeader>
-      <div className="inference-grid">
-        <CommandBar
-          id="screen-command"
-          label="Navigate, search or ask"
-          placeholder="go to, search, or ask a question"
-          value={query}
-          onValueChange={setQuery}
-          hints={["/ commands", "↑↓ select", "↵ open"]}
-          privacyNote="local processing"
-        >
-          <CommandGroup label="Records">
-            <CommandRow label="feed.example.io" meta="03 · paused" onSelect={() => undefined}>
-              <Radar aria-hidden />
-            </CommandRow>
-            <CommandRow label="beta.example.dev" meta="11 · paused" onSelect={() => undefined}>
-              <Radar aria-hidden />
-            </CommandRow>
-          </CommandGroup>
-          <CommandGroup label="Answer">
-            <CommandRow
-              inferred={true}
-              label="Two of 24 sources are paused, both on rate limits."
-              meta="inferred"
-              onSelect={() => undefined}
-            />
-          </CommandGroup>
-          <CommandGroup label="Go to">
-            <CommandRow label="Coverage" meta="G then C" onSelect={() => undefined}>
-              <Search aria-hidden />
-            </CommandRow>
-            <CommandRow label="Settings" meta="G then S" onSelect={() => undefined}>
-              <Settings2 aria-hidden />
-            </CommandRow>
-          </CommandGroup>
-        </CommandBar>
-      </div>
+      <CommandBar
+        id="screen-command"
+        label="Navigate, search or ask"
+        placeholder="go to, search, or ask a question"
+        value={query}
+        onValueChange={setQuery}
+        hints={["/ commands", "↑↓ select", "↵ open"]}
+        privacyNote="local processing"
+      >
+        <CommandGroup label="Records">
+          <CommandRow label="feed.example.io" meta="03 · paused" onSelect={() => undefined}>
+            <Radar aria-hidden />
+          </CommandRow>
+          <CommandRow label="beta.example.dev" meta="11 · paused" onSelect={() => undefined}>
+            <Radar aria-hidden />
+          </CommandRow>
+        </CommandGroup>
+        <CommandGroup label="Answer">
+          <CommandRow
+            inferred={true}
+            label="Two of 24 sources are paused, both on rate limits."
+            meta="inferred"
+            onSelect={() => undefined}
+          />
+        </CommandGroup>
+        <CommandGroup label="Go to">
+          <CommandRow label="Coverage" meta="G then C" onSelect={() => undefined}>
+            <Search aria-hidden />
+          </CommandRow>
+          <CommandRow label="Settings" meta="G then S" onSelect={() => undefined}>
+            <Settings2 aria-hidden />
+          </CommandRow>
+        </CommandGroup>
+      </CommandBar>
 
       <ToastRegion>
         {receipt ? (

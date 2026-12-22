@@ -34,8 +34,8 @@ const cases = [
  * A list on a card, composed from the parts that exist: the panel's title
  * and its one action, the filter bar on the card's ground (no band), the
  * rows at the density's row height, and the states in the rows' place, inside
- * the card: the empty state, the first load, and the next page loading at
- * the end.
+ * the card: the empty state, a filter that matches nothing with its way
+ * back, the first load, and the next page loading at the end.
  */
 export function ListCardScreen({ state = "ready" }: { state?: ListCardState }) {
   const [query, setQuery] = useState("");
@@ -46,8 +46,9 @@ export function ListCardScreen({ state = "ready" }: { state?: ListCardState }) {
       : cases.filter(
           (entry) =>
             (kind === "" || entry.open === (kind === "open")) &&
-            entry.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()),
+            entry.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()),
         );
+  const filtered = query.trim() !== "" || kind !== "";
   return (
     <Page>
       <Panel title="Cases" heading={2}>
@@ -89,7 +90,16 @@ export function ListCardScreen({ state = "ready" }: { state?: ListCardState }) {
           </FilterBarEnd>
         </FilterBar>
         {state === "loading" ? <Loading shape="rows" rows={4} label="Loading cases" /> : null}
-        {state !== "loading" && shown.length === 0 ? (
+        {state !== "loading" && shown.length === 0 && filtered ? (
+          <EmptyState title="No case matches" body="Try another word from the title, or show every state.">
+            <EmptyStateAction>
+              <Button variant="secondary" onClick={() => (setQuery(""), setKind(""))}>
+                Clear filters
+              </Button>
+            </EmptyStateAction>
+          </EmptyState>
+        ) : null}
+        {state !== "loading" && shown.length === 0 && !filtered ? (
           <EmptyState title="No cases" body="A case opens when a report needs a decision.">
             <EmptyStateIcon>
               <FolderOpen aria-hidden />

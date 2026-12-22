@@ -60,6 +60,22 @@ export const OpenRow: Story = {
   },
 };
 
+/** The pages and the search work on the rows: the count follows, and a search without a match leads back. */
+export const Narrowed: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Next page" }));
+    await expect(canvas.getByText("7–12 of 24 sources")).toBeVisible();
+    const search = canvas.getByRole("searchbox", { name: "Search the register" });
+    await userEvent.type(search, "feed");
+    await expect(canvas.getByText("1–1 of 1 sources")).toBeVisible();
+    await expect(canvas.getByText("feed.example.io")).toBeVisible();
+    await userEvent.type(search, "zander");
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
+    await expect(canvas.getByText("1–6 of 24 sources")).toBeVisible();
+  },
+};
+
 /** A new workspace: no figures, no table, one way out. */
 export const Empty: Story = {
   name: "No sources yet",
