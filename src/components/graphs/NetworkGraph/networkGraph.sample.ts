@@ -56,7 +56,7 @@ export const networkNodes: NetworkGraphNode[] = [
   ].map(([cidr, role, hosts]): NetworkGraphNode => ({
     id: String(cidr),
     label: String(cidr),
-    detail: `${role} · ${hosts} hosts`,
+    detail: cidr === "10.20.13.0/24" ? `3 findings · ${role}` : `${role} · ${hosts} hosts`,
     kind: "group",
     weight: Number(hosts),
     tone: cidr === "10.20.13.0/24" ? "danger" : undefined,
@@ -93,7 +93,7 @@ export const hostNodes: NetworkGraphNode[] = [
     return {
       id: `h${octet}`,
       label: `10.20.10.${octet}`,
-      detail: `${ROLES[i % ROLES.length]}-${String(i + 1).padStart(2, "0")}`,
+      detail: `${ROLES[i % ROLES.length]}-${String(i + 1).padStart(2, "0")}${i === 7 ? " · 1 finding" : ""}`,
       kind: "host",
       weight: 1 + (i % 4),
       fresh: i === 33 || i === 34,

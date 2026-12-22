@@ -26,7 +26,7 @@ import {
   type Direction,
 } from "../view";
 import { flowEditorLabels, type FlowEditorLabels } from "./labels";
-import { layoutFlow, type PlacedDrop, type PlacedNode } from "./layout/flowLayout";
+import { COLUMN, layoutFlow, type PlacedDrop, type PlacedNode } from "./layout/flowLayout";
 import {
   canMoveTo,
   listsOf,
@@ -68,6 +68,9 @@ const KEYS: Record<string, Direction> = {
   ArrowUp: "up",
   ArrowDown: "down",
 };
+
+/** The moves of a step whose menu is closed. */
+const NOWHERE: { branches: MoveTarget[] } = { branches: [] };
 
 /** What is being dragged: a kind from the palette, or a placed step. */
 type Dragged = { kind: string } | { step: string };
@@ -126,7 +129,7 @@ function settled(asked: Pending, steps: FlowStep[]): { step: FlowStep; list: Flo
  * announced. Without either callback it is a run's view: each
  * step shows its `state` and nothing moves.
  *
- * Every step is a button named by its kind, title, state and problem: a
+ * Every step is a button named by its title, kind, state and problem: a
  * click, Enter or Space selects it (`onSelect`), and the arrow keys move
  * to the nearest step that way. A step's `problem` draws a mark and is
  * read in its name. On a phone the caller shows the steps as a list
@@ -259,6 +262,7 @@ export function FlowEditor({
   const onMoveNode = useCallback((id: string, to: FlowPlace) => requestMove(id, to, false), [requestMove]);
   const onNodeKey = useCallback(
     (event: KeyboardEvent<HTMLDivElement>, id: string) => {
+      if (event.ctrlKey || event.metaKey) return;
       const direction = KEYS[event.key];
       if (direction && event.altKey) {
         const moves = latest.current.movesOf(id);
@@ -352,7 +356,9 @@ export function FlowEditor({
     const step = placed.step ?? placed.trigger;
     if (!step) return null;
     const point = at(placed.x, placed.y);
-    const moves = placed.step ? movesOf(placed.id) : undefined;
+    const menuOpen = menu === `node:${placed.id}`;
+    // Where a step can go is asked of the whole flow, so only for the one menu that is open.
+    const moves = placed.step && onMove ? (menuOpen ? movesOf(placed.id) : NOWHERE) : undefined;
     return (
       <FlowNode
         key={placed.id}
@@ -365,7 +371,7 @@ export function FlowEditor({
         selected={placed.id === selected}
         labels={labels}
         moves={moves}
-        menuOpen={menu === `node:${placed.id}`}
+        menuOpen={menuOpen}
         onMenuOpenChange={(id, open) => onMenuOpenChange(`node:${id}`, open)}
         onMove={onMoveNode}
         onSelect={onSelectNode}
@@ -500,7 +506,13 @@ export function FlowEditor({
                 <span
                   key={branch.id}
                   className="di-flow-branch"
-                  style={{ left: point.x, top: point.y, transform: `translate(-50%, -50%) scale(${view.k})` }}
+                  title={branch.text}
+                  style={{
+                    left: point.x,
+                    top: point.y,
+                    maxWidth: COLUMN,
+                    transform: `translate(-50%, -50%) scale(${view.k})`,
+                  }}
                 >
                   {branch.text}
                 </span>

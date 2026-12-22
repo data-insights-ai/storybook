@@ -136,6 +136,8 @@ export const Build: Story = {
     await expect(announced(canvasElement)).toBe("Moved Archive the PDF to position 3 of Main flow");
     await userEvent.keyboard("{ArrowUp}");
     await expect(document.activeElement).toBe(step(canvasElement, "Read the invoice"));
+    await userEvent.keyboard("{Control>}{ArrowDown}{/Control}");
+    await expect(document.activeElement).toBe(step(canvasElement, "Read the invoice"));
     await userEvent.keyboard("{Enter}");
     await expect(args.onSelect).toHaveBeenLastCalledWith("extract");
   },
@@ -230,6 +232,35 @@ export const Nested: Story = {
   play: async ({ canvasElement }) => {
     await expect(step(canvasElement, "Send a reminder")).toBeInTheDocument();
     await expect(step(canvasElement, "Customer known")).toBeVisible();
+  },
+};
+
+const LONG = "Amount above the limit the finance department set for this supplier in the current year";
+
+/** A title or a branch label longer than its column ends in an ellipsis, and the pointer reads it whole. */
+export const LongNames: Story = {
+  args: {
+    steps: [
+      {
+        id: "long",
+        kindLabel: "Condition",
+        title: LONG,
+        branches: [
+          { id: "long-yes", label: LONG, steps: [] },
+          { id: "long-no", label: LONG, steps: [] },
+        ],
+      },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    await expect(step(canvasElement, LONG)).toBeVisible();
+    await expect(canvasElement.querySelector('[data-flow-node="long"] .di-flow-node-title')).toHaveAttribute(
+      "title",
+      LONG,
+    );
+    const [yes, no] = [...canvasElement.querySelectorAll<HTMLElement>(".di-flow-branch")];
+    await expect(yes!.getBoundingClientRect().right).toBeLessThanOrEqual(no!.getBoundingClientRect().left);
+    await expect(yes).toHaveAttribute("title", LONG);
   },
 };
 

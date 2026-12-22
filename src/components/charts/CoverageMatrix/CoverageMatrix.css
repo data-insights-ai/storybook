@@ -134,6 +134,14 @@
     background: var(--di-chart-danger);
   }
 
+  /* The colour is the information: forced colours would paint it over. */
+  @media (forced-colors: active) {
+    .di-matrix-cell,
+    .di-matrix-swatch {
+      forced-color-adjust: none;
+    }
+  }
+
   .di-matrix-marks {
     display: flex;
     flex-direction: column;

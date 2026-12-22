@@ -38,7 +38,6 @@
 
   .di-netgraph-edge-hit {
     stroke: transparent;
-    stroke-width: 12;
   }
 
   .di-netgraph-arrow {
@@ -82,7 +81,18 @@
     outline: none;
   }
 
-  .di-netgraph-node:focus-visible {
+  /* The ring is an HTML box round the shape: Safari paints no outline on an SVG element. */
+  .di-netgraph-focus {
+    overflow: visible;
+    pointer-events: none;
+  }
+
+  .di-netgraph-focus > div {
+    height: 100%;
+    border-radius: 50%;
+  }
+
+  .di-netgraph-node:focus-visible .di-netgraph-focus > div {
     outline: var(--di-focus-ring-width) solid var(--di-focus-ring-color);
     outline-offset: var(--di-focus-ring-offset);
   }
@@ -98,8 +108,11 @@
     --di-netgraph-fill: var(--di-netgraph-ink);
   }
 
-  .di-netgraph-node.is-external .di-netgraph-shape {
+  .di-netgraph-node.is-external {
     --di-netgraph-ink: var(--di-chart-baseline);
+  }
+
+  .di-netgraph-node.is-external .di-netgraph-shape {
     stroke-dasharray: 3 3;
   }
 

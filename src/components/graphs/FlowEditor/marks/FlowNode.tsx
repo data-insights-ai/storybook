@@ -31,7 +31,7 @@ export type FlowNodeProps = {
   ly: number;
   selected: boolean;
   labels: FlowEditorLabels;
-  /** Where the menu moves the step; absent for the trigger or a flow that cannot be changed. */
+  /** Where the menu moves the step; absent for the trigger or a flow that cannot be changed, filled while the menu is open. */
   moves?: { up?: FlowPlace; down?: FlowPlace; branches: MoveTarget[] };
   menuOpen: boolean;
   onMenuOpenChange: (id: string, open: boolean) => void;
@@ -43,7 +43,7 @@ export type FlowNodeProps = {
 };
 
 /**
- * One step: a button that selects it, named by its kind, title, state and
+ * One step: a button that selects it, named by its title, kind, state and
  * problem in that order, dragged to move it; beside it the menu that moves it without a drag.
  */
 export const FlowNode = memo(function FlowNode({
@@ -100,7 +100,9 @@ export const FlowNode = memo(function FlowNode({
         onDragEnd={onDragEnd}
       >
         {/* The name is read from the content in this order: title, kind, state, problem; the grid places them. */}
-        <span className="di-flow-node-title">{step.title}</span>
+        <span className="di-flow-node-title" title={step.title}>
+          {step.title}
+        </span>
         <span className="di-flow-node-kind">{step.kindLabel}</span>
         {step.state ? (
           <span className="di-flow-node-state">

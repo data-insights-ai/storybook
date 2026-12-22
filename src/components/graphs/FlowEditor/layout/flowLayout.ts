@@ -7,7 +7,7 @@ export const NODE_H = 76;
 /** Room beside a node for its actions button. */
 const SIDE = 44;
 /** A column: a node and its actions on both sides, so neighbouring columns never touch. */
-const COLUMN = NODE_W + 2 * SIDE;
+export const COLUMN = NODE_W + 2 * SIDE;
 /** The run of line between two nodes; a drop point stands in its middle. */
 export const DROP_GAP = 56;
 /** From a node's bottom to the line that forks to its branches, and from the lowest branch to the join. */

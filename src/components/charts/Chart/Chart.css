@@ -106,6 +106,13 @@
     height: var(--di-chart-swatch);
   }
 
+  /* The colour is the information: forced colours would paint it over. */
+  @media (forced-colors: active) {
+    .di-chart-tip i {
+      forced-color-adjust: none;
+    }
+  }
+
   /* Below the series, ruled off: what the point carries that is not a series. */
   .di-chart-tip ul.di-chart-tip-details {
     margin-top: var(--di-gap-6);
