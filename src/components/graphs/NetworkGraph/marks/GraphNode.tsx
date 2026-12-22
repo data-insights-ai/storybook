@@ -1,6 +1,7 @@
 import { memo, type KeyboardEvent, type MouseEvent } from "react";
 import { cx } from "../../../../internal/cx";
 import type { NetworkGraphNode } from "../layout/graph";
+import { DangerMark, markOffset } from "./DangerMark";
 import { labelHeight, type LabelSide } from "./labelPlacement";
 import { NodeShape } from "./NodeShape";
 import { truncated } from "./truncated";
@@ -69,6 +70,7 @@ export const GraphNode = memo(function GraphNode({
       {selected ? <circle className="di-netgraph-selection" r={r + 6} /> : null}
       {node.hub ? <circle className="di-netgraph-hub" r={r + 3.5} /> : null}
       <NodeShape kind={node.kind} r={r} />
+      {node.tone === "danger" ? <DangerMark x={markOffset(r)} y={-markOffset(r)} /> : null}
       {active ? (
         <foreignObject className="di-netgraph-focus" x={-r} y={-r} width={2 * r} height={2 * r} aria-hidden>
           <div />

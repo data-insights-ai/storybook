@@ -27,7 +27,9 @@ import {
 import { boundsOf, layoutGraph, layoutKey, type Placed } from "./layout/layout";
 import { EdgeLabel, edgeEnds, GraphEdge } from "./marks/GraphEdge";
 import { GraphNode, NodeLabel } from "./marks/GraphNode";
-import { edgeLabelAt, labelledNodes } from "./marks/labelPlacement";
+import { DangerMark } from "./marks/DangerMark";
+import { dangerMarkAt, edgeLabelAt, labelledNodes } from "./marks/labelPlacement";
+import { useFontLoads } from "../../../internal/textWidth";
 import { NodeShape } from "./marks/NodeShape";
 import {
   canZoomIn,
@@ -241,14 +243,16 @@ export function NetworkGraph({
   }, []);
 
   const selectedEdge = shown.find((edge) => edge.id === selected);
+  const fonts = useFontLoads();
   const edgeLabel = useMemo(() => {
+    void fonts; // The labels are measured in the faces loaded so far.
     const at = selectedEdge?.label ? endsIn(drawn, lanes, selectedEdge) : null;
     return at && selectedEdge?.label ? edgeLabelAt(selectedEdge.label, at, nodes, drawn, focused) : undefined;
-  }, [selectedEdge, nodes, drawn, lanes, focused]);
-  const labelled = useMemo(
-    () => labelledNodes(nodes, drawn, selected, focused, edgeLabel?.box),
-    [nodes, drawn, selected, focused, edgeLabel],
-  );
+  }, [selectedEdge, nodes, drawn, lanes, focused, fonts]);
+  const labelled = useMemo(() => {
+    void fonts;
+    return labelledNodes(nodes, drawn, selected, focused, edgeLabel?.box);
+  }, [nodes, drawn, selected, focused, edgeLabel, fonts]);
   const labelKey = JSON.stringify([
     nodes.filter((node) => labelled.has(node.id)).map((node) => [node.id, node.label, node.detail]),
     edgeLabel && selectedEdge?.label,
@@ -383,6 +387,22 @@ export function NetworkGraph({
                   ) : null;
                 })}
             </g>
+            <g className="di-netgraph-alerts" aria-hidden>
+              {shown.map((edge) => {
+                const at = edge.tone === "danger" ? endsIn(drawn, lanes, edge) : null;
+                return at ? (
+                  <g
+                    key={edge.id}
+                    className={cx(
+                      "di-netgraph-edge is-danger",
+                      anyMarked && !edge.marked && edge.id !== selected && "is-dimmed",
+                    )}
+                  >
+                    <DangerMark {...dangerMarkAt(at, nodes, drawn, labelled, edgeLabel?.box)} />
+                  </g>
+                ) : null;
+              })}
+            </g>
             {selectedEdge?.label && edgeLabel ? <EdgeLabel at={edgeLabel} text={selectedEdge.label} /> : null}
           </>
         ) : null}
@@ -426,12 +446,14 @@ function LegendSwatch({ mark }: { mark: NetworkGraphLegendMark }) {
         >
           {mark === "hub" ? <circle className="di-netgraph-hub" r={6.5} /> : null}
           <NodeShape kind={kind} r={mark === "hub" ? 3.5 : mark === "host" || mark === "danger" ? 4 : 5.5} />
+          {mark === "danger" ? <DangerMark x={4} y={-4} scale={0.7} /> : null}
         </g>
       ) : (
         <g
           className={cx("di-netgraph-edge", mark === "edge-danger" && "is-danger", mark === "edge-fresh" && "is-fresh")}
         >
           <line className="di-netgraph-edge-line" x1={1} y1={c} x2={SWATCH - 1} y2={c} />
+          {mark === "edge-danger" ? <DangerMark x={c} y={c} scale={0.7} /> : null}
         </g>
       )}
     </svg>

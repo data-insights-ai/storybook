@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { onPanel } from "../../../../../.storybook/onPanel";
+import { useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../../actions/Button";
+import { Dialog, DialogFooter } from "../../../overlays/Dialog";
 import { Toasts } from "./Toasts";
 import { toast } from "./toastStore";
 
@@ -141,5 +143,46 @@ export const AboveABar: Story = {
     const bar = canvas.getByRole("region", { name: "Composer" }).getBoundingClientRect();
     await waitFor(() => expect(canvas.getByRole("status").getBoundingClientRect().bottom).toBeLessThan(bar.top));
     await userEvent.click(canvas.getByRole("button", { name: "Dismiss" }));
+  },
+};
+
+function AddMembers({ dismissLabel }: { dismissLabel: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Add members
+      </Button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Add members" closeLabel="Close">
+        <p>Each member gets an invitation by email.</p>
+        <DialogFooter>
+          <Button variant="secondary" onClick={() => setOpen(false)}>
+            Done
+          </Button>
+          <Button onClick={() => toast({ title: "Member added.", body: "Nora Feld can sign in now." })}>
+            Add and continue
+          </Button>
+        </DialogFooter>
+      </Dialog>
+      <Toasts dismissLabel={dismissLabel} duration={Infinity} />
+    </>
+  );
+}
+
+/** An action in a dialog that stays open: the receipt stands over the dialog, above its footer, and can be dismissed there. */
+export const OverADialog: Story = {
+  name: "Over a dialog",
+  render: (args) => <AddMembers dismissLabel={args.dismissLabel} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Add members" }));
+    const dialog = await body.findByRole("dialog", { name: "Add members" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add and continue" }));
+    await waitFor(() => expect(within(dialog).getByText("Member added.")).toBeVisible());
+    await waitFor(() =>
+      expect(dialog.querySelector(".di-toast")!.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        dialog.querySelector(".di-dialog-footer")!.getBoundingClientRect().top,
+      ),
+    );
   },
 };

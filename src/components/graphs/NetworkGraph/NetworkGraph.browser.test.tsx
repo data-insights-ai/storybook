@@ -172,3 +172,20 @@ test("a selected edge's label has its ground again after its nodes overlapped", 
   for (let i = 0; i < 8 && !ground(); i++) press("Zoom in");
   expect(Number(ground()!.getAttribute("width"))).toBeGreaterThan(8);
 });
+
+test("danger is told by a mark too: on a node, and on an edge where no name covers it", () => {
+  const { host, draw } = mount();
+  draw({
+    nodes: nodes.map((n) => (n.id === "c" ? { ...n, tone: "danger" } : n)),
+    edges: edges.map((edge) => (edge.id === "ab" ? { ...edge, tone: "danger" } : edge)),
+  });
+  expect(node(host, "c").querySelector(".di-netgraph-alert")).not.toBeNull();
+  const marks = [...host.querySelectorAll(".di-netgraph-alerts .di-netgraph-alert")];
+  expect(marks).toHaveLength(1);
+  const mark = marks[0].getBoundingClientRect();
+  for (const label of host.querySelectorAll(".di-netgraph-label-ground")) {
+    const box = label.getBoundingClientRect();
+    const apart = box.right <= mark.left || mark.right <= box.left || box.bottom <= mark.top || mark.bottom <= box.top;
+    expect(apart, label.parentElement!.textContent).toBe(true);
+  }
+});

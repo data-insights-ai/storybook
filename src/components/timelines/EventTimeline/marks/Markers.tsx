@@ -1,4 +1,5 @@
-import { placeLabels, textWidth, TICK_FONT, type Side } from "../../scale";
+import { textWidth } from "../../../../internal/textWidth";
+import { placeLabels, type Side } from "../../scale";
 import type { Scale } from "../../scale";
 import type { TimelineMarker } from "../../types";
 
@@ -21,7 +22,7 @@ function place(markers: TimelineMarker[], scale: Scale, plotPx: number): Placed[
   let open = visible;
   for (let row = 0; row < MAX_ROWS && open.length; row++) {
     const sides = placeLabels(
-      open.map((m) => ({ x: m.x, width: textWidth(m.label, TICK_FONT) + LABEL_GAP })),
+      open.map((m) => ({ x: m.x, width: textWidth(m.label) + LABEL_GAP })),
       plotPx,
     );
     open.forEach((m, i) => {

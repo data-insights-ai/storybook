@@ -147,6 +147,22 @@
     --di-netgraph-fill: var(--di-chart-muted-strong);
   }
 
+  .di-netgraph-alerts {
+    pointer-events: none;
+  }
+
+  .di-netgraph-alert circle {
+    fill: var(--di-netgraph-ink, var(--di-netgraph-edge-ink));
+    stroke: var(--di-bg-surface);
+    stroke-width: 1.5;
+  }
+
+  .di-netgraph-alert path {
+    stroke: var(--di-bg-surface);
+    stroke-linecap: round;
+    stroke-width: 1.5;
+  }
+
   .di-netgraph-hub {
     fill: none;
     stroke: var(--di-netgraph-ink);

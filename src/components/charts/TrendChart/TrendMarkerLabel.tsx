@@ -1,3 +1,4 @@
+import { textWidth } from "../../../internal/textWidth";
 import { useChartWidth, usePlotArea, useXAxisScale } from "recharts";
 
 /* The band above the plot that holds one row of marker labels, a second row's step, and a label's baseline in it. */
@@ -7,22 +8,6 @@ const BASELINE_ABOVE_PLOT = 7;
 const LABEL_GAP = 8;
 /* The narrowest plot the chart is drawn at (a phone): rows reserved for it hold at every wider width. */
 const NARROWEST_PLOT = 280;
-
-/*
- * The width of a label in the chart's small mono type, as the chart sets
- * it: the axis keeps room for half its last label, a marker label keeps
- * inside the chart.
- */
-let measure: CanvasRenderingContext2D | null | undefined;
-export function labelWidth(text: string): number {
-  if (typeof document === "undefined") return text.length * 7;
-  measure ??= document.createElement("canvas").getContext("2d");
-  const root = getComputedStyle(document.documentElement);
-  const size = parseFloat(root.getPropertyValue("--di-font-size-200")) * parseFloat(root.fontSize) || 11;
-  if (!measure) return text.length * size * 0.6;
-  measure.font = `${size}px ${root.getPropertyValue("--di-font-code") || "monospace"}`;
-  return measure.measureText(text).width;
-}
 
 type Placed = { x: number; row: number };
 
@@ -36,7 +21,7 @@ export function placeLabels(labels: { x: number; text: string }[], width: number
   const rowEnds: number[] = [];
   const placed: Placed[] = new Array(labels.length);
   for (const label of order) {
-    const half = labelWidth(label.text) / 2;
+    const half = textWidth(label.text) / 2;
     const x = Math.min(Math.max(label.x, half), Math.max(half, width - half));
     let row = rowEnds.findIndex((end) => end + LABEL_GAP <= x - half);
     if (row === -1) row = rowEnds.length;

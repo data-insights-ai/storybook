@@ -119,3 +119,19 @@ test("the pointer over a rejected field keeps the error edge", async () => {
   await userEvent.hover(field);
   expect(getComputedStyle(field).borderColor).toBe(edge);
 });
+
+/** Text as a touch keyboard brings it: no key is named, the input's text only changes. */
+function insert(input: HTMLInputElement, text: string) {
+  input.focus();
+  for (const letter of text) document.execCommand("insertText", false, letter);
+}
+
+test.each([
+  ["without a list", undefined],
+  ["with suggestions", [nora]],
+])("%s, a separator from a touch keyboard makes an entry", async (_, options) => {
+  const input = show(<People freeEntry options={options} />).querySelector("input")!;
+  insert(input, "a@x.example, b@x.example;c@x.example ");
+  await expect.poll(entries).toEqual(["a@x.example", "b@x.example", "c@x.example"]);
+  expect(input.value).toBe("");
+});

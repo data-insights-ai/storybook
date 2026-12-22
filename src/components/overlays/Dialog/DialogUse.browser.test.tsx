@@ -292,3 +292,24 @@ test("Escape on the page closes a docked dialog before it clears the selection",
   await userEvent.keyboard("{Escape}");
   expect(onClear).toHaveBeenCalledOnce();
 });
+
+test("a dialog fades out with what it showed, out of reach, and is empty after", async () => {
+  const at = (open: boolean, body: string) => (
+    <Dialog open={open} title="Record" closeLabel="Close" onClose={() => {}}>
+      <p>{body}</p>
+    </Dialog>
+  );
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  flushSync(() => root!.render(at(true, "Nora Feld")));
+  await Promise.all(
+    modal()
+      .getAnimations()
+      .map((animation) => animation.finished),
+  );
+  flushSync(() => root!.render(at(false, "Nobody")));
+  expect(modal().textContent).toContain("Nora Feld");
+  expect(modal().inert).toBe(true);
+  await expect.poll(() => modal().textContent).toBe("");
+});

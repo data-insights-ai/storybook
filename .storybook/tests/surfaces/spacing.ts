@@ -252,6 +252,8 @@ function atContentHeight<T>(el: HTMLElement, measure: (copy: HTMLElement) => T):
   const frames = markScrollFrames(el);
   const copy = el.cloneNode(true) as HTMLElement;
   for (const frame of frames) frame.removeAttribute(SCROLLS);
+  // A popover floats over the surface it is written in (a receipt over a dialog) and is no part of its layout.
+  for (const popover of copy.querySelectorAll("[popover]")) popover.remove();
   copy.setAttribute("data-spacing-copy", "");
   copy.removeAttribute("id");
   copy.style.cssText += `;position:absolute!important;inset:0 auto auto -100000px!important;width:${el.getBoundingClientRect().width}px!important;box-sizing:border-box!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;translate:none!important;transform:none!important`;

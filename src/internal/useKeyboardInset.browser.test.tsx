@@ -32,6 +32,8 @@ let viewport: SimulatedViewport;
 let innerHeight: number;
 /** The page runs as a Home Screen app: `display-mode: standalone` matches. */
 let homeScreen: boolean;
+/** The device is worked with a finger. */
+let touch: boolean;
 let root: Root | undefined;
 let seen: KeyboardInset;
 
@@ -47,11 +49,17 @@ beforeEach(() => {
   viewport = new SimulatedViewport();
   innerHeight = screenHeight;
   homeScreen = false;
+  touch = true;
   Object.defineProperty(window, "visualViewport", { configurable: true, get: () => viewport });
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
-    value: (query: string) =>
-      query === "(display-mode: standalone)" ? { ...matchMedia(query), matches: homeScreen } : matchMedia(query),
+    value: (query: string) => {
+      const simulated = new Map([
+        ["(display-mode: standalone)", homeScreen],
+        ["(pointer: coarse)", touch],
+      ]).get(query);
+      return simulated === undefined ? matchMedia(query) : { ...matchMedia(query), matches: simulated };
+    },
   });
   Object.defineProperty(window, "innerHeight", { configurable: true, get: () => innerHeight });
   const host = document.createElement("div");
@@ -97,6 +105,15 @@ function openKeyboard(standalone: boolean, offsetTop = 0) {
   if (standalone) innerHeight = screenHeight - keyboard;
   resize(screenHeight - keyboard, offsetTop);
 }
+
+test("an installed desktop app whose window is made shorter while typing has no keyboard", async () => {
+  homeScreen = true;
+  touch = false;
+  openKeyboard(true);
+  await expect.poll(() => seen.height).toBe(screenHeight - keyboard);
+  expect(seen.open).toBe(false);
+  expect(rootStyle("--di-keyboard-inset")).toBe("0px");
+});
 
 describe.each([
   { mode: "a Safari tab, whose window keeps its height", standalone: false },

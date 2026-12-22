@@ -867,6 +867,8 @@
     "di-multicombo-option-text",
     "di-multicombo-toggle",
     "di-netgraph",
+    "di-netgraph-alert",
+    "di-netgraph-alerts",
     "di-netgraph-arrow",
     "di-netgraph-controls",
     "di-netgraph-edge",

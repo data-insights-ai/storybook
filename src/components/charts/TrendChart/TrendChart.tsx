@@ -1,6 +1,7 @@
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts";
 import { Chart, ChartLegend, ChartTooltip, ChartTooltipContent, seriesColor, type ChartConfig } from "../Chart";
-import { labelWidth, MARKER_BAND, MARKER_ROW, markerRows, TrendMarkerLabels } from "./TrendMarkerLabel";
+import { textWidth, useFontLoads } from "../../../internal/textWidth";
+import { MARKER_BAND, MARKER_ROW, markerRows, TrendMarkerLabels } from "./TrendMarkerLabel";
 import "./TrendChart.css";
 
 export type TrendTone = "series" | "compare" | "highlight" | "muted" | "warn" | "danger";
@@ -84,12 +85,13 @@ export function TrendChart({
   legend?: boolean;
   yDomain?: [number | "auto", number | "auto"];
 }) {
+  useFontLoads();
   const config: ChartConfig = Object.fromEntries(
     series.map((s) => [s.key, { label: s.label, color: toneColor[s.tone ?? "series"], dashed: s.dashed }]),
   );
   const tick = (v: unknown) => formatX(String(v));
   const last = data.at(-1)?.[xKey];
-  const right = Math.max(8, Math.ceil(labelWidth(last == null ? "" : tick(last)) / 2) + 4);
+  const right = Math.max(8, Math.ceil(textWidth(last == null ? "" : tick(last)) / 2) + 4);
   const rows = markerRows(
     markers.flatMap((m) => {
       const index = data.findIndex((d) => d[xKey] === m.at);

@@ -20,7 +20,7 @@ export type NetworkGraphNode = {
   marked?: boolean;
   /** New since the reader last looked: a dashed outline. */
   fresh?: boolean;
-  /** `danger` colours the node only: `detail`, which is read in its name, says what is wrong ("2 findings"). */
+  /** `danger` colours the node and gives it an exclamation mark: `detail`, which is read in its name, says what is wrong ("2 findings"). */
   tone?: NetworkGraphTone;
 };
 

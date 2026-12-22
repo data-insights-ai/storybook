@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { cx } from "../../../internal/cx";
 import { Eyebrow } from "../../text/Eyebrow";
+import { useAnnounced } from "../../../internal/useAnnounced";
 import "./EmptyState.css";
 
 /**
@@ -47,6 +48,7 @@ export function EmptyState({
   /** `EmptyStateIcon` and one `EmptyStateAction`, in any order. */
   children?: ReactNode;
 }) {
+  const announced = useAnnounced();
   return (
     <div className={cx("di-empty-state", className)} role="status">
       {eyebrow === "" ? null : (
@@ -54,7 +56,9 @@ export function EmptyState({
           {eyebrow}
         </Eyebrow>
       )}
-      <p className="di-empty-state-title">{title}</p>
+      <p className="di-empty-state-title" aria-hidden={announced ? undefined : true}>
+        {title}
+      </p>
       {body === "" ? null : <p className={cx("di-empty-state-body", mono && "di-mono")}>{body}</p>}
       {children}
     </div>

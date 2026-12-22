@@ -1,6 +1,8 @@
-import { Children, type CSSProperties, type ReactNode } from "react";
+import { Children, type CSSProperties, type HTMLAttributes, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { cx } from "../../../internal/cx";
+import { useTopModal } from "../../../internal/openModals";
 import { SealMark } from "../../status/SealValue";
 import { useToastLift } from "./useToastLift";
 import "./Toast.css";
@@ -52,6 +54,11 @@ export function ToastAction({ children }: { children: ReactNode }) {
   return <div className="di-toast-action">{children}</div>;
 }
 
+/** In the top layer, over the dialog it stands in. */
+const showOnTop = (region: HTMLElement | null) => {
+  if (region && !region.matches(":popover-open")) region.showPopover();
+};
+
 /**
  * Where receipts appear: fixed at the bottom of the view, or at its top. It is a polite
  * live region from the start, mounted before any receipt, so a receipt that
@@ -73,16 +80,27 @@ export function ToastRegion({
   children?: ReactNode;
   className?: string;
 }) {
-  const lift = useToastLift(placement === "bottom" && Children.count(children) > 0);
+  const dialog = useTopModal();
+  const lift = useToastLift(placement === "bottom" && Children.count(children) > 0, dialog);
+  const region: HTMLAttributes<HTMLDivElement> = {
+    className: cx("di-toast-region", placement === "top" && "is-top", className),
+    style: lift > 0 ? ({ "--di-toast-lift": `${lift}px` } as CSSProperties) : undefined,
+    role: "status",
+    "aria-live": "polite",
+    "aria-atomic": "true",
+  };
+  // Both regions stand before a receipt comes, so it is announced in either.
   return (
-    <div
-      className={cx("di-toast-region", placement === "top" && "is-top", className)}
-      style={lift > 0 ? ({ "--di-toast-lift": `${lift}px` } as CSSProperties) : undefined}
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-    >
-      {children}
-    </div>
+    <>
+      <div {...region}>{dialog ? null : children}</div>
+      {dialog
+        ? createPortal(
+            <div {...region} ref={showOnTop} popover="manual">
+              {children}
+            </div>,
+            dialog,
+          )
+        : null}
+    </>
   );
 }

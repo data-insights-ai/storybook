@@ -1,4 +1,5 @@
 import {
+  memo,
   useContext,
   useEffect,
   useId,
@@ -168,6 +169,32 @@ function regionOf(at: Element | null): Region {
   };
 }
 
+/** Holds what it shows as it was while `still`: a closing dialog leaves with the content the reader saw. */
+const Kept = memo(
+  function Kept({ children }: { still: boolean; children: ReactNode }) {
+    return children;
+  },
+  (_, next) => next.still,
+);
+
+/** Whether the dialog is still to be seen: while `open`, and until the browser has faded it out. */
+function useSeen(ref: { current: HTMLDialogElement | null }, open: boolean) {
+  const [seen, setSeen] = useState(open);
+  if (open && !seen) setSeen(true);
+  // After the effect that closed it, which is what starts the transitions.
+  useEffect(() => {
+    if (open || !seen) return;
+    let waiting = true;
+    void Promise.allSettled((ref.current?.getAnimations?.() ?? []).map((animation) => animation.finished)).then(() => {
+      if (waiting) setSeen(false);
+    });
+    return () => {
+      waiting = false;
+    };
+  }, [ref, open, seen]);
+  return seen;
+}
+
 function ModalDialog(props: DialogProps) {
   const { open: asked, placement = "side", size = "md" } = props;
   const required = props.dismissal === "required";
@@ -190,6 +217,7 @@ function ModalDialog(props: DialogProps) {
   const [closings, closed] = useReducer((n: number) => n + 1, 0);
   useEffect(watchPresses, []);
   useModalDialog(ref, open, ".di-dialog-title", props.initialFocus, closings);
+  const seen = useSeen(ref, open);
   const pressOnScrim = useRef(false);
   // Sized to the part the reader sees, so an on-screen keyboard neither slides the sheet away nor covers its footer.
   useKeyboardInset();
@@ -205,6 +233,7 @@ function ModalDialog(props: DialogProps) {
       role={required ? "alertdialog" : undefined}
       closedby={required ? "none" : undefined}
       aria-modal="true"
+      inert={!open}
       data-placement={placement}
       data-size={size}
       aria-labelledby={titleId}
@@ -242,7 +271,11 @@ function ModalDialog(props: DialogProps) {
         if (placement !== "center" && pressOnScrim.current && event.target === ref.current) onClose();
       }}
     >
-      {open ? <DialogFrame {...props} onClose={onClose} titleId={titleId} /> : null}
+      {seen ? (
+        <Kept still={!open}>
+          <DialogFrame {...props} onClose={onClose} titleId={titleId} />
+        </Kept>
+      ) : null}
     </dialog>,
     document.body,
   );
