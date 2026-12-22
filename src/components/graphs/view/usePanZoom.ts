@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { onTrackpadPinch } from "../../../internal/trackpadPinch";
 import { fitView, zoomAt, type Box, type FitLimits, type View } from "./viewport";
 
 // A press has to travel this far before it pans instead of clicking.
@@ -48,19 +49,25 @@ export function usePanZoom<E extends HTMLElement | SVGSVGElement = SVGSVGElement
     if (!element) {
       return;
     }
+    const zoom = (factor: number, clientX: number, clientY: number) => {
+      const frame = element.getBoundingClientRect();
+      const next = zoomAt(latest.current.view, factor, clientX - frame.left, clientY - frame.top);
+      setMoved({ nodeKey: latest.current.nodeKey, view: next });
+    };
     const onWheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) {
         return;
       }
       event.preventDefault();
-      const frame = element.getBoundingClientRect();
-      const factor = Math.min(2, Math.max(0.5, Math.exp(-event.deltaY * 0.01)));
-      const next = zoomAt(latest.current.view, factor, event.clientX - frame.left, event.clientY - frame.top);
-      setMoved({ nodeKey: latest.current.nodeKey, view: next });
+      zoom(Math.min(2, Math.max(0.5, Math.exp(-event.deltaY * 0.01))), event.clientX, event.clientY);
     };
     const target: Element & GlobalEventHandlers = element;
     target.addEventListener("wheel", onWheel, { passive: false });
-    return () => target.removeEventListener("wheel", onWheel);
+    const stop = onTrackpadPinch(element, () => pointers.current.size > 0, zoom);
+    return () => {
+      target.removeEventListener("wheel", onWheel);
+      stop();
+    };
   }, [element]);
 
   const pointOf = (event: PointerEvent<E>): Point => {

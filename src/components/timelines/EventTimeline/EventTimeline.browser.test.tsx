@@ -137,6 +137,28 @@ test("the wheel zooms round the event under the pointer, across a break", async 
   expect(width()).toBeLessThan(before / 5);
 });
 
+/** A trackpad's pinch as Safari sends it. */
+async function gesture(type: string, px: number, scale: number) {
+  const event = Object.assign(new Event(type, { bubbles: true, cancelable: true }), { scale, clientX: left() + px });
+  await act(async () => stage().dispatchEvent(event));
+  return event;
+}
+
+test("Safari's trackpad pinch zooms round the event under the pointer; a finger's is left to the pointer events", async () => {
+  await draw({ events: TWO_DAYS });
+  const px = lines()[5];
+  const before = width();
+  await gesture("gesturestart", px, 1);
+  for (const scale of [1.5, 3, 6, 12]) expect((await gesture("gesturechange", px, scale)).defaultPrevented).toBe(true);
+  expect(width()).toBeLessThan(before / 5);
+  expect(Math.min(...lines().map((x) => Math.abs(x - px)))).toBeLessThan(2);
+  const zoomed = width();
+  await pointer("pointerdown", px, { pointerType: "touch" });
+  await gesture("gesturestart", px, 1);
+  await gesture("gesturechange", px, 2);
+  expect(width()).toBe(zoomed);
+});
+
 test("a pinch keeps both instants under the fingers, across a break and beside it", async () => {
   await draw({ events: TWO_DAYS });
   for (const [a, b] of [

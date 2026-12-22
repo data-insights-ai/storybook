@@ -272,7 +272,8 @@ export function MultiComboBox({
             value={query}
             disabled={disabled}
             autoComplete="off"
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => free.type(event.target.value, (event.nativeEvent as InputEvent).isComposing)}
+            onCompositionEnd={(event) => free.type(event.currentTarget.value, false)}
           />,
         )}
         {hintLine}
@@ -295,7 +296,9 @@ export function MultiComboBox({
         }}
         inputValue={query}
         onInputValueChange={(next, details) => {
-          if (details.reason === "input-change") setQuery(next);
+          if (details.reason !== "input-change") return;
+          if (freeEntry) free.type(next, (details.event as InputEvent).isComposing);
+          else setQuery(next);
         }}
         itemToStringLabel={labelOf}
         // A search answers anew each time: its first match is highlighted, never an index left from the last.

@@ -1,6 +1,3 @@
-// The chart's text is mono, so a label's width follows from its length.
-export const textWidth = (text: string, fontPx: number) => text.length * fontPx * 0.6;
-
 export type Side = "right" | "left";
 
 // Left to right, a label sits right of its mark, or left of it where it would

@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { userEvent } from "vitest/browser";
+import { cdp, userEvent } from "vitest/browser";
 import { useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
@@ -136,4 +136,45 @@ test("the segments' row is as tall as the field, so a finger's target is not cut
   show(<Day />);
   const control = document.querySelector(".di-date-control")!;
   expect(document.querySelector(".di-date-input")!.getBoundingClientRect().height).toBe(control.clientHeight);
+});
+
+test("a disabled fieldset switches the segments off, and on again", async () => {
+  const draw = (disabled: boolean) => (
+    <fieldset disabled={disabled}>
+      <Day start="2026-04-10" />
+    </fieldset>
+  );
+  show(draw(true));
+  expect(segments().map((segment) => [segment.isContentEditable, segment.tabIndex])).toEqual(
+    segments().map(() => [false, -1]),
+  );
+  flushSync(() => root!.render(draw(false)));
+  await expect.poll(() => segments()[0].isContentEditable).toBe(true);
+});
+
+test("in the first legend of a disabled fieldset the segments stay usable", () => {
+  show(
+    <fieldset disabled>
+      <legend>
+        <Day start="2026-04-10" />
+      </legend>
+    </fieldset>,
+  );
+  expect(segments()[0].isContentEditable).toBe(true);
+});
+
+/** What a keyboard that composes sends: the whole word so far at each key, then the word. */
+async function compose(...states: string[]) {
+  const session = cdp() as unknown as { send: (method: string, params: object) => Promise<unknown> };
+  for (const text of states)
+    await session.send("Input.imeSetComposition", { text, selectionStart: text.length, selectionEnd: text.length });
+  await session.send("Input.insertText", { text: states.at(-1) });
+}
+
+test("a keyboard that composes leaves no letter of its own in a segment", async () => {
+  show(<Clock />);
+  segments()[0].focus();
+  await compose("1", "17");
+  await expect.poll(() => segments().map((segment) => segment.textContent)).toEqual(["17", "––"]);
+  expect(document.activeElement).toBe(segments()[1]);
 });

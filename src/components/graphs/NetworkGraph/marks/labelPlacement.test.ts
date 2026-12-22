@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { NetworkGraphNode } from "../layout/graph";
-import { edgeLabelAt, labelledNodes } from "./labelPlacement";
+import { dangerMarkAt, edgeLabelAt, labelledNodes } from "./labelPlacement";
 
 const node = (id: string, weight: number): NetworkGraphNode => ({
   id,
@@ -86,4 +86,12 @@ test("a node's label keeps off the room reserved for the edge's", () => {
   const drawn = new Map([["a", { x: 0, y: 0, r: 20 }]]);
   const reserved = { left: -30, top: 30, right: 30, bottom: 50 };
   expect(labelledNodes([node("a", 1)], drawn, undefined, undefined, reserved).get("a")).toBe("above");
+});
+
+test("a danger mark takes the middle of its edge, or the place that covers least where a node leaves little of it", () => {
+  const ends = { x1: 0, y1: 0, x2: 100, y2: 0 };
+  const at = (x: number, r: number) => new Map([["a", { x, y: 0, r }]]);
+  const a = [{ id: "a", label: "a", kind: "host" as const }];
+  expect(dangerMarkAt(ends, a, at(300, 5), new Map())).toEqual({ x: 50, y: 0 });
+  expect(dangerMarkAt(ends, a, at(50, 10), new Map()).x).toBeLessThan(35);
 });

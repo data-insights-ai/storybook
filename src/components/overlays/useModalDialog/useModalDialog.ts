@@ -1,6 +1,7 @@
 import { useEffect, useInsertionEffect, useRef, type RefObject } from "react";
 import { takePress } from "../../../internal/lastPress";
 import { keepScrollbarGap } from "../../../internal/scrollbarGap";
+import { holdModal } from "../../../internal/openModals";
 import { focusFirstField } from "../../../internal/shortcutKeys";
 
 /**
@@ -57,6 +58,8 @@ export function useModalDialog(
       opener.current = null;
     }
   }, [ref, open, fallback, start, closings]);
+
+  useEffect(() => (open && ref.current ? holdModal(ref.current) : undefined), [ref, open]);
 
   useEffect(() => {
     const dialog = ref.current;

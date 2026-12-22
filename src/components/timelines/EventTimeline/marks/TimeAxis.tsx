@@ -1,5 +1,5 @@
-import { textWidth } from "../../scale";
-import { TICK_FONT, type AxisBreak, type Tick } from "../../scale";
+import { textWidth } from "../../../../internal/textWidth";
+import { type AxisBreak, type Tick } from "../../scale";
 import type { Scale } from "../../scale";
 
 export const AXIS_H = 22;
@@ -26,7 +26,7 @@ export function TimeAxis({
       {ticks.map((tick) => {
         const x = Math.round(scale.x(tick.at)) + 0.5;
         const text = label(tick);
-        const w = textWidth(text, TICK_FONT) / 2;
+        const w = textWidth(text) / 2;
         const clear = x - w >= 0 && x + w <= plotPx && !breaks.some((b) => x + w > b.from && x - w < b.to);
         return (
           <g key={tick.at} className={tick.kind === "day" || tick.kind === "year" ? "is-day" : undefined}>

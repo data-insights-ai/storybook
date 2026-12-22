@@ -36,9 +36,9 @@ function writing() {
   return field instanceof HTMLElement && field.isContentEditable;
 }
 
-/** A Home Screen app, whose window iOS shrinks with the keyboard (`display-mode: standalone`). */
+/** A Home Screen app, whose window iOS shrinks with the keyboard; an app installed on a desktop has a mouse and a window its reader sizes. */
 function standalone() {
-  return window.matchMedia("(display-mode: standalone)").matches;
+  return window.matchMedia("(display-mode: standalone)").matches && window.matchMedia("(pointer: coarse)").matches;
 }
 
 /** The element that scrolls around `el`: a dialog's body, a feed, or else the page. */

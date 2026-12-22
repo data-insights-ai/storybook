@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
+import { onTrackpadPinch } from "../../../../internal/trackpadPinch";
 import { brokenScaleOf, dragTo, stretchTo, zoomAt, zoomMiddle, type Plot, type Span } from "../../scale";
 
 // A finger has to travel this far, and more sideways than down, before it pans instead of scrolling.
@@ -71,7 +72,18 @@ export function useGestures<T extends HTMLElement>(options: Options) {
       }
     };
     element.addEventListener("wheel", onWheel, { passive: false });
-    return () => element.removeEventListener("wheel", onWheel);
+    const stop = onTrackpadPinch(
+      element,
+      () => pointers.current.size > 0,
+      (closer, clientX, _, first) => {
+        const { view, plot, onView } = latest.current;
+        onView(zoomAt(view, clientX - left(), 1 / closer, plot), first);
+      },
+    );
+    return () => {
+      element.removeEventListener("wheel", onWheel);
+      stop();
+    };
   }, [element]);
 
   const onPointerDown = (event: PointerEvent<T>) => {

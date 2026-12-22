@@ -27,6 +27,7 @@ import { AXIS_H, AxisLine, TimeAxis } from "./marks/TimeAxis";
 import { Waveform } from "./marks/Waveform";
 import { Controls } from "./navigation/Controls";
 import { Overview } from "./navigation/Overview";
+import { useFontLoads } from "../../../internal/textWidth";
 import { useGestures } from "./navigation/useGestures";
 import type { TimelineNavigation } from "./navigation/useTimelineView";
 import { activityOf, brokenScaleOf, clockFormats, gapsBetween, ticksAcross } from "../scale";
@@ -237,6 +238,7 @@ export function EventTimeline({
     change(zoomAt(view, px, 0.25, plot), true);
     return true;
   };
+  useFontLoads();
   const { ref: stageRef, ...gestures } = useGestures<HTMLDivElement>({
     view,
     plot,

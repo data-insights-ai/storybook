@@ -12,9 +12,8 @@ import { dismissReceipt, holdToast, setToastDuration, useCurrentToast } from "./
  * goes, the focus moves to the receipt that took its place, else back to
  * where it came from.
  *
- * A modal `Dialog` covers the region and makes it inert, and the time runs
- * on: a dialog that stays open after an action reports in itself (a `Notice`),
- * and shows its receipt as it closes.
+ * While a modal `Dialog` is open the receipt stands over it and can be used,
+ * above the dialog's footer; as the dialog closes it goes on in the page.
  */
 export function Toasts({
   dismissLabel,

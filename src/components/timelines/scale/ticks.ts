@@ -1,4 +1,4 @@
-import { textWidth } from "./labels";
+import { textWidth } from "../../../internal/textWidth";
 import { segmentsOf, type AxisBreak } from "./breaks";
 import { widthOf, type Span } from "./viewport";
 
@@ -34,7 +34,6 @@ const STEPS = [
 const MONTH_STEPS = [1, 2, 3, 6, 12, 24, 60, 120, 240, 600, 1_200, 6_000, 12_000];
 const SHORTEST_MONTH = 28 * DAY;
 
-export const TICK_FONT = 11;
 const LABEL_GAP = 28;
 
 export type TickKind = "year" | "day" | "time" | "second";
@@ -81,7 +80,7 @@ function* wallTimes(from: number, step: number | undefined, months: number) {
 /** Ticks on the reader's round hours, midnights, months and years, no closer than a label is wide. */
 export function ticksFor(span: Span, plotPx: number, offsetOf: (ms: number) => number): Tick[] {
   const msPerPx = widthOf(span) / Math.max(1, plotPx);
-  const room = (s: number) => (textWidth("0".repeat(labelChars(s)), TICK_FONT) + LABEL_GAP) * msPerPx;
+  const room = (s: number) => (textWidth("0".repeat(labelChars(s))) + LABEL_GAP) * msPerPx;
   const step = STEPS.find((s) => s >= room(s));
   const months = MONTH_STEPS.find((n) => n * SHORTEST_MONTH >= room(DAY)) ?? MONTH_STEPS[MONTH_STEPS.length - 1];
   const kindOf = (local: number): TickKind => {

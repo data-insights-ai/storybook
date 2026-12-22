@@ -1,10 +1,10 @@
 import type { NetworkGraphNode } from "../layout/graph";
+import { textWidth } from "../../../../internal/textWidth";
 import type { Box } from "../../view";
+import { MARK_R } from "./DangerMark";
 import { truncated } from "./truncated";
 
-// What a label's box measures before it is drawn: wide enough for the type it is set in.
-const NAME_CHAR = 7;
-const DETAIL_CHAR = 6.6;
+// What a label's box measures before it is drawn.
 const LINE = 16;
 const PAD = 6;
 const GAP = 4;
@@ -35,8 +35,8 @@ export type LabelSide = "below" | "above";
 export const labelHeight = (node: NetworkGraphNode) => (node.detail ? 2 : 1) * LINE + PAD;
 
 function boxOf(node: NetworkGraphNode, at: { x: number; y: number; r: number }, side: LabelSide): Box {
-  const name = [...truncated(node.label)].length * NAME_CHAR;
-  const detail = node.detail ? [...truncated(node.detail)].length * DETAIL_CHAR : 0;
+  const name = textWidth(truncated(node.label), "name");
+  const detail = node.detail ? textWidth(truncated(node.detail)) : 0;
   const half = Math.max(name, detail) / 2 + PAD;
   const top = side === "below" ? at.y + at.r + GAP : at.y - at.r - GAP - labelHeight(node);
   return { left: at.x - half, top, right: at.x + half, bottom: top + labelHeight(node) };
@@ -108,7 +108,7 @@ export function edgeLabelAt(
   drawn: Drawn,
   focused?: string,
 ): EdgeLabelPlace {
-  const half = ([...text].length * NAME_CHAR) / 2 + PAD;
+  const half = textWidth(text, "name") / 2 + PAD;
   const places = EDGE_PLACES.map((share): EdgeLabelPlace => {
     const x = ends.x1 + (ends.x2 - ends.x1) * share;
     const y = ends.y1 + (ends.y2 - ends.y1) * share - EDGE_LIFT;
@@ -129,4 +129,39 @@ export function edgeLabelAt(
     if (covered > kept) [best, kept] = [place, covered];
   }
   return best;
+}
+
+/** Where along an edge its danger mark may stand, the middle first. */
+const MARK_PLACES = [0.5, ...Array.from({ length: 16 }, (_, i) => [0.5 - (i + 1) / 40, 0.5 + (i + 1) / 40]).flat()];
+
+/**
+ * The point of an edge its danger mark stands on: nearest the middle where
+ * the line is seen, clear of every node, of the names in `labelled` and of
+ * `reserved`, the selected edge's label. Where no place is clear it takes the
+ * one that covers least.
+ */
+export function dangerMarkAt(
+  ends: { x1: number; y1: number; x2: number; y2: number },
+  nodes: NetworkGraphNode[],
+  drawn: Drawn,
+  labelled: Map<string, LabelSide>,
+  reserved?: Box,
+): { x: number; y: number } {
+  const taken = shapesOf(drawn);
+  if (reserved) taken.push(reserved);
+  for (const node of nodes) {
+    const side = labelled.get(node.id);
+    if (side) taken.push(boxOf(node, drawn.get(node.id)!, side));
+  }
+  const places = MARK_PLACES.map((share) => ({
+    x: ends.x1 + (ends.x2 - ends.x1) * share,
+    y: ends.y1 + (ends.y2 - ends.y1) * share,
+  }));
+  const covered = ({ x, y }: { x: number; y: number }) =>
+    taken.reduce((sum, box) => {
+      const across = Math.min(box.right, x + MARK_R) - Math.max(box.left, x - MARK_R);
+      const down = Math.min(box.bottom, y + MARK_R) - Math.max(box.top, y - MARK_R);
+      return sum + Math.max(0, across) * Math.max(0, down);
+    }, 0);
+  return places.reduce((best, place) => (covered(place) < covered(best) ? place : best));
 }

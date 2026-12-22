@@ -3,6 +3,7 @@ import { page, userEvent } from "vitest/browser";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import "../../../../styles/styles.css";
+import { Dialog, DialogFooter } from "../../../overlays/Dialog";
 import { Toasts } from "./Toasts";
 import { currentToast, dismissToast, toast } from "./toastStore";
 
@@ -73,4 +74,32 @@ test("a receipt without an end stays until it is dismissed", async () => {
   show("Saved.");
   await past(100);
   expect(currentToast()?.title).toBe("Saved.");
+});
+
+test("over a modal dialog a receipt is seen and used above the footer, and goes on in the page", async () => {
+  const at = (open: boolean) => (
+    <>
+      <Toasts dismissLabel="Dismiss" />
+      <Dialog open={open} title="Record" onClose={() => {}}>
+        <p>Body</p>
+        <DialogFooter>
+          <button>Save</button>
+        </DialogFooter>
+      </Dialog>
+    </>
+  );
+  flushSync(() => root.render(at(true)));
+  const dialog = document.querySelector("dialog")!;
+  await Promise.all(dialog.getAnimations().map((animation) => animation.finished));
+  await expect.poll(() => dialog.querySelector('[role="status"]')).not.toBeNull();
+  show("Saved.");
+  const box = close().getBoundingClientRect();
+  expect(close().contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))).toBe(true);
+  await expect
+    .poll(() => document.querySelector(".di-toast")!.getBoundingClientRect().bottom)
+    .toBeLessThanOrEqual(document.querySelector(".di-dialog-footer")!.getBoundingClientRect().top);
+  flushSync(() => root.render(at(false)));
+  await expect.poll(() => close().closest("dialog")).toBeNull();
+  await userEvent.click(close());
+  expect(currentToast()).toBeUndefined();
 });

@@ -26,6 +26,7 @@ import {
   without,
 } from "./segmentModel";
 import { emptySegmentLabels } from "./emptySegmentLabels";
+import { useFieldsetDisabled } from "../../../../internal/useFieldsetDisabled";
 
 const pageSteps: Record<SegmentType, number> = { year: 5, month: 2, day: 7, hour: 2, minute: 15, dayPeriod: 1 };
 
@@ -50,7 +51,7 @@ export function SegmentedInput({
   name,
   group = false,
   invalid = false,
-  disabled = false,
+  disabled: switchedOff = false,
   readOnly = false,
   required = false,
   emptyLabel = emptySegmentLabels.en,
@@ -91,6 +92,8 @@ export function SegmentedInput({
   const buffer = useRef("");
   const segments = useRef<(HTMLSpanElement | null)[]>([]);
   const container = useRef<HTMLDivElement>(null);
+  const inDisabledFieldset = useFieldsetDisabled(container);
+  const disabled = switchedOff || inDisabledFieldset;
   const types = layout.parts.flatMap((part) => (part.type === "literal" ? [] : [part.type]));
 
   const update = (next: SegmentValues) => {
@@ -164,24 +167,44 @@ export function SegmentedInput({
   useEffect(() => {
     const element = container.current;
     if (!element) return;
-    // Touch keyboards send beforeinput without a usable keydown.
+    // Touch keyboards send beforeinput without a usable keydown. What a keyboard composes cannot be refused: see below.
     const onBeforeInput = (event: InputEvent) => {
       const index = segments.current.indexOf(event.target as HTMLSpanElement);
-      if (index < 0) return;
+      if (index < 0 || event.inputType === "insertCompositionText") return;
       event.preventDefault();
       if (readOnly || disabled) return;
       if (event.inputType.startsWith("delete")) {
         handlers.current.erase(index);
         return;
       }
+      typeFrom(index, event.data ?? "");
+    };
+    const typeFrom = (index: number, text: string) => {
       let at = index;
-      for (const key of event.data ?? "") {
+      for (const key of text) {
         handlers.current.input(at, key);
         at = Math.max(segments.current.indexOf(element.ownerDocument.activeElement as HTMLSpanElement), at);
       }
     };
+    // A keyboard that composes writes into the segment itself: once it is done, its text is taken out and typed as keys.
+    let own = "";
+    const onCompositionStart = (event: CompositionEvent) => {
+      own = (event.target as HTMLElement).textContent ?? "";
+    };
+    const onCompositionEnd = (event: CompositionEvent) => {
+      const index = segments.current.indexOf(event.target as HTMLSpanElement);
+      if (index < 0) return;
+      (event.target as HTMLElement).textContent = own;
+      if (!readOnly && !disabled) typeFrom(index, event.data);
+    };
     element.addEventListener("beforeinput", onBeforeInput);
-    return () => element.removeEventListener("beforeinput", onBeforeInput);
+    element.addEventListener("compositionstart", onCompositionStart);
+    element.addEventListener("compositionend", onCompositionEnd);
+    return () => {
+      element.removeEventListener("beforeinput", onBeforeInput);
+      element.removeEventListener("compositionstart", onCompositionStart);
+      element.removeEventListener("compositionend", onCompositionEnd);
+    };
   }, [readOnly, disabled]);
 
   useEffect(() => {
@@ -325,7 +348,7 @@ export function SegmentedInput({
           </span>
         );
       })}
-      <input type="hidden" name={name} disabled={disabled} value={textOf(kind, values)} />
+      <input type="hidden" name={name} disabled={switchedOff} value={textOf(kind, values)} />
     </div>
   );
 }

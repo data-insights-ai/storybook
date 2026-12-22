@@ -7,7 +7,8 @@ const separatorKeys = new Set([",", ";", " "]);
  * Typed text becoming entries: a separator (space, comma, semicolon) or
  * Enter turns the draft into an entry, a pasted list becomes one entry per
  * item, and Backspace in the empty input takes the last entry back into the
- * draft to correct it. `committed` reports whether a key was taken, so a
+ * draft to correct it. A touch keyboard names no key for a separator, so
+ * `type` also looks for one in the text itself. `committed` reports whether a key was taken, so a
  * list around the input can leave Enter alone.
  */
 export function useFreeEntry({
@@ -51,6 +52,12 @@ export function useFreeEntry({
     }
     return false;
   };
+  /** The input's text as it changes; what is still being composed is left alone. */
+  const type = (text: string, composing: boolean) => {
+    if (composing || !separators.test(text)) return setDraft(text);
+    add(text);
+    setDraft("");
+  };
   const paste = (event: ClipboardEvent<HTMLInputElement>) => {
     const text = event.clipboardData.getData("text");
     if (!separators.test(text)) return;
@@ -59,5 +66,5 @@ export function useFreeEntry({
     add(value.slice(0, selectionStart ?? value.length) + text + value.slice(selectionEnd ?? value.length));
     setDraft("");
   };
-  return { commit, keyDown, paste };
+  return { commit, keyDown, type, paste };
 }

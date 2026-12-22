@@ -96,7 +96,8 @@
     --di-focus-ring-on-strong: var(--di-cornflower-200);
 
     --di-chart-series: var(--di-navy-900);
-    --di-chart-highlight: var(--di-gold-500);
+    /* 3.6:1 on a surface; Gold 500 is 2.4:1, too faint for a mark that carries a value. */
+    --di-chart-highlight: var(--di-gold-600);
     --di-chart-baseline: var(--di-slate-500);
     --di-chart-muted: rgba(10, 31, 68, 0.14);
     --di-chart-muted-strong: rgba(10, 31, 68, 0.3);
@@ -423,7 +424,8 @@
   :where([data-brand="false"]) [data-theme] {
     --di-mark: var(--di-text-muted);
     --di-chart-series: var(--di-text);
-    --di-chart-highlight: var(--di-one);
+    /* The theme's own highlight: Gold 600 in daylight, Gold 400 after dark. */
+    --di-chart-highlight: var(--di-ai-ring);
     --di-mark-ring: var(--di-text-subtle);
     --di-mark-surface: var(--di-bg-row-hover);
     --di-mark-border: var(--di-border-strong);

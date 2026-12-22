@@ -21,6 +21,7 @@ import { byColumn } from "./columns/byColumn";
 import { wholeColumns } from "./columns/wholeColumns";
 import { widened, type Columns } from "./columns/widened";
 import { useFrame } from "./frame";
+import { useAnnounced } from "../../../internal/useAnnounced";
 import "./DataTable.css";
 
 /**
@@ -687,6 +688,7 @@ export function TableIndex({ children }: { children: ReactNode }) {
  * empty `message` the children take the row and say it themselves.
  */
 export function TableEmpty({ message, children }: { message: string; children?: ReactNode }) {
+  const announced = useAnnounced();
   const indexColumn = useContext(IndexColumnContext);
   const cell = useRole("cell");
   return (
@@ -696,7 +698,7 @@ export function TableEmpty({ message, children }: { message: string; children?: 
         <span className="di-table-empty-body">
           {message === "" ? null : (
             <span className="di-table-empty-message" role="status">
-              {message}
+              <span aria-hidden={announced ? undefined : true}>{message}</span>
             </span>
           )}
           {children}

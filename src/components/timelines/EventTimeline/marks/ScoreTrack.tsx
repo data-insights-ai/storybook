@@ -1,5 +1,6 @@
+import { textWidth, useFontLoads } from "../../../../internal/textWidth";
 import { memo } from "react";
-import { placeLabels, spaceOut, textWidth, TICK_FONT } from "../../scale";
+import { placeLabels, spaceOut } from "../../scale";
 import type { Scale } from "../../scale";
 import type { TimelineMarker, TimelineScore } from "../../types";
 
@@ -16,8 +17,7 @@ export const scaleValues = (score: TimelineScore) =>
   [score.warn, score.danger, score.max].filter((v): v is number => v !== undefined);
 
 /** The column right of the plot that holds the scale values. */
-export const gutterOf = (labels: string[]) =>
-  GUTTER_GAP + Math.max(0, ...labels.map((l) => textWidth(l, TICK_FONT))) + GUTTER_GAP;
+export const gutterOf = (labels: string[]) => GUTTER_GAP + Math.max(0, ...labels.map((l) => textWidth(l))) + GUTTER_GAP;
 
 /** The value on record at an instant: the last point at or before it. */
 export function valueAt(points: TimelineScore["points"], at: number): number | undefined {
@@ -46,6 +46,7 @@ export const ScoreTrack = memo(function ScoreTrack({
   plotPx: number;
   format: (value: number) => string;
 }) {
+  useFontLoads();
   const top = score.max > 0 ? score.max : 1;
   const y = (value: number) => TOP + (1 - value / top) * (SCORE_H - TOP - PAD);
   const band = (from: number, to: number, tone: string) => (
@@ -72,9 +73,9 @@ export const ScoreTrack = memo(function ScoreTrack({
   );
   const compare = score.compare;
   const compareX = compare ? scale.x(compare.at) : 0;
-  const nameWidth = textWidth(score.label, TICK_FONT) + LABEL_GAP;
+  const nameWidth = textWidth(score.label) + LABEL_GAP;
   const [compareSide] = compare
-    ? placeLabels([{ x: compareX, width: textWidth(compare.label, TICK_FONT) + LABEL_GAP }], plotPx, [[0, nameWidth]])
+    ? placeLabels([{ x: compareX, width: textWidth(compare.label) + LABEL_GAP }], plotPx, [[0, nameWidth]])
     : [];
   const threshold = (value: number | undefined, tone: string) =>
     value === undefined ? null : (

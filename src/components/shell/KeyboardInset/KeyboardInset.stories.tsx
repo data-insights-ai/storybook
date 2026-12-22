@@ -63,7 +63,9 @@ function openKeyboard({ standalone = false } = {}) {
     Object.defineProperty(window, "matchMedia", {
       configurable: true,
       value: (query: string) =>
-        query === "(display-mode: standalone)" ? { ...matchMedia(query), matches: true } : matchMedia(query),
+        query === "(display-mode: standalone)" || query === "(pointer: coarse)"
+          ? { ...matchMedia(query), matches: true }
+          : matchMedia(query),
     });
   }
   simulated.dispatchEvent(new Event("resize"));

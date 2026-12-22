@@ -1,0 +1,9 @@
+# The actions are pinned to commits, which take no update by themselves; a release waits a week, as the npm packages do.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
