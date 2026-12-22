@@ -131,6 +131,45 @@ test("a click without a press, as a screen reader sends it, selects after a pan"
   expect(onSelect).toHaveBeenLastCalledWith("a", "node");
 });
 
+test("two fingers that start together zoom, and the click iOS sends after them selects nothing", async () => {
+  const onSelect = vi.fn();
+  const { host, draw } = mount();
+  draw({ onSelect });
+  const plot = host.querySelector<SVGSVGElement>(".di-netgraph-plot")!;
+  plot.setPointerCapture = () => {};
+  const { left, top } = plot.getBoundingClientRect();
+  const finger = (type: string, pointerId: number, x: number) =>
+    flushSync(() =>
+      plot.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          pointerId,
+          pointerType: "touch",
+          clientX: left + x,
+          clientY: top + 100,
+        }),
+      ),
+    );
+  const apart = () => {
+    const [a, b] = ["a", "b"].map((id) =>
+      places(host)
+        [id]!.match(/-?[\d.]+/g)!
+        .map(Number),
+    );
+    return Math.hypot(a[0] - b[0], a[1] - b[1]);
+  };
+  const before = apart();
+  finger("pointerdown", 1, 200);
+  finger("pointerdown", 2, 208);
+  finger("pointermove", 2, 220);
+  finger("pointermove", 2, 230);
+  await vi.waitFor(() => expect(apart() / before).toBeCloseTo(1.5, 1));
+  finger("pointerup", 1, 200);
+  finger("pointerup", 2, 230);
+  flushSync(() => node(host, "a").dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 })));
+  expect(onSelect).not.toHaveBeenCalled();
+});
+
 test("Enter selects a node that cannot be opened; Escape is used only to clear a selection", () => {
   const onSelect = vi.fn();
   const { host, draw } = mount();

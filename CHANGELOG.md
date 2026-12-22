@@ -67,14 +67,14 @@ A review of every source file. What a product has to look at comes first, then w
 
 - `NetworkGraph`: edges between the same two nodes run side by side, the label of the selected edge covers no node and no name, and without `onOpen` Enter selects. The keyboard does not reach an edge: list the edges beside the graph. A node or an edge with `tone="danger"` carries an exclamation mark beside its colour, in the legend too.
 - `--di-chart-highlight` is a darker gold in daylight, 3.6:1 on a surface instead of 2.4:1.
-- Labels in `EventTimeline`, `NetworkGraph` and `TrendChart` are placed by the width their text has, in any script. A pinch on a trackpad zooms `EventTimeline`, `NetworkGraph` and `FlowEditor` in Safari.
+- Labels in `EventTimeline`, `NetworkGraph` and `TrendChart` are placed by the width their text has, in any script. A pinch on a trackpad zooms `EventTimeline`, `NetworkGraph` and `FlowEditor` in Safari; on a touch screen two fingers may start close together, and a pinch in a graph selects nothing.
 - `EventTimeline`: zoom, pinch and pan keep the instant under the pointer, also across a folded stretch. Days start at local midnight across a clock change, and long records get months and years. The last value of a score runs to the end. A double click zooms out on an empty place only; keys with Ctrl, Cmd or Alt stay the browser's. With `useTimelineView`, a record that grows keeps the reader's view.
 - `Seismograph`: the scrubber follows the time axis and can be dragged. `TrendChart`: projected bars are dashed outlines, values below 1 get decimals, a marker outside the data is not drawn. `Distribution` rounds to whole percents. `PeriodTimeline` leaves out a tick or a marker beyond its axis. `ChainTimeline` names merged markers by their steps ("01, 03").
 
 **Touch, forced colours and right to left**
 
 - On a touch screen the segments of a date, the arrows of `Pagination`, the "+N more" of a `TagList`, the action of a sidebar group and small controls in a `Disclosure`, a stacked table and a banner `Notice` keep their full 44px target; the box around them no longer cuts it. A `Toolbar` whose labels are all hidden draws no empty label row.
-- An app installed on a desktop no longer takes a shorter window for an on-screen keyboard.
+- An app installed on a desktop no longer takes a shorter window for an on-screen keyboard. A Home Screen app on iOS is known without a manifest too, and its keyboard inset no longer counts the status bar.
 - In forced colours the chosen, current and pressed states, chart colours and table rows can be told apart. Components set in a right-to-left page mirror their edges, arrows and keys.
 
 **Upgrade**

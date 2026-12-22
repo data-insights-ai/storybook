@@ -6,14 +6,19 @@ import { brokenScaleOf, dragTo, stretchTo, zoomAt, zoomMiddle, type Plot, type S
 // A finger has to travel this far, and more sideways than down, before it pans instead of scrolling.
 const TOUCH_SLOP = 8;
 const MOUSE_SLOP = 3;
+// Two fingers closer than this tell no scale yet; the pinch starts once they are this far apart.
+const PINCH_FROM = 16;
 // Wheel events closer together than this are one gesture, and one step back.
 const GESTURE_GAP = 400;
+
+/** The two fingers, the left one first, and the instants under them. */
+type Hold = { ids: [number, number]; times: [number, number] };
 
 type Gesture =
   | { kind: "press"; x: number; y: number; touch: boolean }
   | { kind: "brush"; from: number }
   | { kind: "pan"; last: number }
-  | { kind: "pinch"; ids: [number, number]; times: [number, number] };
+  | { kind: "pinch"; hold: Hold | null };
 
 export type ViewChange = (next: Span, record: boolean) => void;
 
@@ -86,6 +91,14 @@ export function useGestures<T extends HTMLElement>(options: Options) {
     };
   }, [element]);
 
+  const holdOf = (): Hold | null => {
+    const [[a, xa], [b, xb]] = [...pointers.current].sort((p, q) => p[1] - q[1]);
+    if (xb - xa < PINCH_FROM) return null;
+    const { view, plot } = latest.current;
+    const scale = brokenScaleOf(view, plot.px, plot.gaps);
+    return { ids: [a, b], times: [scale.at(xa), scale.at(xb)] };
+  };
+
   const onPointerDown = (event: PointerEvent<T>) => {
     if (event.pointerType === "mouse" && event.button !== 0) {
       return;
@@ -94,12 +107,8 @@ export function useGestures<T extends HTMLElement>(options: Options) {
     const x = xOf(event.clientX);
     pointers.current.set(event.pointerId, x);
     if (pointers.current.size === 2) {
-      // Left finger first.
-      const [[a, xa], [b, xb]] = [...pointers.current].sort((p, q) => p[1] - q[1]);
-      const { view, plot } = latest.current;
-      const scale = brokenScaleOf(view, plot.px, plot.gaps);
-      gesture.current = { kind: "pinch", ids: [a, b], times: [scale.at(xa), scale.at(xb)] };
-      latest.current.onView(view, true);
+      gesture.current = { kind: "pinch", hold: holdOf() };
+      latest.current.onView(latest.current.view, true);
       setBrush(null);
     } else if (pointers.current.size === 1) {
       gesture.current = {
@@ -139,12 +148,16 @@ export function useGestures<T extends HTMLElement>(options: Options) {
       gesture.current = { kind: "pan", last: x };
     } else if (g?.kind === "pinch") {
       // The two instants under the fingers stay under them, wherever the fingers go.
-      const xa = pointers.current.get(g.ids[0]);
-      const xb = pointers.current.get(g.ids[1]);
-      if (xa === undefined || xb === undefined || xb - xa < 16) {
+      if (!g.hold) {
+        gesture.current = { kind: "pinch", hold: holdOf() };
         return;
       }
-      onView(stretchTo(view, g.times, [xa, xb], plot), false);
+      const xa = pointers.current.get(g.hold.ids[0]);
+      const xb = pointers.current.get(g.hold.ids[1]);
+      if (xa === undefined || xb === undefined || xb - xa < PINCH_FROM) {
+        return;
+      }
+      onView(stretchTo(view, g.hold.times, [xa, xb], plot), false);
     }
   };
 

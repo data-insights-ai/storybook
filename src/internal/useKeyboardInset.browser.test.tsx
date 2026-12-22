@@ -32,6 +32,8 @@ let viewport: SimulatedViewport;
 let innerHeight: number;
 /** The page runs as a Home Screen app: `display-mode: standalone` matches. */
 let homeScreen: boolean;
+/** Safari's own word for a Home Screen app, the only one without a manifest. */
+let navigatorStandalone: boolean;
 /** The device is worked with a finger. */
 let touch: boolean;
 let root: Root | undefined;
@@ -50,6 +52,8 @@ beforeEach(() => {
   innerHeight = screenHeight;
   homeScreen = false;
   touch = true;
+  navigatorStandalone = false;
+  Object.defineProperty(navigator, "standalone", { configurable: true, get: () => navigatorStandalone });
   Object.defineProperty(window, "visualViewport", { configurable: true, get: () => viewport });
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
@@ -72,6 +76,7 @@ afterEach(() => {
   flushSync(() => root?.unmount());
   root = undefined;
   document.body.replaceChildren();
+  delete (navigator as unknown as Record<string, unknown>).standalone;
   for (const [name, descriptor] of Object.entries(saved))
     if (descriptor) Object.defineProperty(window, name, descriptor);
     else delete (window as unknown as Record<string, unknown>)[name];
@@ -118,9 +123,11 @@ test("an installed desktop app whose window is made shorter while typing has no 
 describe.each([
   { mode: "a Safari tab, whose window keeps its height", standalone: false },
   { mode: "a Home Screen app, whose window shrinks with the keyboard", standalone: true },
-])("in $mode", ({ standalone }) => {
+  { mode: "a Home Screen app without a manifest", standalone: true, manifest: false },
+])("in $mode", ({ standalone, manifest = true }) => {
   beforeEach(() => {
-    homeScreen = standalone;
+    homeScreen = standalone && manifest;
+    navigatorStandalone = standalone;
   });
 
   test("the keyboard is in over a focused field and its inset is its height", async () => {
@@ -168,6 +175,17 @@ describe.each([
     resize(across - keyboard - 200);
     await expect.poll(() => seen.open).toBe(true);
   });
+});
+
+test("a Home Screen app that had the whole screen as it started counts the keyboard without the status bar", async () => {
+  homeScreen = true;
+  resize(screenHeight + 62);
+  await expect.poll(() => seen.height).toBe(screenHeight + 62);
+  resize(screenHeight);
+  await expect.poll(() => seen.height).toBe(screenHeight);
+  openKeyboard(false);
+  await expect.poll(() => seen.open).toBe(true);
+  expect(seen.inset).toBe(keyboard);
 });
 
 test("in a Safari tab a keyboard kept in through a turn still counts", async () => {
