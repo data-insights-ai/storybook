@@ -51,7 +51,7 @@ A review of every source file. What a product has to look at comes first, then w
 **Tables and layout**
 
 - `Panel`, `Page`, `Disclosure`, `DetailSection`, `RecordCard`, `SignIn` and the tables keep the state and the focus of their content when a slot beside it comes or goes.
-- `DataTable layout="measured"`, `InfiniteTable` and `CursorTable`: a table that opened on `TableEmpty` measures its columns on the first rows, and a longer value that arrives later widens its column instead of being cut. A table that scrolls sideways has its tab stop, its pinned name and its shade from the first paint. The row that holds the focus stays drawn however far it is scrolled away.
+- `DataTable layout="measured"`, `InfiniteTable` and `CursorTable`: a table that opened on `TableEmpty` measures its columns on the first rows, and a longer value that arrives later widens its column instead of being cut. A table that scrolls sideways has its tab stop, its pinned name and its shade from the first paint. The row that holds the focus stays drawn however far it is scrolled away. A table one pixel wider than its frame is a tab stop too, so the keyboard can scroll it.
 - `Panel narrow="inline"` and `"bleed"`: a labelled action no longer runs past the card on a phone.
 - `DetailSection`: Escape cancels the edit alone, not a dialog around it. `PageSections` keeps its navigation below the app bar. `DisclosureGroup single` opens the first `defaultOpen`. A table in a `Disclosure` is inset by 12px.
 

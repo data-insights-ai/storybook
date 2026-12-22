@@ -10,7 +10,7 @@ A screen has one `main` and one `h1`. `.storybook/preview.tsx` gives a component
 
 ## Accessibility: axe, and what it cannot decide
 
-Axe runs on every story in the desk and phone passes and the test fails on violations; its rules other than contrast do not change with the theme, and the harness below measures contrast in the dark pass. Axe measures aria-hidden text too, but at one point only, and it leaves a node "incomplete" when it cannot model what is behind it: an SVG under every chart label, a pseudo-element such as the connector of `Steps variant="progress"`, an overlap. The story test fails on violations only, so those gaps would stay open; the contrast harness closes them.
+Axe runs on every story in every pass, and the test fails on violations. Axe measures aria-hidden text too, but at one point only, and it leaves a node "incomplete" when it cannot model what is behind it: an SVG under every chart label, a pseudo-element such as the connector of `Steps variant="progress"`, an overlap. The story test fails on violations only, so those gaps would stay open; the contrast harness closes them.
 
 ## Contrast, measured rather than modelled
 

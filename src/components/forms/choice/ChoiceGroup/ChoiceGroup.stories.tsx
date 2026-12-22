@@ -587,6 +587,9 @@ export const GroupedCards: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("Recommended for Microsoft")).toBeVisible();
     await expect(canvas.getByRole("radio", { name: /Defender/ })).toBeChecked();
+    // Under a hidden legend too the first group fills the measure, as the ones after it.
+    const groups = [...canvasElement.querySelectorAll(".di-choice-cards-group")].map((g) => g.getBoundingClientRect());
+    await expect(groups.map((g) => [g.left, g.width])).toEqual(groups.map(() => [groups[1].left, groups[1].width]));
   },
 };
 

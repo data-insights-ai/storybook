@@ -57,7 +57,9 @@ export function useFrame(frame: { current: HTMLDivElement | null }, stack: boole
       const max = el.scrollWidth - el.clientWidth;
       // Stacked rows have no columns to scroll to; calling them overflowing would keep their cells on one line, and so overflowing.
       const stacked = stack && getComputedStyle(table).display !== "table";
-      const overflowing = !stacked && table.scrollWidth > el.clientWidth + 1;
+      // Whole pixels can differ by one from rounding alone; whether that one is real, the unrounded widths say.
+      const over = table.getBoundingClientRect().width - el.getBoundingClientRect().width;
+      const overflowing = !stacked && (over > 0.5 || table.scrollWidth > el.clientWidth + 1);
       const at = Math.abs(el.scrollLeft);
       const head = Array.from(table.tHead?.rows[0]?.cells ?? []);
       const through = nameColumn(head, stack);

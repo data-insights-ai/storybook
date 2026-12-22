@@ -47,13 +47,13 @@ The package ships the lint as `di-lint-tokens <file or folder>…` for a product
 
 ## Story-test passes (`pnpm test`)
 
-`vitest.config.ts` runs every story as a test in Chromium, once per pass below, each check only where it can find something. A story's play, its interaction, runs in every pass, because it brings the story to the state the checks measure (a menu open, a lazy part loaded):
+`vitest.config.ts` runs every story as a test in Chromium, once per pass below, each check only where it can find something, axe in all of them. A story's play, its interaction, runs in every pass, because it brings the story to the state the checks measure (a menu open, a lazy part loaded):
 
 | Project | Theme, width, density | Checks |
 | --- | --- | --- |
-| `storybook` | light, desk | all surface checks, contrast, focus, axe |
-| `storybook-dark` | dark, desk | contrast, focus (axe's other rules do not change with the theme) |
-| `storybook-phone` | light, 390px | all surface checks, contrast, focus, axe; not on a story tagged `pinned-viewport`, which sets its own viewport and so would run as in `storybook` |
+| `storybook` | light, desk | all surface checks, contrast, focus |
+| `storybook-dark` | dark, desk | contrast, focus |
+| `storybook-phone` | light, 390px | all surface checks, contrast, focus; not on a story tagged `pinned-viewport`, which sets its own viewport and so would run as in `storybook` |
 | `storybook-reflow` | light, 320px, the width a desktop page has at 400% zoom (WCAG 1.4.10) | surface checks; not on a story tagged `pinned-viewport` |
 | `storybook-compact` | light, desk, compact | surface checks |
 | `storybook-spacious` | light, desk, spacious | surface checks |

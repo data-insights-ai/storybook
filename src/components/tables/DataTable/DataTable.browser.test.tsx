@@ -85,6 +85,29 @@ test("a frame that fits is no tab stop; one that scrolls is", () => {
   expect(document.querySelector(".di-table-scroll")!.hasAttribute("tabindex")).toBe(false);
 });
 
+test("a grid one pixel wider than its frame scrolls too, so it is a tab stop", () => {
+  const frameAt = (width: number) => {
+    root?.unmount();
+    document.body.replaceChildren();
+    const host = mount(
+      <DataTable caption="Hosts">
+        <TableBody>
+          <TableRow>
+            <TableCell>
+              <div style={{ width: 400 }}>srv-01</div>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </DataTable>,
+      `${width}px`,
+    );
+    return host.querySelector<HTMLElement>(".di-table-scroll")!;
+  };
+  const wide = frameAt(300).querySelector("table")!.getBoundingClientRect().width;
+  expect(frameAt(wide - 1).tabIndex).toBe(0);
+  expect(frameAt(wide).tabIndex).toBe(-1);
+});
+
 test("the head names each column in the interface label, at a row's height and a cell's inset", () => {
   renderRegister();
   const th = document.querySelector("th:not(.di-table-index)")!;

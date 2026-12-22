@@ -40,7 +40,7 @@
   }
 
   /* With the label out of sight the slot keeps its place at the end. */
-  .di-field-label.di-sr + * {
+  .di-field-row > .di-field-label.di-sr + * {
     margin-inline-start: auto;
   }
 
