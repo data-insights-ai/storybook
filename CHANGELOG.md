@@ -2,6 +2,10 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## Unreleased
+
+- `PageHeader`: beside a title of several lines `PageHeaderMeta` keeps a column of 18rem; before, it could shrink to one letter a line.
+
 ## 0.65.0
 
 A review of every source file. What a product has to look at comes first, then what is new, then what now works as it should.

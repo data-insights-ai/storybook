@@ -28,6 +28,13 @@
     align-items: center;
   }
 
+  /* A long title wraps before the meta's column: a line of it holds a date and its time. */
+  @container (width >= 56rem) {
+    .di-page-grid:has(> .di-page-meta) {
+      grid-template-columns: minmax(0, max-content) auto minmax(18rem, 1fr);
+    }
+  }
+
   .di-page-grid:has(> .di-page-aside) {
     /* The meta line spans the title and the status; the slack goes after the status, so the pill stays beside the name.
        The actions keep their column from the title's row down, so a long title wraps before them, never above them. */

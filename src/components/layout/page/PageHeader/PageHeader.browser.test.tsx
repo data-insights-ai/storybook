@@ -44,3 +44,21 @@ test("an array of words keeps one item per word", () => {
     "updates live",
   ]);
 });
+
+test("a title of several lines leaves the meta its words", () => {
+  const host = document.createElement("div");
+  host.style.width = "1077px";
+  document.body.append(host);
+  root = createRoot(host);
+  flushSync(() =>
+    root!.render(
+      <PageHeader>
+        <PageHeaderTitle>
+          Gate Balancer, Example Portal, Example HTTP Server and others: twelve flaws, remote code execution among them
+        </PageHeaderTitle>
+        <PageHeaderMeta>Published 22 Dec 2026 · Signals checked 22 Dec 2026, 20:26</PageHeaderMeta>
+      </PageHeader>,
+    ),
+  );
+  expect(host.querySelector(".di-page-meta")!.getBoundingClientRect().height).toBeLessThan(80);
+});
