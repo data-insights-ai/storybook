@@ -28,7 +28,7 @@ export type TimelineEvent = {
 /** A lane's activity in one bucket, drawn in the series the caller names for it. */
 export type TimelineCell = Span & { count: number; series: string };
 
-/** One row under the bars. Without `cells` it is filled from the events of its id. */
+/** One row of the plot: filled from `cells` while bars are drawn, from the events of its id once `events` are given. */
 export type TimelineLane = { id: string; label: string; cells?: TimelineCell[] };
 
 /** Something that happened to the record rather than in it: opened, assigned, closed. */
@@ -36,7 +36,7 @@ export type TimelineMarker = { at: number; label: string };
 
 /**
  * A value over time drawn as a step line above the bars, on the same clock:
- * it holds from one point until the next. `warn` and `danger` shade the
+ * it holds from one point until the next, the last one to the plot's end. `warn` and `danger` shade the
  * bands above them; `compare` is the value it is measured against.
  */
 export type TimelineScore = {

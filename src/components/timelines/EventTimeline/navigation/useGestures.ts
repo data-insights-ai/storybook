@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
-import { clampSpan, panBy, widthOf, zoomAround, type Scale, type Span } from "../../scale";
+import { brokenScaleOf, dragTo, stretchTo, zoomAt, zoomMiddle, type Plot, type Span } from "../../scale";
 
 // A finger has to travel this far, and more sideways than down, before it pans instead of scrolling.
 const TOUCH_SLOP = 8;
@@ -18,12 +18,10 @@ export type ViewChange = (next: Span, record: boolean) => void;
 
 type Options = {
   view: Span;
-  bounds: Span;
-  plotPx: number;
-  /** The plot's scale for a view, broken where its axis is. */
-  scaleOf: (view: Span) => Scale;
+  plot: Plot;
   onView: ViewChange;
-  onPick: (px: number) => void;
+  /** A press on the plot; whether it found something there. */
+  onPick: (px: number, py: number) => boolean;
 };
 
 export function useGestures<T extends HTMLElement>(options: Options) {
@@ -33,13 +31,16 @@ export function useGestures<T extends HTMLElement>(options: Options) {
   useLayoutEffect(() => {
     latest.current = options;
   });
-  const [hover, setHover] = useState<number | null>(null);
+  const [hover, setHover] = useState<{ x: number; y: number } | null>(null);
   const [brush, setBrush] = useState<{ from: number; to: number } | null>(null);
   const pointers = useRef(new Map<number, number>());
   const gesture = useRef<Gesture | null>(null);
   const lastWheel = useRef(0);
+  // What the last two presses found, which are the two of a double click.
+  const found = useRef([false, false]);
 
   const xOf = (clientX: number) => clientX - (element?.getBoundingClientRect().left ?? 0);
+  const yOf = (clientY: number) => clientY - (element?.getBoundingClientRect().top ?? 0);
 
   // React listens to wheel passively; zooming has to keep the page from scrolling along.
   useEffect(() => {
@@ -48,10 +49,11 @@ export function useGestures<T extends HTMLElement>(options: Options) {
     }
     const left = () => element.getBoundingClientRect().left;
     const onWheel = (event: WheelEvent) => {
-      const { view, bounds, plotPx, scaleOf, onView } = latest.current;
+      const { view, plot, onView } = latest.current;
       const zoom = event.ctrlKey || event.metaKey;
+      // macOS turns a wheel held with Shift sideways itself.
       const sideways = event.shiftKey
-        ? event.deltaY
+        ? event.deltaY || event.deltaX
         : Math.abs(event.deltaX) > Math.abs(event.deltaY)
           ? event.deltaX
           : 0;
@@ -61,12 +63,11 @@ export function useGestures<T extends HTMLElement>(options: Options) {
       event.preventDefault();
       const record = event.timeStamp - lastWheel.current > GESTURE_GAP;
       lastWheel.current = event.timeStamp;
-      const scale = scaleOf(view);
       if (zoom) {
         const factor = Math.min(2, Math.max(0.5, Math.exp(event.deltaY * 0.01)));
-        onView(zoomAround(view, scale.at(event.clientX - left()), factor, bounds), record);
+        onView(zoomAt(view, event.clientX - left(), factor, plot), record);
       } else {
-        onView(panBy(view, (sideways * widthOf(view)) / plotPx, bounds), record);
+        onView(dragTo(view, plot.px / 2, plot.px / 2 - sideways, plot), record);
       }
     };
     element.addEventListener("wheel", onWheel, { passive: false });
@@ -81,10 +82,12 @@ export function useGestures<T extends HTMLElement>(options: Options) {
     const x = xOf(event.clientX);
     pointers.current.set(event.pointerId, x);
     if (pointers.current.size === 2) {
-      const [[a, xa], [b, xb]] = [...pointers.current];
-      const scale = latest.current.scaleOf(latest.current.view);
+      // Left finger first.
+      const [[a, xa], [b, xb]] = [...pointers.current].sort((p, q) => p[1] - q[1]);
+      const { view, plot } = latest.current;
+      const scale = brokenScaleOf(view, plot.px, plot.gaps);
       gesture.current = { kind: "pinch", ids: [a, b], times: [scale.at(xa), scale.at(xb)] };
-      latest.current.onView(latest.current.view, true);
+      latest.current.onView(view, true);
       setBrush(null);
     } else if (pointers.current.size === 1) {
       gesture.current = {
@@ -99,13 +102,13 @@ export function useGestures<T extends HTMLElement>(options: Options) {
   const onPointerMove = (event: PointerEvent<T>) => {
     const x = xOf(event.clientX);
     if (event.pointerType === "mouse") {
-      setHover(x);
+      setHover({ x, y: yOf(event.clientY) });
     }
     if (!pointers.current.has(event.pointerId)) {
       return;
     }
     pointers.current.set(event.pointerId, x);
-    const { view, bounds, plotPx, scaleOf, onView } = latest.current;
+    const { view, plot, onView } = latest.current;
     const g = gesture.current;
     if (g?.kind === "press") {
       const dx = Math.abs(x - g.x);
@@ -113,26 +116,23 @@ export function useGestures<T extends HTMLElement>(options: Options) {
         gesture.current = { kind: "pan", last: x };
         onView(view, true);
       } else if (!g.touch && dx > MOUSE_SLOP) {
-        gesture.current = { kind: "brush", from: g.x };
-        setBrush({ from: g.x, to: x });
+        const from = Math.min(plot.px, g.x);
+        gesture.current = { kind: "brush", from };
+        setBrush({ from, to: Math.min(plot.px, x) });
       }
     } else if (g?.kind === "brush") {
-      setBrush({ from: g.from, to: Math.min(plotPx, Math.max(0, x)) });
+      setBrush({ from: g.from, to: Math.min(plot.px, Math.max(0, x)) });
     } else if (g?.kind === "pan") {
-      // Through the view's own scale, so the instant under the finger stays under it, also across a break.
-      const scale = scaleOf(view);
-      onView(panBy(view, scale.at(g.last) - scale.at(x), bounds), false);
+      onView(dragTo(view, g.last, x, plot), false);
       gesture.current = { kind: "pan", last: x };
     } else if (g?.kind === "pinch") {
       // The two instants under the fingers stay under them, wherever the fingers go.
       const xa = pointers.current.get(g.ids[0]);
       const xb = pointers.current.get(g.ids[1]);
-      if (xa === undefined || xb === undefined || Math.abs(xb - xa) < 16) {
+      if (xa === undefined || xb === undefined || xb - xa < 16) {
         return;
       }
-      const width = ((g.times[1] - g.times[0]) * plotPx) / (xb - xa);
-      const start = g.times[0] - (xa / plotPx) * width;
-      onView(clampSpan({ start, end: start + width }, bounds), false);
+      onView(stretchTo(view, g.times, [xa, xb], plot), false);
     }
   };
 
@@ -148,36 +148,40 @@ export function useGestures<T extends HTMLElement>(options: Options) {
     if (cancelled) {
       return;
     }
-    const { view, plotPx, scaleOf, onView, onPick } = latest.current;
+    const { view, plot, onView, onPick } = latest.current;
     if (g?.kind === "brush") {
-      const lo = Math.min(g.from, xOf(event.clientX));
-      const hi = Math.max(g.from, xOf(event.clientX));
+      const to = Math.min(plot.px, Math.max(0, xOf(event.clientX)));
+      const [lo, hi] = [Math.min(g.from, to), Math.max(g.from, to)];
       if (hi - lo >= 4) {
-        const scale = scaleOf(view);
-        onView({ start: scale.at(Math.max(0, lo)), end: scale.at(Math.min(plotPx, hi)) }, true);
+        const scale = brokenScaleOf(view, plot.px, plot.gaps);
+        onView({ start: scale.at(lo), end: scale.at(hi) }, true);
       }
     } else if (g?.kind === "press") {
-      onPick(xOf(event.clientX));
+      found.current = [found.current[1], onPick(xOf(event.clientX), yOf(event.clientY))];
     }
   };
 
   const onDoubleClick = (event: { clientX: number }) => {
-    const { view, bounds, scaleOf, onView } = latest.current;
-    onView(zoomAround(view, scaleOf(view).at(xOf(event.clientX)), 2, bounds), true);
+    // On a bar or an event the two presses have already looked closer or picked it.
+    if (found.current.some(Boolean)) return;
+    const { view, plot, onView } = latest.current;
+    onView(zoomAt(view, xOf(event.clientX), 2, plot), true);
   };
 
   const onKeyDown = (event: KeyboardEvent<T>) => {
-    const { view, bounds, onView } = latest.current;
-    const centre = (view.start + view.end) / 2;
-    const step = widthOf(view) * (event.shiftKey ? 0.5 : 0.1);
+    // Text zoom and the way back through the pages are the browser's.
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const { view, plot, onView } = latest.current;
+    const centre = plot.px / 2;
+    const step = plot.px * (event.shiftKey ? 0.5 : 0.1);
     const next: Record<string, () => Span> = {
-      ArrowLeft: () => panBy(view, -step, bounds),
-      ArrowRight: () => panBy(view, step, bounds),
-      "+": () => zoomAround(view, centre, 0.5, bounds),
-      "=": () => zoomAround(view, centre, 0.5, bounds),
-      "-": () => zoomAround(view, centre, 2, bounds),
-      "0": () => bounds,
-      Home: () => bounds,
+      ArrowLeft: () => dragTo(view, centre, centre + step, plot),
+      ArrowRight: () => dragTo(view, centre, centre - step, plot),
+      "+": () => zoomMiddle(view, 0.5, plot),
+      "=": () => zoomMiddle(view, 0.5, plot),
+      "-": () => zoomMiddle(view, 2, plot),
+      "0": () => plot.bounds,
+      Home: () => plot.bounds,
     };
     const move = next[event.key];
     if (move) {

@@ -1,10 +1,10 @@
-import type { PointerEvent } from "react";
+import type { SyntheticEvent } from "react";
 import { cx } from "../../../../internal/cx";
 import type { TimelineLane } from "../../types";
 import { LANE_H } from "./Lanes";
 
-// A gesture on the plot starts on pointer down; a name that acts keeps it for itself.
-const keep = (event: PointerEvent) => event.stopPropagation();
+// A gesture on the plot starts on pointer down, and a double click zooms out; a name that acts keeps both for itself.
+const keep = (event: SyntheticEvent) => event.stopPropagation();
 
 /**
  * Each lane's name and count on the line above its track. With `onPick` a name
@@ -42,6 +42,7 @@ export function LaneNames({
             style={{ top: i * LANE_H }}
             aria-pressed={active === lane.id}
             onPointerDown={keep}
+            onDoubleClick={keep}
             onClick={() => onPick(lane.id)}
           >
             {body}

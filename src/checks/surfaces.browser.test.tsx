@@ -114,3 +114,51 @@ test("what is hidden or clipped away is not shown", () => {
     ),
   ).toEqual([]);
 });
+
+test("text a screen reader skips is still seen on the bare ground", () => {
+  expect(
+    findings(
+      <Page>
+        <p aria-hidden>Nothing on a surface.</p>
+      </Page>,
+    ),
+  ).toEqual(['p "Nothing on a surface."']);
+});
+
+test("what stands in a fixed layer floats above the page", () => {
+  expect(
+    findings(
+      <Page>
+        <div style={{ position: "fixed", bottom: 0 }}>
+          <span>Saved</span>
+        </div>
+      </Page>,
+    ),
+  ).toEqual([]);
+});
+
+test("text measured beyond the page's edge, and a decorative graphic, do not count", () => {
+  expect(
+    findings(
+      <Page>
+        <span aria-hidden style={{ position: "absolute", top: -20000, left: 0 }}>
+          0 GB
+        </span>
+        <span aria-hidden style={{ position: "absolute", top: 0, left: -20000 }}>
+          0 GB
+        </span>
+        <svg aria-hidden width="24" height="24" />
+      </Page>,
+    ),
+  ).toEqual([]);
+});
+
+test("a graphic that says something stands on a surface", () => {
+  expect(
+    findings(
+      <Page>
+        <svg role="img" aria-label="Trend" width="24" height="24" />
+      </Page>,
+    ),
+  ).toEqual(['svg "Trend"']);
+});

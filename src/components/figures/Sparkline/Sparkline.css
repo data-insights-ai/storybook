@@ -18,8 +18,9 @@
     height: var(--di-bars-h);
   }
 
+  /* Many bars share the column with their gaps: these never take more than about a third of it. */
   .di-sparkline-fill .di-sparkline-bars {
-    gap: var(--di-gap-4);
+    gap: min(var(--di-gap-4), 35% / var(--di-sparkline-count));
   }
 
   /* The bars stand on the period's baseline, so only their tops are rounded. */
@@ -41,6 +42,18 @@
 
   .di-sparkline-bar.is-danger {
     background: var(--di-status-danger-dot);
+  }
+
+  /* Forced colours paint over a background of any other colour. */
+  @media (forced-colors: active) {
+    .di-sparkline-bar {
+      background: GrayText;
+    }
+
+    .di-sparkline-bar.is-series,
+    .di-sparkline-bar.is-danger {
+      background: CanvasText;
+    }
   }
 
   .di-sparkline-captions {

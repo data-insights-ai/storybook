@@ -33,16 +33,16 @@ function lanePaths(cells: TimelineCell[], order: Map<string, number>, scale: Sca
   const paths = new Map<string, { index: number; shade: number; d: string }>();
   for (const cell of cells) {
     const index = order.get(cell.series);
-    const x0 = scale.x(cell.start);
-    const x1 = Math.max(x0 + MIN_CELL, scale.x(cell.end));
-    if (index === undefined || x1 < 0 || x0 > plotPx) {
+    const x0 = Math.max(0, scale.x(cell.start));
+    const x1 = Math.min(plotPx, scale.x(cell.end));
+    if (index === undefined || cell.count <= 0 || x1 < x0) {
       continue;
     }
     const shade = Math.max(1, Math.ceil(Math.sqrt(cell.count / peak) * SHADES));
     const key = `${index}-${shade}`;
     const path = paths.get(key) ?? { index, shade, d: "" };
     paths.set(key, path);
-    const w = half(x1 - x0);
+    const w = Math.max(MIN_CELL, half(x1 - x0));
     const h = LOW_H + ((CELL_H - LOW_H) * (shade - 1)) / (SHADES - 1);
     path.d += `M${half(x0)} ${y + CELL_H - h}h${w}v${h}h${-w}z`;
   }

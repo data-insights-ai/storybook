@@ -22,9 +22,10 @@ function wavePaths(
 ) {
   const d = series.map(() => "");
   for (const bar of bars) {
-    const x0 = scale.x(bar.start);
-    const x1 = scale.x(bar.end);
-    if (x1 < 0 || x0 > plotPx) {
+    // The part in view: a bar loaded for a wider view would run past the plot.
+    const x0 = Math.max(0, scale.x(bar.start));
+    const x1 = Math.min(plotPx, scale.x(bar.end));
+    if (x1 < x0) {
       continue;
     }
     const gap = x1 - x0 >= 3 ? 1 : 0;

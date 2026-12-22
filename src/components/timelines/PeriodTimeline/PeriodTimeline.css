@@ -94,7 +94,18 @@
     --di-period-color: var(--di-chart-danger);
   }
 
-  /* Each label stands at its own point; the ends sit flush with the track. Today has a line of its own under them. */
+  /* Forced colours paint over a background of any other colour. */
+  @media (forced-colors: active) {
+    .di-period-track {
+      border: 1px solid CanvasText;
+    }
+
+    .di-period-span {
+      --di-period-color: CanvasText;
+    }
+  }
+
+  /* Each label stands at its own point; one at an end sits flush with the track. Today has a line of its own under them. */
   .di-periods-scale {
     position: relative;
     display: block;

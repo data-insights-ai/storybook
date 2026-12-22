@@ -27,7 +27,8 @@ export type TimelineNavigation = {
  *
  * `selected` is the view the caller stands for — a filter elsewhere on the
  * page, say — or `null` for all of `bounds`. When it changes, the view
- * follows. When the reader moves the view and it rests, `onSettle` reports
+ * follows. When only `bounds` changes, as while a record grows, the reader's
+ * view stays where it is, or keeps showing everything. When the reader moves the view and it rests, `onSettle` reports
  * it, or `null` once it covers everything again. A view that only follows
  * `selected` is never reported back, so a selection wider than `bounds`
  * does not return as "everything".
@@ -44,13 +45,13 @@ export function useTimelineView({
   const target = useMemo(() => (selected ? clampSpan(selected, bounds) : bounds), [selected, bounds]);
   const [view, setView] = useState(target);
   const [past, setPast] = useState<Span[]>([]);
-  const [synced, setSynced] = useState(target);
+  const [synced, setSynced] = useState({ target, selected });
   const [sent, setSent] = useState(target);
   const [plotWidth, measure] = useState(0);
 
-  const settle = useRef(onSettle);
+  const latest = useRef({ onSettle, bounds });
   useLayoutEffect(() => {
-    settle.current = onSettle;
+    latest.current = { onSettle, bounds };
   });
 
   const remember = (current: Span) => {
@@ -60,29 +61,46 @@ export function useTimelineView({
     }
   };
 
-  if (!sameSpan(target, synced)) {
-    setSynced(target);
-    setSent(target);
-    if (!sameSpan(target, view)) {
-      remember(view);
-      setView(target);
+  const picked = !(selected && synced.selected ? sameSpan(selected, synced.selected) : selected === synced.selected);
+  if (picked || !sameSpan(target, synced.target)) {
+    setSynced({ target, selected });
+    if (picked) {
+      setSent(target);
+      if (!sameSpan(target, view)) {
+        remember(view);
+        setView(target);
+      }
+    } else {
+      // The same object while nothing moves: a new one would start the wait to settle again.
+      const follow = (span: Span) => {
+        const kept = sameSpan(span, synced.target) ? target : clampSpan(span, bounds);
+        return sameSpan(kept, span) ? span : kept;
+      };
+      setSent(follow(sent));
+      setView(follow(view));
     }
   }
 
+  // Whether, not what: a record that grows moves `sent` along and must not start the wait again.
+  const unsettled = !sameSpan(view, sent);
   useEffect(() => {
-    if (sameSpan(view, sent)) {
+    if (!unsettled) {
       return;
     }
     const timer = setTimeout(() => {
+      const { onSettle: settle, bounds } = latest.current;
       const whole = covers(view, bounds);
       setSent(whole ? bounds : view);
       if (whole) {
         setView(bounds);
       }
-      settle.current(whole ? null : view);
+      settle(whole ? null : view);
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [view, sent, bounds]);
+  }, [view, unsettled]);
+
+  // The last step that shows anything else: a move that changed nothing is none.
+  const last = past.findLastIndex((span) => !sameSpan(clampSpan(span, bounds), view));
 
   return {
     bounds,
@@ -90,7 +108,7 @@ export function useTimelineView({
     plotWidth,
     bucketMs: bucketFor(widthOf(view), plotWidth || BAR_PX),
     overviewBucketMs: bucketFor(widthOf(bounds), plotWidth || BAR_PX),
-    canGoBack: past.length > 0,
+    canGoBack: last >= 0,
     change: (next, record) => {
       if (record) {
         remember(view);
@@ -98,8 +116,9 @@ export function useTimelineView({
       setView(clampSpan(next, bounds));
     },
     back: () => {
-      setView(clampSpan(past.at(-1) ?? bounds, bounds));
-      setPast((p) => p.slice(0, -1));
+      if (last < 0) return;
+      setView(clampSpan(past[last], bounds));
+      setPast(past.slice(0, last));
     },
     measure,
   };

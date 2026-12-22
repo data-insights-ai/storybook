@@ -57,17 +57,24 @@ const PAGE_RULE: SurfaceRule = { root: "main", surfaces: SURFACES, ground: GROUN
 
 /**
  * Whether the reader sees any of `el`: not hidden, not folded away in a
- * closed `details` or `dialog`, at least 2px each way, not transparent, and
- * not wholly outside a box that clips it. It references nothing outside its
- * body, so `surfaceScript` can carry it into a page as source.
+ * closed `details` or `dialog`, at least 2px each way, not transparent, not
+ * beyond the page's top or left edge, and not wholly outside a box that clips
+ * it. What is `inert` (behind an open modal) is left out, and so is what is
+ * `aria-hidden`, unless `decorative` asks for it: the eye sees that all the
+ * same. It references nothing outside its body, so `surfaceScript` can carry
+ * it into a page as source.
  */
-export function shown(el: Element): boolean {
+export function shown(el: Element, decorative = false): boolean {
   if (!(el instanceof HTMLElement || el instanceof SVGElement)) return false;
-  if (el.closest(".di-sr, [hidden], [inert], [aria-hidden=true], dialog:not([open])")) return false;
+  if (el.closest(".di-sr, [hidden], [inert], dialog:not([open])")) return false;
+  if (!decorative && el.closest("[aria-hidden=true]")) return false;
   const details = el.closest("details:not([open])");
   if (details && !el.closest("summary")) return false;
   const box = el.getBoundingClientRect();
   if (box.width < 2 || box.height < 2) return false;
+  // Beyond the page's top or left edge nobody can scroll to it: a chart library measures its text there.
+  const ltr = getComputedStyle(document.documentElement).direction === "ltr";
+  if (box.bottom + window.scrollY <= 0 || (ltr && box.right + window.scrollX <= 0)) return false;
   for (let node: Element | null = el; node; node = node.parentElement) {
     const style = getComputedStyle(node);
     if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return false;
@@ -79,16 +86,20 @@ export function shown(el: Element): boolean {
   return true;
 }
 
-function findings({ root, surfaces, ground }: SurfaceRule, seen: (el: Element) => boolean): string[] {
+function findings({ root, surfaces, ground }: SurfaceRule, seen: typeof shown): string[] {
   const leaf = "svg, img, canvas, input, select, textarea, button";
   const found: string[] = [];
   const scope = document.querySelector(root) ?? document.body;
+  // A fixed layer floats above the page, with all it holds.
+  const floats = (el: Element | null): boolean =>
+    el !== null && (getComputedStyle(el).position === "fixed" || floats(el.parentElement));
   for (const el of scope.querySelectorAll<HTMLElement | SVGElement>("*")) {
     if (el.closest(surfaces) || (ground && el.closest(ground))) continue;
     if (el instanceof SVGElement && !(el instanceof SVGSVGElement)) continue;
     const text = [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim());
     if (!text && !el.matches(leaf)) continue;
-    if (!seen(el) || getComputedStyle(el).position === "fixed") continue;
+    // Text is read by the eye whatever `aria-hidden` says; a decorative graphic is part of what it decorates.
+    if (!seen(el, Boolean(text)) || floats(el)) continue;
     const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/)[0] : "";
     const label = el.getAttribute("aria-label") ?? (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40);
     found.push(`${el.tagName.toLowerCase()}${cls ? "." + cls : ""} "${label}"`);
@@ -97,9 +108,11 @@ function findings({ root, surfaces, ground }: SurfaceRule, seen: (el: Element) =
 }
 
 /**
- * Every shown element under the rule's root with text of its own, and every
- * shown graphic or control, that stands neither on a surface nor in the
- * ground's frame, as `tag.class "label"`. For code that runs in the page.
+ * Every shown element under the rule's root with text of its own, `aria-hidden`
+ * or not, and every shown graphic or control, that stands neither on a surface
+ * nor in the ground's frame, as `tag.class "label"`. A decorative graphic
+ * (`aria-hidden`) is part of what it decorates, and a fixed layer floats above
+ * the page: neither counts. For code that runs in the page.
  */
 export function surfaceFindings(rule: SurfaceRule = PAGE_RULE): string[] {
   return findings(rule, shown);

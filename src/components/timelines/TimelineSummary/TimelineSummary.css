@@ -94,7 +94,23 @@
   .di-tsummary-stretch {
     position: absolute;
     min-width: var(--di-space-2);
+    background: var(--di-tsummary-stretch);
     box-shadow: inset 1px 1px 0 var(--di-bg-surface);
+  }
+
+  /* Forced colours drop shadows and paint over a background of any other colour. */
+  @media (forced-colors: active) {
+    .di-tsummary-block-fill {
+      border-bottom: 1px solid CanvasText;
+    }
+
+    .di-tsummary-block.is-active .di-tsummary-block-fill {
+      border: 2px solid Highlight;
+    }
+
+    .di-tsummary-stretch {
+      background: CanvasText;
+    }
   }
 
   .di-tsummary-block.is-hovered .di-tsummary-block-fill {

@@ -1,6 +1,6 @@
 import { totalOf } from "../series";
 import type { TimelineBar } from "../types";
-import { scaleOf, widthOf, type Scale, type Span } from "./viewport";
+import { MIN_SPAN, scaleOf, widthOf, type Scale, type Span } from "./viewport";
 
 /** How wide a long empty stretch is drawn: the break that stands in for it. */
 export const BREAK_PX = 32;
@@ -9,22 +9,24 @@ const QUIET_SHARE = 0.25;
 const FOLDED_SHARE = 0.3;
 
 /**
- * How wide an empty stretch that would take `linear` pixels is drawn: as it is up to the quiet share of the plot,
- * then narrowing quickly into a break, so a stretch folds while the view zooms without a jump.
+ * How far an empty stretch is folded that takes `linear` pixels while time runs evenly: 0 up to the quiet share of
+ * the plot, 1 from the folded share, so a stretch folds while the view zooms without a jump.
  */
-export function drawnWidth(linear: number, plotPx: number, keepPx = BREAK_PX) {
-  const from = plotPx * QUIET_SHARE;
-  const to = plotPx * FOLDED_SHARE;
-  if (linear <= from) return linear;
-  if (linear >= to) return Math.min(linear, keepPx);
-  return Math.max(keepPx, from - ((linear - from) / (to - from)) * (from - keepPx));
-}
+export const foldOf = (linear: number, plotPx: number) =>
+  Math.min(1, Math.max(0, (linear / plotPx - QUIET_SHARE) / (FOLDED_SHARE - QUIET_SHARE)));
+
+/** A break's width. No view holds more than three, so at a sixth they never take more than half the plot. */
+export const breakWidth = (plotPx: number) => Math.min(BREAK_PX, plotPx / 6);
 
 /** An empty stretch drawn shorter than it is: its instants, and the pixels it takes. */
 export type AxisBreak = Span & { from: number; to: number };
 
 /** A scale whose long empty stretches are folded into breaks. */
-export type BrokenScale = Scale & { breaks: AxisBreak[] };
+export type BrokenScale = Scale & {
+  breaks: AxisBreak[];
+  /** Pixels a millisecond takes everywhere but in a break. */
+  rate: number;
+};
 
 /**
  * The stretches between activity: everything that is not inside one of `active` and lies between the first and
@@ -42,24 +44,25 @@ export function gapsBetween(active: Span[]): Span[] {
 }
 
 /**
- * Like `scaleOf`, with the part of each gap in view drawn `drawnWidth` wide; the rest of the view shares what is
- * left at one rate, so bars either side of a break stay comparable.
+ * Like `scaleOf`, with the part of each gap in view folded as far as `foldOf` says; the rest of the view shares what
+ * is left at one rate, so bars either side of a break stay comparable.
  */
-export function brokenScaleOf(span: Span, px: number, gaps: Span[], keepPx = BREAK_PX): BrokenScale {
+export function brokenScaleOf(span: Span, px: number, gaps: Span[]): BrokenScale {
   const k = px / Math.max(1, widthOf(span));
   const parts = gaps
     .map((g) => ({ start: Math.max(g.start, span.start), end: Math.min(g.end, span.end) }))
-    .map((g) => ({ ...g, linear: (g.end - g.start) * k }))
-    .map((g) => ({ ...g, drawn: drawnWidth(g.linear, px, keepPx) }))
-    .filter((g) => g.drawn < g.linear - 0.5);
-  const foldedMs = parts.reduce((sum, g) => sum + g.end - g.start, 0);
-  // A view that is nearly all gap has nothing to make room for.
-  if (parts.length === 0 || widthOf(span) - foldedMs < widthOf(span) * 0.05)
-    return { ...scaleOf(span, px), breaks: [] };
-  // Breaks never take more than half the plot, however many there are.
-  const drawnPx = parts.reduce((sum, g) => sum + g.drawn, 0);
-  const shrink = Math.min(1, px / 2 / drawnPx);
-  const rate = (px - drawnPx * shrink) / (widthOf(span) - foldedMs);
+    .map((g) => ({ ...g, fold: foldOf(widthOf(g) * k, px) }))
+    .filter((g) => g.fold > 0);
+  const gapMs = parts.reduce((sum, g) => sum + widthOf(g), 0);
+  const busyMs = widthOf(span) - gapMs;
+  // A view at the edge of a gap and nearly all inside it has nothing to make room for; one with both ends has.
+  const inside = parts.some((g) => g.start <= span.start || g.end >= span.end);
+  if (parts.length === 0 || busyMs < MIN_SPAN / 2 || (inside && busyMs < widthOf(span) * 0.05))
+    return { ...scaleOf(span, px), breaks: [], rate: k };
+  // Each gap is drawn between its width at the common rate and a break's.
+  const keep = breakWidth(px);
+  const evenMs = parts.reduce((sum, g) => sum + widthOf(g) * (1 - g.fold), busyMs);
+  const rate = (px - keep * parts.reduce((sum, g) => sum + g.fold, 0)) / evenMs;
 
   const knots = [{ ms: span.start, px: 0 }];
   const breaks: AxisBreak[] = [];
@@ -67,8 +70,9 @@ export function brokenScaleOf(span: Span, px: number, gaps: Span[], keepPx = BRE
   for (const g of parts) {
     at += (g.start - knots[knots.length - 1].ms) * rate;
     knots.push({ ms: g.start, px: at });
-    breaks.push({ start: g.start, end: g.end, from: at, to: at + g.drawn * shrink });
-    at += g.drawn * shrink;
+    const drawn = widthOf(g) * (1 - g.fold) * rate + g.fold * keep;
+    breaks.push({ start: g.start, end: g.end, from: at, to: at + drawn });
+    at += drawn;
     knots.push({ ms: g.end, px: at });
   }
   knots.push({ ms: span.end, px: at + (span.end - knots[knots.length - 1].ms) * rate });
@@ -81,6 +85,7 @@ export function brokenScaleOf(span: Span, px: number, gaps: Span[], keepPx = BRE
   };
   return {
     breaks,
+    rate,
     x: (ms) => {
       if (ms <= span.start) return (ms - span.start) * rate;
       if (ms >= span.end) return knots[last].px + (ms - span.end) * rate;

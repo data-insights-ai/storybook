@@ -40,8 +40,10 @@ export type ChainTimelineClock = {
 
 /* Below this width the lane names would be cut in a column of their own; each goes above its rule instead. */
 const STACK_BELOW = 480;
-/* Markers closer than their own width and this share of it merge into one, named by their range. */
-const MARKER_ROOM = 1.25;
+/* Markers with less than this share of a marker's width between them merge into one, named by their steps. */
+const MARKER_ROOM = 0.25;
+/* The room the track keeps beside the plot (`.di-chain-plot`). */
+const TRACK_PAD = 12;
 /* The smallest gap between two labels on the axis. */
 const AXIS_GAP = 8;
 
@@ -51,7 +53,8 @@ const AXIS_GAP = 8;
  * stepped line so a hop from one lane to the next is read as a move. The
  * marker's number is the step's ordinal in the chain, the same one the
  * step list under it carries. Markers that would touch on one lane are
- * drawn as one, named by their range ("03–04").
+ * drawn as one, named by their steps: "03–04", or "01, 03" when the step
+ * between them is on another lane.
  *
  * Narrower than 480px, each lane's name stands above its rule at the full
  * width instead of in a column of its own, so a long German device name is
@@ -102,8 +105,9 @@ export function ChainTimeline({
   const frameWidth = useFrameWidth(frame);
   const stacked = frameWidth > 0 && frameWidth < STACK_BELOW;
   const plot = useRef<HTMLDivElement>(null);
-  const { width, marker } = usePlot(plot);
-  const markers = cluster(events, width, marker);
+  const size = usePlot(plot);
+  const { width } = size;
+  const markers = cluster(events, size);
   const axisTicks = useMemo(() => {
     if (!clock || width <= 0) return ticks;
     const { span, locale, timeZone } = clock;
@@ -267,23 +271,47 @@ function useCrowdedTicks(axis: { current: HTMLDivElement | null }, ticks: ChainT
 
 type Marker = { at: number; ordinal: string; events: ChainTimelineEvent[] };
 
-/* Events on one lane whose markers would touch become one marker named by their range, at the middle of it. */
-function cluster(events: ChainTimelineEvent[], width: number, markerWidth: number): Marker[] {
-  const out: (Marker & { first: number })[] = [];
-  const minGap = width > 0 ? ((markerWidth * MARKER_ROOM) / width) * 100 : 0;
-  events.forEach((e, i) => {
-    const at = clamp(e.at);
-    const last = out[out.length - 1];
-    const ordinal = String(i + 1).padStart(2, "0");
-    if (last && last.events[0].lane === e.lane && at - clamp(last.events.at(-1)!.at) < minGap) {
-      last.events.push(e);
-      last.ordinal = `${String(last.first + 1).padStart(2, "0")}–${ordinal}`;
-      last.at = (clamp(last.events[0].at) + at) / 2;
-      return;
+/** A step with its place in the chain, from 0. */
+type Placed = { event: ChainTimelineEvent; index: number };
+
+/* "01", "03–04" for steps that follow each other, "01, 03" where a step on another lane lies between. */
+function ordinalOf(steps: Placed[]): string {
+  const runs: [number, number][] = [];
+  for (const { index } of steps) {
+    const run = runs.at(-1);
+    if (run && index === run[1] + 1) run[1] = index;
+    else runs.push([index, index]);
+  }
+  const name = (index: number) => String(index + 1).padStart(2, "0");
+  return runs.map(([from, to]) => (from === to ? name(from) : `${name(from)}–${name(to)}`)).join(", ");
+}
+
+/* Events on one lane whose markers would touch become one marker named by their steps, at the middle of them. */
+function cluster(events: ChainTimelineEvent[], { width, marker, digit, inset }: PlotSize): Marker[] {
+  const place = (steps: Placed[]) => {
+    const ordinal = ordinalOf(steps);
+    const at = (clamp(steps[0].event.at) + clamp(steps[steps.length - 1].event.at)) / 2;
+    const half = Math.max(marker, ordinal.length * digit + 2 * inset) / 2;
+    // As the stylesheet holds it: never past the track, 12px beyond the plot on either side.
+    const x = Math.min(Math.max((at / 100) * width, half - TRACK_PAD), width - half + TRACK_PAD);
+    return { steps, ordinal, at, from: x - half, to: x + half };
+  };
+  const lanes = new Map<string, ReturnType<typeof place>[]>();
+  events.forEach((event, index) => {
+    const lane = lanes.get(event.lane) ?? [];
+    lanes.set(event.lane, lane);
+    let next = place([{ event, index }]);
+    // A wider marker can reach the one before it in turn.
+    for (let last = lane.at(-1); width > 0 && last && next.from - last.to < marker * MARKER_ROOM; last = lane.at(-1)) {
+      lane.pop();
+      next = place([...last.steps, ...next.steps]);
     }
-    out.push({ at, ordinal, events: [e], first: i });
+    lane.push(next);
   });
-  return out;
+  return [...lanes.values()]
+    .flat()
+    .sort((a, b) => a.steps[0].index - b.steps[0].index)
+    .map(({ at, ordinal, steps }) => ({ at, ordinal, events: steps.map((s) => s.event) }));
 }
 
 /* Measured before the first paint, so a phone never draws the lane column first. */
@@ -302,17 +330,26 @@ function useFrameWidth(frame: { current: HTMLDivElement | null }) {
   return width;
 }
 
-/* The plot's width and a marker's drawn width, which follows the density. */
+/* The plot's width, a marker's least width, and what a longer ordinal adds: its digits and the inset beside them. */
+type PlotSize = { width: number; marker: number; digit: number; inset: number };
+
+/* Measured, because a marker follows the density and the text size. */
 function usePlot(plot: { current: HTMLDivElement | null }) {
-  const [size, setSize] = useState({ width: 0, marker: 0 });
+  const [size, setSize] = useState<PlotSize>({ width: 0, marker: 0, digit: 0, inset: 0 });
   useLayoutEffect(() => {
     const el = plot.current;
     if (!el) return;
-    const measure = () =>
+    const measure = () => {
+      const drawn = el.querySelector(".di-chain-marker");
+      const style = drawn && getComputedStyle(drawn);
       setSize({
         width: el.clientWidth,
         marker: parseFloat(getComputedStyle(el).getPropertyValue("--di-chain-count")) || 0,
+        // Plex Mono sets every character 0.6em wide.
+        digit: style ? parseFloat(style.fontSize) * 0.6 : 0,
+        inset: style ? parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth) : 0,
       });
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(measure);

@@ -1,4 +1,14 @@
-import { Children, createContext, isValidElement, useContext, useId, useMemo, useState, type ReactNode } from "react";
+import {
+  Children,
+  createContext,
+  isValidElement,
+  useContext,
+  useId,
+  useMemo,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { cx } from "../../../internal/cx";
 import { ChartKey } from "../../charts/ChartKey";
 import { declaredCounts, drawnSeries, seriesColor, seriesOrder, totalOf } from "../series";
@@ -182,13 +192,15 @@ export function TimelineSummary({
                         <span
                           key={stretch.key}
                           className="di-tsummary-stretch"
-                          style={{
-                            left: stretch.left,
-                            width: stretch.width,
-                            bottom: stretch.bottom,
-                            height: stretch.height,
-                            background: stretch.color,
-                          }}
+                          style={
+                            {
+                              left: stretch.left,
+                              width: stretch.width,
+                              bottom: stretch.bottom,
+                              height: stretch.height,
+                              "--di-tsummary-stretch": stretch.color,
+                            } as CSSProperties
+                          }
                         />
                       ))}
                     </span>

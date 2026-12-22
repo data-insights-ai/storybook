@@ -5,14 +5,13 @@ import { Waveform } from "../marks/Waveform";
 import { clampSpan, MIN_SPAN, panBy, type BrokenScale, type Span } from "../../scale";
 import { totalOf } from "../../series";
 import type { TimelineBar, TimelineSeries } from "../../types";
-import { brushOf } from "./brush";
+import { brushOf, gripAt, type DragMode } from "./brush";
 import type { ViewChange } from "./useGestures";
 
 export const OVERVIEW_H = 36;
-const EDGE = 8;
 const HANDLE_INSET = 6;
 
-type Drag = { mode: "move" | "start" | "end" | "new"; x: number; view: Span; moved: boolean };
+type Drag = { mode: DragMode; x: number; view: Span; moved: boolean };
 
 // The whole record, always: where the view sits in it, and a handle to move it by.
 export function Overview({
@@ -36,7 +35,9 @@ export function Overview({
   const drag = useRef<Drag | null>(null);
   const peak = useMemo(() => Math.max(0, ...bars.map(totalOf)), [bars]);
 
-  const { left, right, width, centre } = brushOf(scale, view, plotPx);
+  const brush = brushOf(scale, view, plotPx);
+  const { left, right, width } = brush;
+  const handles = brush.handles.map((x) => Math.min(plotPx - 3, Math.max(0, x - 1.5)));
 
   const xOf = (event: PointerEvent<SVGSVGElement>) => event.clientX - event.currentTarget.getBoundingClientRect().left;
 
@@ -46,15 +47,7 @@ export function Overview({
     }
     event.currentTarget.setPointerCapture(event.pointerId);
     const x = xOf(event);
-    const mode =
-      Math.abs(x - left) <= EDGE && x < centre
-        ? "start"
-        : Math.abs(x - right) <= EDGE
-          ? "end"
-          : x > left && x < right
-            ? "move"
-            : "new";
-    drag.current = { mode, x, view, moved: false };
+    drag.current = { mode: gripAt(x, brush), x, view, moved: false };
   };
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
@@ -72,12 +65,12 @@ export function Overview({
     if (d.mode === "move") {
       onView(panBy(d.view, ms, bounds), record);
     } else if (d.mode === "start") {
-      onView(clampSpan({ start: Math.min(d.view.start + ms, d.view.end - MIN_SPAN), end: d.view.end }, bounds), record);
+      // Each end stops at the record's edge; the other stays where it is.
+      const start = Math.max(bounds.start, Math.min(d.view.start + ms, d.view.end - MIN_SPAN));
+      onView(clampSpan({ start, end: d.view.end }, bounds), record);
     } else if (d.mode === "end") {
-      onView(
-        clampSpan({ start: d.view.start, end: Math.max(d.view.end + ms, d.view.start + MIN_SPAN) }, bounds),
-        record,
-      );
+      const end = Math.min(bounds.end, Math.max(d.view.end + ms, d.view.start + MIN_SPAN));
+      onView(clampSpan({ start: d.view.start, end }, bounds), record);
     } else {
       const [lo, hi] = [Math.min(d.x, x), Math.max(d.x, x)];
       onView(clampSpan({ start: scale.at(lo), end: scale.at(hi) }, bounds), record);
@@ -114,22 +107,17 @@ export function Overview({
       <rect x={right} width={Math.max(0, plotPx - right)} height={OVERVIEW_H} className="di-timeline-overview-shade" />
       {/* The view is the clear part of the strip, the rest lies under a veil; the handles mark its ends. */}
       <rect x={left} width={width} height={OVERVIEW_H} className="di-timeline-brush" />
-      <rect
-        x={Math.max(0, left - 1.5)}
-        y={HANDLE_INSET}
-        width={3}
-        height={OVERVIEW_H - 2 * HANDLE_INSET}
-        rx={1.5}
-        className="di-timeline-handle"
-      />
-      <rect
-        x={Math.min(plotPx - 3, right - 1.5)}
-        y={HANDLE_INSET}
-        width={3}
-        height={OVERVIEW_H - 2 * HANDLE_INSET}
-        rx={1.5}
-        className="di-timeline-handle"
-      />
+      {handles.map((x, i) => (
+        <rect
+          key={i}
+          x={x}
+          y={HANDLE_INSET}
+          width={3}
+          height={OVERVIEW_H - 2 * HANDLE_INSET}
+          rx={1.5}
+          className="di-timeline-handle"
+        />
+      ))}
     </svg>
   );
 }
