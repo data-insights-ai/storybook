@@ -126,7 +126,7 @@
   }
 
   .di-command-answer > .di-option-meta {
-    margin-left: 0;
+    margin-inline-start: 0;
   }
 
   @media (pointer: coarse) {

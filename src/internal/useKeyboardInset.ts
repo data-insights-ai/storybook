@@ -70,9 +70,10 @@ function showFocusedField(viewport: VisualViewport) {
 
 /**
  * The keyboard is in while a field that takes typing is focused and the visible part is shorter than the tallest it
- * was at this width by more than a browser bar. The window's own height is no measure: a Home Screen app on iOS
- * shrinks `innerHeight` with the keyboard too, and iOS 26 can leave the visible part short (and moved down) after
- * the keyboard went (WebKit bug 297779), which the focus rules out.
+ * was at this width by more than a browser bar. A browser tab keeps its window's height under a keyboard, so there
+ * the tallest is never more than the window: a desktop window made shorter while typing is no keyboard. In a Home
+ * Screen app on iOS the window's height is no measure: it shrinks with the keyboard too. iOS 26 can leave the
+ * visible part short (and moved down) after the keyboard went (WebKit bug 297779), which the focus rules out.
  *
  * Turning the phone starts the tallest anew from the visible part. Only a turn while typing outside a Home Screen app
  * starts from the window's height, which a browser tab keeps whole under a keyboard, so a keyboard that stays in
@@ -89,8 +90,9 @@ function follow(viewport: VisualViewport) {
     tallest = Math.max(viewport.height, typing && !standalone() ? window.innerHeight : 0);
   }
   if (!typing && !zoomed) tallest = Math.max(tallest, viewport.height);
-  const open = typing && !zoomed && viewport.height < tallest - keyboardMin;
-  const inset = open ? Math.max(0, Math.round(tallest - viewport.offsetTop - viewport.height)) : 0;
+  const whole = standalone() ? tallest : Math.min(tallest, window.innerHeight);
+  const open = typing && !zoomed && viewport.height < whole - keyboardMin;
+  const inset = open ? Math.max(0, Math.round(whole - viewport.offsetTop - viewport.height)) : 0;
   const next = { open, inset, top: Math.round(viewport.offsetTop), height: Math.round(viewport.height) };
   root.style.setProperty("--di-keyboard-inset", `${next.inset}px`);
   root.style.setProperty("--di-visible-top", `${next.top}px`);
@@ -164,11 +166,12 @@ function subscribe(listener: () => void) {
  * The keyboard is in while a field that takes typing is focused (a
  * textarea, a text-like input, contenteditable) and the visual viewport is
  * shorter than the tallest it was at this width by more than 150px; the
- * inset is measured from that tallest height. Turning the phone measures
- * it anew from the visual viewport; only a turn while typing in a browser
- * tab starts from the window's height, which a tab keeps whole under the
- * keyboard, never in a Home Screen app, whose window iOS shrinks with it.
- * A pinch-zoomed page has no keyboard.
+ * inset is measured from that tallest height, in a browser tab never more
+ * than the window's, so a window made shorter on a desktop is no keyboard.
+ * Turning the phone measures it anew from the visual viewport; only a turn
+ * while typing in a browser tab starts from the window's height, which a tab
+ * keeps whole under the keyboard, never in a Home Screen app, whose window
+ * iOS shrinks with it. A pinch-zoomed page has no keyboard.
  *
  * `Dialog` and the unsaved-changes bar (`Toolbar sticky="bottom"`) use it
  * themselves: a sheet is as tall as the part the reader sees and its footer

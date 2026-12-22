@@ -197,3 +197,12 @@ test("turning the phone measures the visible part anew", async () => {
   await expect.poll(() => seen.open).toBe(true);
   expect(seen.inset).toBe(200);
 });
+
+test("a desktop window made shorter while typing is no keyboard", async () => {
+  field().focus();
+  await frames();
+  innerHeight = screenHeight - keyboard;
+  resize(screenHeight - keyboard);
+  expect(seen.open).toBe(false);
+  expect(rootStyle("--di-keyboard-inset")).toBe("0px");
+});

@@ -32,15 +32,23 @@
 }
 
 @layer components {
+  /* The sheet of the nearest themed region, as the tokens resolve: the variables are set where the theme is. */
+  :root,
+  [data-theme="light"] {
+    --di-sb-brand-day: block;
+    --di-sb-brand-night: none;
+  }
+
+  [data-theme="dark"] {
+    --di-sb-brand-day: none;
+    --di-sb-brand-night: block;
+  }
+
+  .di-sb-brand-day {
+    display: var(--di-sb-brand-day);
+  }
+
   .di-sb-brand-night {
-    display: none;
-  }
-
-  [data-theme="dark"] .di-sb-brand-day {
-    display: none;
-  }
-
-  [data-theme="dark"] .di-sb-brand-night {
-    display: block;
+    display: var(--di-sb-brand-night);
   }
 }

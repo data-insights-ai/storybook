@@ -20,19 +20,22 @@ export const planeMargin = 8;
  * upwards beside it, when it fits there and not below. A plane that fits
  * neither way opens where there is more room and is limited to that room,
  * so its last item can still be reached. Kept inside `bounds` across, the
- * viewport or the frame it opens from.
+ * viewport or the frame it opens from. `viewport.top` is where the part the
+ * reader sees starts, which iOS moves down under an on-screen keyboard.
  */
 export function placePlane(
   at: { top: number; bottom: number; left: number; right: number },
   size: { width: number; height: number },
-  viewport: { width: number; height: number },
+  viewport: { width: number; height: number; top?: number },
   options: { align: "start" | "end"; beside: boolean; bounds: PlaneSpan },
 ): PlanePlace {
   const screen = { left: planeMargin, right: viewport.width - planeMargin };
+  const first = (viewport.top ?? 0) + planeMargin;
+  const last = (viewport.top ?? 0) + viewport.height - planeMargin;
   if (options.beside) {
     // Beside: from the trigger's top down, or from its bottom up.
-    const below = viewport.height - planeMargin - at.top;
-    const above = at.bottom - planeMargin;
+    const below = last - at.top;
+    const above = at.bottom - first;
     const up = size.height > below && (size.height <= above || above > below);
     const room = up ? above : below;
     const height = Math.min(size.height, room);
@@ -49,8 +52,8 @@ export function placePlane(
       maxHeight: size.height > room ? room : null,
     };
   }
-  const below = viewport.height - planeMargin - at.bottom - planeGap;
-  const above = at.top - planeGap - planeMargin;
+  const below = last - at.bottom - planeGap;
+  const above = at.top - planeGap - first;
   const up = size.height > below && (size.height <= above || above > below);
   const room = up ? above : below;
   const height = Math.min(size.height, room);

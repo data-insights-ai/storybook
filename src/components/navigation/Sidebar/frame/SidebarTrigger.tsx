@@ -21,7 +21,11 @@ export function SidebarTrigger({ label }: { label: string }) {
       aria-label={label}
       aria-expanded={open}
       aria-controls={open || !mobile ? sidebarId : undefined}
-      onClick={toggle}
+      onClick={(event) => {
+        // Safari focuses no button on a click; the drawer returns the focus to what had it.
+        if (mobile) event.currentTarget.focus();
+        toggle();
+      }}
     >
       {mobile ? <Menu aria-hidden /> : <PanelLeft aria-hidden />}
     </Button>

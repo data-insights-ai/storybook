@@ -1,6 +1,7 @@
-import { Children, isValidElement, type FormEvent, type ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
 import logo from "../../../assets/logo.svg";
 import logoInverse from "../../../assets/logo-inverse.svg";
+import { takeSlot } from "../../../internal/slots";
 import { Eyebrow } from "../../text/Eyebrow";
 import "./SignIn.css";
 
@@ -44,16 +45,8 @@ export function SignIn({
   /** The fields, and one `SignInVersion` beside the mark. */
   children: ReactNode;
 }) {
-  /*
-   * `SignInVersion` sits in the kicker above the card, not in the form,
-   * so it is picked out of `children` by type.
-   */
-  const version: ReactNode[] = [];
-  const fields: ReactNode[] = [];
-  Children.forEach(children, (child) => {
-    if (isValidElement(child) && child.type === SignInVersion) version.push(child);
-    else fields.push(child);
-  });
+  // `SignInVersion` sits in the kicker above the card, not in the form, so it is picked out of `children` by type.
+  const [version, fields] = takeSlot(children, SignInVersion);
 
   const underCard = [...(kicker ? [kicker] : []), ...footItems(foot)];
 
@@ -83,8 +76,9 @@ export function SignIn({
 
         {underCard.length > 0 && (
           <ul className="di-login-foot">
-            {underCard.map((item) => (
-              <li key={item}>{item}</li>
+            {underCard.map((item, i) => (
+              // An item may repeat another's words; its place keeps the key apart.
+              <li key={`${i}:${item}`}>{item}</li>
             ))}
           </ul>
         )}

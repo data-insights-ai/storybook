@@ -49,6 +49,13 @@
     box-shadow: inset var(--di-select-edge) 0 0 var(--di-select);
   }
 
+  /* Forced colours take the tint and the edge: the edge is drawn as a frame there. */
+  @media (forced-colors: active) {
+    .di-tabnav-column .di-tab.is-active {
+      border-inline-start: var(--di-select-edge) solid Highlight;
+    }
+  }
+
   .di-tabnav-column .di-tab-badge {
     margin-inline-start: auto;
   }

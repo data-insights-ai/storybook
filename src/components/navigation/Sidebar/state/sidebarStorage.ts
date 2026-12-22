@@ -1,22 +1,32 @@
-import { useEffect } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
-export function readStoredExpanded(key: string | undefined): boolean | undefined {
-  if (!key || typeof window === "undefined") return undefined;
+function read(key: string): boolean | undefined {
   try {
     const stored = window.localStorage.getItem(key);
-    return stored === null ? undefined : stored === "expanded";
+    return stored === "expanded" ? true : stored === "collapsed" ? false : undefined;
   } catch {
     return undefined;
   }
 }
 
-export function usePersistExpanded(key: string | undefined, expanded: boolean) {
-  useEffect(() => {
-    if (!key) return;
-    try {
-      window.localStorage.setItem(key, expanded ? "expanded" : "collapsed");
-    } catch {
-      // Private mode or blocked storage: the sidebar still works, it just forgets.
-    }
-  }, [key, expanded]);
+const never = () => () => {};
+
+/** The choice kept under `key`, read once per key; undefined without one, and while a page from the server hydrates. */
+export function useStoredExpanded(key: string | undefined): boolean | undefined {
+  const inBrowser = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  return useMemo(() => (key && inBrowser ? read(key) : undefined), [key, inBrowser]);
+}
+
+/** Keeps a choice the person made, never a default. */
+export function storeExpanded(key: string | undefined, expanded: boolean) {
+  if (!key) return;
+  try {
+    window.localStorage.setItem(key, expanded ? "expanded" : "collapsed");
+  } catch {
+    // Private mode or blocked storage: the sidebar still works, it just forgets.
+  }
 }

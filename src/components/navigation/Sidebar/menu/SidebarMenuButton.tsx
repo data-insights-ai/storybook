@@ -1,4 +1,4 @@
-import { lazy, Suspense, type HTMLAttributes, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useRef, type HTMLAttributes, type ReactNode } from "react";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { ChevronsUpDown } from "lucide-react";
@@ -54,8 +54,19 @@ export function SidebarMenuButton({
   const rail = useSidebarRail();
   const { mobile, setMobileOpen } = useSidebar();
 
+  // In the rail the item stands in its tooltip, a new element each time the sidebar collapses or opens. The one that
+  // goes away hands its focus on; its ref is released while it still stands in the page.
+  const item = useRef<HTMLElement | null>(null);
+  const focused = useRef(false);
+  const hold = useCallback((element: HTMLElement | null) => {
+    if (element === null) focused.current = item.current !== null && document.activeElement === item.current;
+    else if (focused.current && document.activeElement !== element) element.focus({ preventScroll: true });
+    item.current = element;
+  }, []);
+
   const element = useRender({
     render,
+    ref: hold,
     defaultTagName: href !== undefined ? "a" : "button",
     props: mergeProps(
       {

@@ -37,8 +37,8 @@ const Position = createContext(0);
  * nothing (a `Stack` or a `FactList`: never a number to fill a rail).
  *
  * **Anatomy:** an ordered list of `Step`s. A step has its ordinal, a
- * `title`, an optional body (its children), and in a card a `StepIcon` and
- * a `StepFooter`.
+ * `title`, an optional body (its children) and, in `list` and `cards`, a
+ * `StepFooter`; a card also takes a `StepIcon`.
  *
  * **Variants:**
  * - `progress`: a bullet per step (its number, a check when done, filled when
@@ -151,7 +151,8 @@ function summarized(states: (StepState | undefined)[]) {
 /**
  * One step of a `Steps`. `index` replaces the counted ordinal where the
  * process numbers its own steps ("Stage 2"); `title` names the step; the
- * children are its body, and in `cards` a `StepIcon` and a `StepFooter`.
+ * children are its body, with a `StepFooter` in `list` and `cards` and a
+ * `StepIcon` in `cards` only.
  */
 export function Step({
   state,
@@ -205,7 +206,6 @@ export function Step({
 
   const [icon, rest] = takeSlot(children, StepIcon);
   const [footer, body] = takeSlot(rest, StepFooter);
-  const hasBody = Children.toArray(body).length > 0;
 
   if (variant === "cards") {
     const Title = `h${heading}` as const;
@@ -221,7 +221,7 @@ export function Step({
           </span>
         </div>
         {title ? <Title className="di-step-card-title">{title}</Title> : null}
-        {hasBody ? <div className="di-step-body">{body}</div> : null}
+        {body.length > 0 ? <div className="di-step-body">{body}</div> : null}
         {footer}
       </li>
     );
@@ -238,6 +238,7 @@ export function Step({
       <div className="di-step-row-body">
         {title ? <span className="di-step-row-title">{title}</span> : null}
         {body}
+        {footer}
       </div>
     </li>
   );
@@ -249,7 +250,7 @@ export function StepIcon({ children }: { children: ReactNode }) {
 }
 
 /**
- * A card's closing line: what the step costs or what it waits on. It is a
+ * The closing line of a card or a list's step: what the step costs or what it waits on. It is a
  * slot, so it holds a `SealValue`, a `StatusPill` or a `Loading` as readily
  * as a word.
  */

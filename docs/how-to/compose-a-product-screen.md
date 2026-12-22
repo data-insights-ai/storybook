@@ -61,7 +61,7 @@ Meta lines (`MetaLine`) break between items, never inside one, and no line start
 
 ## Keys
 
-One scheme on every page, nothing to bind: a `SearchField` answers `/`, a `Button` with `shortcut="n"` is the primary create action, a `DetailSection` Edit answers `e`, Esc closes, `?` opens `ShortcutHelp`, `b` toggles the sidebar. In a `DataTable` Up and Down move between rows, Home and End to the first and the last, Enter opens the row. Keys never fire while the reader types.
+One scheme on every page, nothing to bind: a `SearchField` answers `/`, a `Button` with `shortcut="n"` is the primary create action, a `DetailSection` Edit answers `e`, Esc closes, `?` opens `ShortcutHelp`, Cmd/Ctrl+B toggles the sidebar. In a `DataTable` Up and Down move between rows, Home and End to the first and the last, Enter opens the row. Keys never fire while the reader types.
 
 ## Links
 

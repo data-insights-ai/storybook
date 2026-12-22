@@ -8,5 +8,5 @@ export function useDelayed(delay: number) {
     const timer = setTimeout(() => setElapsed(true), delay);
     return () => clearTimeout(timer);
   }, [delay]);
-  return elapsed;
+  return elapsed || delay <= 0;
 }

@@ -31,4 +31,17 @@ describe("placePlane", () => {
     const place = placePlane(item, { width: 200, height: 100 }, viewport, { align: "start", beside: true, bounds });
     expect(place).toMatchObject({ direction: "right", left: 796, top: 100 });
   });
+
+  test("a part of the window moved down for an on-screen keyboard is the room there is", () => {
+    const seen = { width: 390, height: 400, top: 200 };
+    const inside = { left: 8, right: 382 };
+    const low = placePlane(at(360), { width: 200, height: 180 }, seen, { align: "end", beside: false, bounds: inside });
+    expect(low).toMatchObject({ direction: "down", maxHeight: null });
+    const high = placePlane(at(560), { width: 200, height: 900 }, seen, {
+      align: "end",
+      beside: false,
+      bounds: inside,
+    });
+    expect(high).toMatchObject({ direction: "up", top: 208 });
+  });
 });

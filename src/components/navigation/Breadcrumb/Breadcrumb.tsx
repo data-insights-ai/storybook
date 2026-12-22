@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useRender } from "@base-ui/react/use-render";
 import { cx } from "../../../internal/cx";
 import "./Breadcrumb.css";
@@ -24,7 +24,8 @@ type Crumb = { label: string; href?: string; render?: useRender.RenderProp };
  * It never wraps. The current page keeps its room and truncates last with
  * an ellipsis; the ancestors give way first. With `collapseLabel`, a path
  * longer than `maxItems` folds its middle into one "…" button that shows
- * the rest. On a phone (600px and below) only the current page shows: the
+ * the rest and moves the focus to the first of them; another record's path
+ * is folded again. On a phone (600px and below) only the current page shows: the
  * drawer is the way back up, and the bar has one row.
  *
  * Accessibility: a `nav` named by `label` holding an ordered list; the
@@ -47,13 +48,23 @@ export function Breadcrumb({
   collapseLabel?: string;
   className?: string;
 }) {
-  const [expanded, setExpanded] = useState(false);
-  const fold = collapseLabel !== undefined && !expanded && items.length > maxItems && maxItems >= 2;
+  // The path that was opened, so another record's starts folded.
+  const path = items.map((item) => `${item.label}\n${item.href ?? ""}`).join("\n");
+  const [opened, setOpened] = useState<string>();
+  const list = useRef<HTMLOListElement>(null);
+  useLayoutEffect(() => {
+    if (opened === undefined) return;
+    // The "…" that had the focus is gone: it goes to the first ancestor shown in its place.
+    const crumb = list.current?.children[1]?.querySelector<HTMLElement>(".di-breadcrumb-link, .di-breadcrumb-text");
+    if (crumb?.classList.contains("di-breadcrumb-text")) crumb.tabIndex = -1;
+    crumb?.focus();
+  }, [opened]);
+  const fold = collapseLabel !== undefined && opened !== path && items.length > maxItems && maxItems >= 2;
   const shown: (Crumb | "fold")[] = fold ? [items[0], "fold", ...items.slice(items.length - (maxItems - 1))] : items;
 
   return (
     <nav aria-label={label} className={cx("di-breadcrumb", className)}>
-      <ol className="di-breadcrumb-list">
+      <ol ref={list} className="di-breadcrumb-list">
         {shown.map((item, i) => {
           const last = i === shown.length - 1;
           const sep =
@@ -70,7 +81,7 @@ export function Breadcrumb({
                   type="button"
                   className="di-breadcrumb-link di-breadcrumb-fold"
                   aria-label={collapseLabel}
-                  onClick={() => setExpanded(true)}
+                  onClick={() => setOpened(path)}
                 >
                   …
                 </button>

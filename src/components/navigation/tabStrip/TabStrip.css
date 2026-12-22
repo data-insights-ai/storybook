@@ -21,12 +21,22 @@
    * more to scroll to. While a tab has the keyboard its ring marks the edge
    * instead. A mask reads only alpha, so any opaque ink does.
    */
+  .di-tabs {
+    --di-tabs-from-start: to right;
+    --di-tabs-from-end: to left;
+  }
+
+  .di-tabs:dir(rtl) {
+    --di-tabs-from-start: to left;
+    --di-tabs-from-end: to right;
+  }
+
   .di-tabs.is-more-end:not(:has(:focus-visible)) {
-    mask-image: linear-gradient(to left, transparent, var(--di-text) var(--di-space-32));
+    mask-image: linear-gradient(var(--di-tabs-from-end), transparent, var(--di-text) var(--di-space-32));
   }
 
   .di-tabs.is-more-start:not(:has(:focus-visible)) {
-    mask-image: linear-gradient(to right, transparent, var(--di-text) var(--di-space-32));
+    mask-image: linear-gradient(var(--di-tabs-from-start), transparent, var(--di-text) var(--di-space-32));
   }
 
   .di-tabs.is-more-start.is-more-end:not(:has(:focus-visible)) {
@@ -77,6 +87,17 @@
   .di-tab:disabled {
     color: var(--di-text-disabled);
     cursor: not-allowed;
+  }
+
+  /* Forced colours paint every frame, a transparent one too: only the active tab keeps its mark. */
+  @media (forced-colors: active) {
+    .di-tab {
+      border-bottom-color: Canvas;
+    }
+
+    .di-tab.is-active {
+      border-bottom-color: Highlight;
+    }
   }
 
   /* Inside the strip, where the scroll would clip a ring drawn outside the tab. */

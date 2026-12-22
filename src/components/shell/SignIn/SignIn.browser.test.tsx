@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import type { ComponentProps } from "react";
@@ -88,4 +88,27 @@ test("with all of them the card keeps its lines and spacing", () => {
   expect(view.top()).toBeGreaterThan(0);
   expect(view.bottom()).toBeGreaterThan(0);
   expect(view.foot()).toEqual(["datAInsights", "SSO and 2FA", "End-to-end encrypted"]);
+});
+
+test("a field keeps its text while a list before it grows, and a foot may repeat a word", () => {
+  const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  const page = (notes: string[]) => (
+    <SignIn title="Sign in" lede="Enter your key." kicker="EU" foot={["EU", "2FA"]}>
+      {notes.map((note) => (
+        <p key={note}>{note}</p>
+      ))}
+      <input aria-label="Key" />
+    </SignIn>
+  );
+  flushSync(() => root!.render(page([])));
+  const field = host.querySelector("input")!;
+  field.focus();
+  flushSync(() => root!.render(page(["The key is wrong."])));
+  expect(host.querySelector("input")).toBe(field);
+  expect(document.activeElement).toBe(field);
+  expect(errors).not.toHaveBeenCalled();
+  errors.mockRestore();
 });

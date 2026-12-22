@@ -38,7 +38,7 @@
     font-size: var(--di-font-size-400);
     font-weight: var(--di-weight-medium);
     line-height: var(--di-leading-snug);
-    text-align: left;
+    text-align: start;
     text-decoration: none;
     cursor: pointer;
   }
@@ -105,15 +105,17 @@
     padding-inline-end: calc(var(--di-gap-8) * 2 + var(--di-control-h-sm));
   }
 
-  .di-sb-menu-item:is(:hover, :focus-within, :has(> .di-sb-menu-action [aria-expanded="true"])) > .di-sb-menu-action {
-    opacity: 1;
-  }
+  @media not (hover: none) {
+    .di-sb-menu-item:is(:hover, :focus-within, :has(> .di-sb-menu-action [aria-expanded="true"])) > .di-sb-menu-action {
+      opacity: 1;
+    }
 
-  .di-sb-menu-item:is(:hover, :focus-within, :has(> .di-sb-menu-action [aria-expanded="true"])):has(
-      > .di-sb-menu-action
-    )
-    .di-sb-badge {
-    opacity: 0;
+    .di-sb-menu-item:is(:hover, :focus-within, :has(> .di-sb-menu-action [aria-expanded="true"])):has(
+        > .di-sb-menu-action
+      )
+      .di-sb-badge {
+      opacity: 0;
+    }
   }
 
   /* No hover on a touch screen: the action would hide the badge for good, so the product offers it another way. */
@@ -124,10 +126,6 @@
 
     .di-sb-menu-item:has(> .di-sb-menu-action) .di-sb-button:not(:has(.di-sb-badge)) {
       padding-inline-end: var(--di-gap-8);
-    }
-
-    .di-sb-menu-item:is(:hover, :focus-within):has(> .di-sb-menu-action) .di-sb-badge {
-      opacity: 1;
     }
   }
 
@@ -173,7 +171,7 @@
     content: "";
     position: absolute;
     top: calc(var(--di-notice-dot) / -4);
-    right: calc(var(--di-notice-dot) / -2);
+    inset-inline-end: calc(var(--di-notice-dot) / -2);
     width: var(--di-notice-dot);
     height: var(--di-notice-dot);
     border-radius: 50%;
@@ -186,5 +184,12 @@
 
   .di-sb[data-state="collapsed"] .di-sb-button:has(.di-badge-seal) .di-sb-icon::after {
     background: var(--di-seal);
+  }
+
+  @media (forced-colors: active) {
+    .di-sb[data-state="collapsed"] .di-sb-button:has(.di-sb-badge) .di-sb-icon::after {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
   }
 }

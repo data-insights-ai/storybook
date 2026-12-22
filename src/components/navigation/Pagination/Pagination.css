@@ -32,7 +32,7 @@
     height: var(--di-icon-sm);
   }
 
-  .di-page-btn:hover:not(:disabled) {
+  .di-page-btn:hover:not([aria-disabled]) {
     border-color: var(--di-border);
     background: var(--di-bg-surface);
     color: var(--di-text);
@@ -80,11 +80,11 @@
       border-color var(--di-duration) var(--di-ease);
   }
 
-  .di-page-btn.di-page-arrow:hover:not(:disabled) {
+  .di-page-btn.di-page-arrow:hover:not([aria-disabled]) {
     background: transparent;
   }
 
-  .di-page-arrow:hover:not(:disabled)::before {
+  .di-page-arrow:hover:not([aria-disabled])::before {
     border-color: var(--di-border);
     background: var(--di-bg-surface);
   }
@@ -108,7 +108,7 @@
     outline-offset: var(--di-focus-ring-inset);
   }
 
-  .di-page-btn:disabled {
+  .di-page-btn[aria-disabled] {
     color: var(--di-text-disabled);
     cursor: not-allowed;
   }
@@ -130,7 +130,7 @@
     color: var(--di-text-subtle);
   }
 
-  /* A finger gets the 44px target whatever the density; seven slots still fit a phone. */
+  /* A finger gets the 44px target whatever the density; a phone shows fewer pages for it. */
   @media (pointer: coarse) {
     .di-pages {
       --di-pages-glyph-inset: calc((var(--di-target) - var(--di-icon-sm)) / 2);
@@ -140,6 +140,20 @@
     .di-page-btn {
       min-width: var(--di-target);
       height: var(--di-target);
+    }
+  }
+
+  /* Forced colours take the fill and show every frame: the current page keeps a fill in the system's own. */
+  @media (forced-colors: active) {
+    .di-page-btn:not(.is-current) {
+      border-color: Canvas;
+    }
+
+    .di-page-btn.is-current {
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
     }
   }
 }

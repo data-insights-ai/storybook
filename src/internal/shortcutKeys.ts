@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { editable } from "./useShortcut";
+import { reachesPage } from "./useShortcut";
 
 /*
  * One scheme on every page, driven by the page itself: the first visible
@@ -10,22 +10,18 @@ import { editable } from "./useShortcut";
  */
 const pageKeys = new Set(["/", "n", "e"]);
 
-export function blockedByDialog() {
-  return document.querySelector('dialog[open], [aria-modal="true"]:not(dialog)') !== null;
-}
-
 function visible(el: Element) {
   return el.getClientRects().length > 0 && el.closest("[inert], [hidden]") === null;
 }
 
+/** The control that answers `key` now; a disabled one does not, so an enabled one after it does. */
 export function shortcutTarget(key: string): HTMLElement | null {
   const all = document.querySelectorAll<HTMLElement>(`[data-di-shortcut="${CSS.escape(key)}"]`);
-  return Array.from(all).find(visible) ?? null;
+  return Array.from(all).find((el) => visible(el) && !el.matches(':disabled, [aria-disabled="true"]')) ?? null;
 }
 
 function onKeyDown(event: KeyboardEvent) {
-  if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
-  if (!pageKeys.has(event.key) || editable(event.target) || blockedByDialog()) return;
+  if (!pageKeys.has(event.key) || !reachesPage(event)) return;
   const target = shortcutTarget(event.key);
   if (!target) return;
   event.preventDefault();
@@ -61,12 +57,19 @@ export function shortcutLabel(el: HTMLElement): string {
 const fields =
   'input:not([type="hidden"]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled]):not([readonly])';
 
-/** Focuses the first field a reader fills in; false when there is none. */
+/** Focuses the first field a reader fills in, of a group of radios the chosen one; false when there is none. */
 export function focusFirstField(root: ParentNode | null): boolean {
   if (!root) return false;
-  const field = Array.from(root.querySelectorAll<HTMLElement>(fields)).find(
+  const open = Array.from(root.querySelectorAll<HTMLElement>(fields)).filter(
     (el) => visible(el) && el.closest("[data-di-no-autofocus]") === null,
   );
+  const chosen = (el: HTMLElement) =>
+    el instanceof HTMLInputElement && el.type === "radio" && el.checked ? el : undefined;
+  const first = open[0];
+  const field =
+    first instanceof HTMLInputElement && first.type === "radio" && first.name !== ""
+      ? (open.map(chosen).find((el) => el?.name === first.name && el.form === first.form) ?? first)
+      : first;
   field?.focus({ preventScroll: true });
   return field !== undefined;
 }

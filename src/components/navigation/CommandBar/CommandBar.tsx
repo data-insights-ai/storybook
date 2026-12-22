@@ -40,7 +40,7 @@ function keyAndWord(hint: string | CommandHint): CommandHint {
  * the field; Up and Down move the highlighted row (and wrap), Home and End
  * jump to the first and last, Enter chooses the highlighted row. The rows are
  * options, announced through `aria-activedescendant`; typing highlights the
- * first row again. The key legend is hidden on a touch screen, which has no
+ * first row again, also when its results arrive later, until the reader moves. The key legend is hidden on a touch screen, which has no
  * keys to press.
  */
 export function CommandBar({
@@ -77,6 +77,8 @@ export function CommandBar({
   const list = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const active = useRef("");
+  /** The reader moved the highlight since the query last changed. */
+  const moved = useRef(false);
   const query = useRef(value);
   const [empty, rows] = takeSlot(children, CommandEmpty);
 
@@ -105,15 +107,29 @@ export function CommandBar({
     [options],
   );
 
-  // After every render: a new query starts at the first row again, and rows
-  // that came or went keep a highlight that exists.
+  const point = useCallback(
+    (id: string) => {
+      moved.current = true;
+      highlight(id);
+    },
+    [highlight],
+  );
+
+  // After every render: a new query starts at the first row again, at the top
+  // of the list, and rows that came or went keep a row the reader moved to.
   useLayoutEffect(() => {
     const fresh = query.current !== value;
     query.current = value;
-    highlight(fresh ? "" : active.current);
+    if (fresh) {
+      moved.current = false;
+      if (list.current) list.current.scrollTop = 0;
+    }
+    highlight(moved.current ? active.current : "");
   });
 
   function move(event: KeyboardEvent<HTMLInputElement>) {
+    // An input method uses these keys itself while it writes a word.
+    if (event.nativeEvent.isComposing) return;
     const all = options();
     if (all.length === 0) return;
     const at = all.findIndex((option) => option.id === active.current);
@@ -128,7 +144,7 @@ export function CommandBar({
       return;
     } else return;
     event.preventDefault();
-    highlight(next.id);
+    point(next.id);
     next.scrollIntoView({ block: "nearest" });
   }
 
@@ -157,7 +173,7 @@ export function CommandBar({
         />
         <Kbd>esc</Kbd>
       </div>
-      <CommandListContext.Provider value={highlight}>
+      <CommandListContext.Provider value={point}>
         <div ref={list} id={listId} className="di-command-list" role="listbox" aria-label={label}>
           {rows}
         </div>

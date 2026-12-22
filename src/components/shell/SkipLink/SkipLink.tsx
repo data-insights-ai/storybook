@@ -14,6 +14,11 @@ export function SkipLink({ label, target = "di-content" }: { label: string; targ
     if (!content) return;
     event.preventDefault();
     content.focus();
+    // Only a control or an element with a tab index takes the focus; any other target gets one the Tab key skips.
+    if (document.activeElement !== content) {
+      content.tabIndex = -1;
+      content.focus();
+    }
     content.scrollIntoView({ block: "start" });
   };
   return (
