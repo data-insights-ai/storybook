@@ -5,6 +5,8 @@ import { fitView, zoomAt, type Box, type FitLimits, type View } from "./viewport
 // A press has to travel this far before it pans instead of clicking.
 const MOUSE_SLOP = 3;
 const TOUCH_SLOP = 8;
+// Two fingers closer than this tell no scale yet; the pinch starts once they are this far apart.
+const PINCH_FROM = 16;
 
 type Point = { x: number; y: number };
 
@@ -88,6 +90,8 @@ export function usePanZoom<E extends HTMLElement | SVGSVGElement = SVGSVGElement
     if (pointers.current.size === 2) {
       const [[a, pa], [b, pb]] = [...pointers.current];
       event.currentTarget.setPointerCapture(event.pointerId);
+      // iOS sends a click after a pinch; it selects nothing.
+      dragged.current = true;
       gesture.current = { kind: "pinch", ids: [a, b], at: [pa, pb], from };
     } else if (pointers.current.size === 1) {
       gesture.current = { kind: "press", at: pointOf(event), from, touch: event.pointerType !== "mouse" };
@@ -122,11 +126,14 @@ export function usePanZoom<E extends HTMLElement | SVGSVGElement = SVGSVGElement
     } else if (now?.kind === "pinch") {
       const a = pointers.current.get(now.ids[0]);
       const b = pointers.current.get(now.ids[1]);
-      const before = distance(now.at[0], now.at[1]);
-      if (!a || !b || before < 16) {
+      if (!a || !b) {
         return;
       }
-      dragged.current = true;
+      const before = distance(now.at[0], now.at[1]);
+      if (before < PINCH_FROM) {
+        gesture.current = { ...now, at: [a, b] };
+        return;
+      }
       // The point between the fingers stays under them, wherever they go.
       const start = middle(now.at[0], now.at[1]);
       const centre = middle(a, b);

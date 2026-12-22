@@ -178,6 +178,18 @@ test("a pinch keeps both instants under the fingers, across a break and beside i
   }
 });
 
+test("two fingers that start together zoom from where they are apart", async () => {
+  await draw({ events: TWO_DAYS, axis: "continuous", start: { start: 0, end: 20 * HOUR } });
+  const touch = { pointerType: "touch" };
+  const [x, before] = [100, width()];
+  await pointer("pointerdown", x, touch);
+  await pointer("pointerdown", x - 2, { ...touch, pointerId: 2 });
+  await pointer("pointermove", x + 20, { ...touch, pointerId: 2 });
+  expect(width()).toBe(before);
+  await pointer("pointermove", x + 40, { ...touch, pointerId: 2 });
+  expect(before / width()).toBeCloseTo(2, 1);
+});
+
 test("a finger that pans keeps the event under it, also across a break", async () => {
   await draw({ events: TWO_DAYS });
   await wheel(lines()[5], { ctrlKey: true, deltaY: -30 });

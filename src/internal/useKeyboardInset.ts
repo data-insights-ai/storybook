@@ -36,8 +36,12 @@ function writing() {
   return field instanceof HTMLElement && field.isContentEditable;
 }
 
-/** A Home Screen app, whose window iOS shrinks with the keyboard; an app installed on a desktop has a mouse and a window its reader sizes. */
+/**
+ * A Home Screen app, whose window iOS shrinks with the keyboard; an app installed on a desktop has a mouse and a window
+ * its reader sizes. Without a manifest only Safari's own property tells the app: its display mode stays "browser".
+ */
 function standalone() {
+  if ((navigator as Navigator & { standalone?: boolean }).standalone) return true;
   return window.matchMedia("(display-mode: standalone)").matches && window.matchMedia("(pointer: coarse)").matches;
 }
 
@@ -74,6 +78,8 @@ function showFocusedField(viewport: VisualViewport) {
  * the tallest is never more than the window: a desktop window made shorter while typing is no keyboard. In a Home
  * Screen app on iOS the window's height is no measure: it shrinks with the keyboard too. iOS 26 can leave the
  * visible part short (and moved down) after the keyboard went (WebKit bug 297779), which the focus rules out.
+ * A Home Screen app has the whole screen for a moment as it starts, then loses the status bar's part: a loss smaller
+ * than a keyboard is its new height.
  *
  * Turning the phone starts the tallest anew from the visible part. Only a turn while typing outside a Home Screen app
  * starts from the window's height, which a browser tab keeps whole under a keyboard, so a keyboard that stays in
@@ -89,7 +95,8 @@ function follow(viewport: VisualViewport) {
     across = width;
     tallest = Math.max(viewport.height, typing && !standalone() ? window.innerHeight : 0);
   }
-  if (!typing && !zoomed) tallest = Math.max(tallest, viewport.height);
+  const settled = standalone() && viewport.height > tallest - keyboardMin;
+  if (!typing && !zoomed) tallest = settled ? viewport.height : Math.max(tallest, viewport.height);
   const whole = standalone() ? tallest : Math.min(tallest, window.innerHeight);
   const open = typing && !zoomed && viewport.height < whole - keyboardMin;
   const inset = open ? Math.max(0, Math.round(whole - viewport.offsetTop - viewport.height)) : 0;
