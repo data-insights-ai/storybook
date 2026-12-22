@@ -2,6 +2,21 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.65.0
+
+- **Breaking for tests and for forms around a dialog:** a modal `Dialog` (and with it `ConfirmDialog`, `ShortcutHelp` and the sheet of a `FilterBar`) renders at the end of `document.body`, in the theme, density, language and direction of the place it is written in. A form in a dialog is no longer a form inside its opener's form, and its submit no longer reaches that form's `onSubmit`. A docked dialog still stands in the page's side column.
+- `Dialog`: `onClose` is no longer called when the caller closes the dialog by setting `open` to false, only when the reader asked to close it. `ConfirmDialog` clears the text typed for `confirmText` each time it opens or closes.
+- `Dialog`: a body that scrolls and holds nothing to focus is a tab stop named by the title, so the keyboard scrolls it. On a touch screen the stacked actions of a `DialogFooter` stand far enough apart that their 44px targets do not overlap.
+- New `ConfirmConsequences` (`items`): the list of consequences a `ConfirmDialog` draws, for a question with a third answer, which is a `Dialog placement="center"` with its own footer.
+- `Button` takes `wrap`: a label that names a record runs onto more lines, inside a long word where it must, instead of past its card. A `Toolbar` on a phone gives such a button its row.
+- `Panel narrow="inline"` and `"bleed"`: a labelled action no longer runs past the card on a phone. The title gives way beside it; an action that leaves no room for the title's longest word drops under it.
+- `DataTable layout="measured"`, `InfiniteTable` and `CursorTable`: a table that opened on `TableEmpty` measures its columns on the first rows, not on the empty message, and a longer value that arrives later widens its column instead of being cut. A table that scrolls sideways has its tab stop, its pinned name and its shade from the first paint.
+- `ChoiceGroup appearance="toggles"`: in a container narrower than the row the cells shrink together, so the last day of a week is no longer cut off at 320px.
+- `Loading` takes `shape="rows"`: the rows of a list alone, where its title and search already stand. `inset="surface"` keeps a gap from what follows it.
+- `NetworkGraph`: the selected edge's label takes a place along the edge that covers no node and no name.
+- `EventTimeline`: no negative width in the overview of a record with quiet stretches. `SourceList` keeps a gap from the `Prose` above it.
+- Upgrade: a test that looks for a dialog inside the rendered container looks in `document.body` (`screen` or `within(document.body)`). A field in a modal dialog that belonged to a form around the dialog takes that form's `id` in its `form` attribute, or the dialog its own `onSubmit`. Code that relied on `onClose` after setting `open` to false runs where it sets it. A portal, a `--di-panel-title-min: 0` or a wrapping rule a product added around these cases can go.
+
 ## 0.64.0
 
 - New `FlowEditor` (Graphs): a flow of steps drawn from top to bottom, a trigger first; a step with `branches` (a condition, a parallel step) forks into columns side by side that join again, nested as deep as the data. It is controlled: `onAdd(kind, at)` and `onMove(stepId, to)` report a change and the caller passes the new `steps`; `addFlowStep` and `moveFlowStep` apply one to a tree of `FlowStep`s. A drop point stands before, between and after the steps of every list; a kind from the palette (`kinds`) or a placed step is dragged onto one. Without a drag, each drop point is an "Add step" button with the kinds, and each step's menu moves it up, down or to another branch (also Alt with an arrow key). Arrow keys move between steps; a click, Enter or Space selects one (`onSelect`). A step's `state` (waiting, running, done, failed, skipped) and `problem` show in a run's view. Once an added or moved step stands in the flow, a polite live region says where (`moved`, `added` labels); a move the caller did not apply is neither announced nor followed by the focus. `addFlowStep` clamps an index outside the list and leaves the flow as it is for a branch it does not hold. Its words are `flowEditorLabels.en`, `.de` and `.es`.
