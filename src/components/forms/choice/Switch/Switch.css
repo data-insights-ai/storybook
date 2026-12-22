@@ -40,7 +40,7 @@
   .di-switch-thumb {
     position: absolute;
     top: var(--di-space-2);
-    left: var(--di-space-2);
+    inset-inline-start: var(--di-space-2);
     width: calc(var(--di-switch-h) - 2 * var(--di-space-2) - 2 * 1px);
     height: calc(var(--di-switch-h) - 2 * var(--di-space-2) - 2 * 1px);
     border-radius: var(--di-radius-pill);
@@ -51,6 +51,10 @@
   .di-switch.is-on .di-switch-thumb {
     transform: translateX(calc(var(--di-switch-w) - var(--di-switch-h)));
     background: var(--di-text-on-strong);
+  }
+
+  .di-switch.is-on:dir(rtl) .di-switch-thumb {
+    transform: translateX(calc(var(--di-switch-h) - var(--di-switch-w)));
   }
 
   /* Locked and off: the edge and the thumb in the disabled ink, so the track still reads on a night ground. */
@@ -72,5 +76,32 @@
 
   .di-switch.is-on:disabled .di-switch-thumb {
     background: var(--di-bg-disabled);
+  }
+
+  /* The browser drops the fills here: system colours keep the thumb and the state. */
+  @media (forced-colors: active) {
+    .di-switch-thumb {
+      background: ButtonText;
+    }
+
+    .di-switch.is-on {
+      border-color: Highlight;
+      background: Highlight;
+    }
+
+    .di-switch.is-on .di-switch-thumb {
+      background: HighlightText;
+    }
+
+    .di-switch:disabled,
+    .di-switch.is-on:disabled {
+      border-color: GrayText;
+      background: Canvas;
+    }
+
+    .di-switch:disabled .di-switch-thumb,
+    .di-switch.is-on:disabled .di-switch-thumb {
+      background: GrayText;
+    }
   }
 }

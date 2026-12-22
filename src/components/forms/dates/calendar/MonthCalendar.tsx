@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type CalendarDate, startOfMonth } from "@internationalized/date";
 import { DayPicker, getDefaultClassNames, type Matcher } from "react-day-picker";
@@ -18,7 +19,7 @@ const ordered = (a: CalendarDate, b: CalendarDate): DayRange =>
 /**
  * One or two month grids under one header: the previous and next buttons
  * and a month and a year select, which jump to any month at once. Arrows move by day and week, Page Up and Page Down
- * by month (with Shift by year), Home and End to the month's first and last
+ * by month (with Shift by year) and no further than `min` and `max`, Home and End to the month's first and last
  * day, Enter picks. A range is picked as two days; between them the band
  * follows the pointer or the focus.
  */
@@ -29,7 +30,7 @@ export function MonthCalendar({
   today,
   min,
   max,
-  range = false,
+  range,
   selected,
   focusDay,
   onSelect,
@@ -44,8 +45,11 @@ export function MonthCalendar({
   today: CalendarDate;
   min?: CalendarDate | null;
   max?: CalendarDate | null;
-  /** Picks a first and a last day instead of one day. */
-  range?: boolean;
+  /**
+   * Picks a first and a last day instead of one day. The caller holds the first until the last is picked, so it can
+   * wait for it or drop it.
+   */
+  range?: { first: CalendarDate | null; onFirst: (day: CalendarDate | null) => void };
   selected: DayRange | null;
   /** Where the keyboard starts; its month is shown first. A newly selected last day takes over. */
   focusDay: CalendarDate;
@@ -57,18 +61,30 @@ export function MonthCalendar({
   monthsClassName?: string;
 }) {
   const text = useMemo(() => calendarText(locale), [locale]);
-  const [month, setMonth] = useState(() => startOfMonth(focusDay));
-  const [target, setTarget] = useState(focusDay);
+  const within = (day: CalendarDate) => (min && day.compare(min) < 0 ? min : max && day.compare(max) > 0 ? max : day);
+  const [month, setMonth] = useState(() => startOfMonth(within(focusDay)));
+  const [target, setTarget] = useState(() => within(focusDay));
   const [followed, setFollowed] = useState(selected?.end.toString());
-  const [anchor, setAnchor] = useState<CalendarDate | null>(null);
+  const anchor = range?.first ?? null;
   const [hover, setHover] = useState<CalendarDate | null>(null);
   const last = month.add({ months: months - 1 });
+  const goTo = (day: CalendarDate) => {
+    setTarget(day);
+    if (day.compare(month) < 0 || startOfMonth(day).compare(last) > 0) setMonth(startOfMonth(day));
+  };
   const end = selected?.end;
-  if (end && end.toString() !== followed) {
+  // A year still being typed (2, 20, 202) is not followed.
+  if (end && end.year >= 1000 && end.toString() !== followed) {
     setFollowed(end.toString());
-    setTarget(end);
-    if (end.compare(month) < 0 || startOfMonth(end).compare(last) > 0) setMonth(startOfMonth(end));
+    goTo(within(end));
   }
+
+  const root = useRef<HTMLDivElement>(null);
+  const [rtl, setRtl] = useState(false);
+  const attach = useCallback((element: HTMLDivElement | null) => {
+    root.current = element;
+    if (element) setRtl(getComputedStyle(element).direction === "rtl");
+  }, []);
 
   const shown = anchor ? ordered(anchor, hover ?? anchor) : selected;
   const disabled: Matcher[] = [...(min ? [{ before: toDate(min) }] : []), ...(max ? [{ after: toDate(max) }] : [])];
@@ -78,10 +94,10 @@ export function MonthCalendar({
     const day = fromDate(date);
     if (!range) onSelect({ start: day, end: day });
     else if (!anchor) {
-      setAnchor(day);
+      range.onFirst(day);
       setHover(day);
     } else {
-      setAnchor(null);
+      range.onFirst(null);
       setHover(null);
       onSelect(ordered(anchor, day));
     }
@@ -89,9 +105,19 @@ export function MonthCalendar({
   const follow = (date: Date) => {
     if (anchor) setHover(fromDate(date));
   };
+  // The day picker does not move at all when a month or a year on lies beyond `min` or `max`.
+  const pageToBound = (from: CalendarDate, event: KeyboardEvent) => {
+    if (event.key !== "PageUp" && event.key !== "PageDown") return;
+    const page = event.shiftKey ? { years: 1 } : { months: 1 };
+    const next = event.key === "PageUp" ? from.subtract(page) : from.add(page);
+    const bound = within(next);
+    if (bound === next) return;
+    flushSync(() => goTo(bound));
+    root.current?.querySelector<HTMLElement>('[role="grid"] [tabindex="0"]')?.focus();
+  };
 
   return (
-    <div className={className}>
+    <div ref={attach} className={className}>
       <header className="di-calendar-head">
         <button
           type="button"
@@ -129,6 +155,7 @@ export function MonthCalendar({
       </header>
       <DayPicker
         lang={locale}
+        dir={rtl ? "rtl" : "ltr"}
         month={toDate(month)}
         onMonthChange={(date) => {
           const next = fromDate(date);
@@ -143,6 +170,7 @@ export function MonthCalendar({
         hideNavigation
         onDayClick={pick}
         onDayMouseEnter={follow}
+        onDayKeyDown={(date, _modifiers, event) => pageToBound(fromDate(date), event)}
         onDayFocus={(date) => {
           setTarget(fromDate(date));
           follow(date);

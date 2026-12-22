@@ -38,7 +38,7 @@ export function Switch({
   className?: string;
 }) {
   return (
-    <div className={cx("di-choice", "di-switch-row", `is-${layout}`, disabled && "is-disabled", className)}>
+    <div className={cx("di-choice", "di-switch-row", `is-${layout}`, className)}>
       <span className="di-choice-control">
         <button
           type="button"

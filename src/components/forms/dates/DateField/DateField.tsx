@@ -36,9 +36,9 @@ export const defaultDateFieldLabels = {
  * One day, typed or picked. The day, month and year are typed in segments in
  * the order of the `locale`; the button at the end opens a month calendar in
  * the same look as `DateRangePicker`. The value is an ISO day (`2026-10-29`)
- * or empty, as a native date input gives it, so it can replace one. In the
+ * or empty, as a native date input gives it. In the
  * calendar arrows move by day, Page Up and Page Down by month, Home and End
- * to the month's first and last day, Enter picks, Esc closes. Read-only, it
+ * to the month's first and last day, Enter picks, Esc closes. In the segments Enter submits the form. Read-only, it
  * is drawn like a read-only text field and offers no calendar.
  */
 export function DateField({
@@ -65,16 +65,22 @@ export function DateField({
 }: {
   id: string;
   label: string;
-  /** An ISO day, `YYYY-MM-DD`, or empty. */
+  /**
+   * An ISO day, `YYYY-MM-DD`, or empty. A half-typed day is empty too, so setting the value to empty again leaves its
+   * segments: a form's reset gives the field a new `key`.
+   */
   value: string;
   onChange: (value: string) => void;
   /** BCP 47 language tag for the order of the segments and the month names. */
   locale?: string;
   /** First day of the week, 0 Sunday … 6 Saturday. */
   weekStartsOn?: number;
-  /** The first day that can be chosen, `YYYY-MM-DD`. */
+  /**
+   * The first day the calendar offers, `YYYY-MM-DD`. An earlier day can still be typed: the product checks it and says
+   * so with `hint` and `hintTone="error"`.
+   */
   min?: string;
-  /** The last day that can be chosen, `YYYY-MM-DD`. */
+  /** The last day the calendar offers, `YYYY-MM-DD`; a later one can still be typed, as with `min`. */
   max?: string;
   /** Submits the ISO day with a native form. */
   name?: string;
@@ -87,6 +93,7 @@ export function DateField({
   hideLabel?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
+  /** Marks the label and is read out. A native form does not check it: the product does, and shows the error as the hint. */
   required?: boolean;
   labels?: Partial<DateFieldLabels>;
   /** What a screen reader says for an empty segment; `emptySegmentLabels` has it in English, German and Spanish. */

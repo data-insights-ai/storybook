@@ -234,6 +234,33 @@
     color: var(--di-text-disabled);
   }
 
+  /* The browser drops the fills here: system colours mark what is chosen. */
+  @media (forced-colors: active) {
+    .di-choice-segment.is-chosen,
+    .di-choice-toggle.is-chosen {
+      --di-focus-ring-color: CanvasText;
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .di-choice-segment.is-chosen:has(:disabled),
+    .di-choice-toggle.is-chosen:has(:disabled) {
+      border-color: GrayText;
+      background: GrayText;
+      color: Canvas;
+    }
+
+    .di-choice-card.is-chosen {
+      border: 2px solid Highlight;
+    }
+
+    .di-choice-card.is-chosen:has(:disabled) {
+      border-color: GrayText;
+    }
+  }
+
   @media (pointer: coarse) {
     .di-choice-segment::after {
       content: "";

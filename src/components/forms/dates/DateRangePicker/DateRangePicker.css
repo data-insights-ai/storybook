@@ -78,7 +78,7 @@
     gap: var(--di-gap-2);
     min-width: 10rem;
     padding: var(--di-gap-12) var(--di-gap-8);
-    border-right: 1px solid var(--di-border);
+    border-inline-end: 1px solid var(--di-border);
     outline: none;
   }
 
@@ -183,7 +183,7 @@
   .di-date-range-actions {
     display: flex;
     gap: var(--di-gap-8);
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   /* Below 640px: a bottom sheet over a scrim, as tall as its content up to
@@ -284,7 +284,7 @@
   .di-date-range-sheet .di-date-range-presets {
     min-width: 0;
     padding: var(--di-gap-8) var(--di-gap-16);
-    border-right: 0;
+    border-inline-end: 0;
     border-bottom: 1px solid var(--di-border);
   }
 
@@ -310,6 +310,24 @@
     padding: var(--di-gap-12) var(--di-gap-16) calc(var(--di-gap-12) + var(--di-safe-bottom));
     border-top: 1px solid var(--di-border);
     background: var(--di-bg-surface);
+  }
+
+  /* The band between the ends keeps to its lines, so the two filled ends stay apart from it. */
+  @media (forced-colors: active) {
+    .di-date-range-calendar .di-calendar-cell[data-selected]:not([data-selection-start], [data-selection-end]) {
+      --di-focus-ring-color: Highlight;
+      background: Canvas;
+      box-shadow:
+        inset 0 2px 0 Highlight,
+        inset 0 -2px 0 Highlight;
+      color: CanvasText;
+    }
+
+    .di-option.di-date-range-preset[data-selected] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
   }
 
   @media (pointer: coarse) {

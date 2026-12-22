@@ -118,28 +118,28 @@
     outline-offset: var(--di-focus-ring-offset);
   }
 
-  /* Locked, still a control: the edge keeps the disabled ink, so the ring or box reads on a night ground too. */
-  .di-choice.is-disabled .di-choice-box,
-  .di-choice.is-disabled .di-choice-dot {
+  /* Locked by its own prop or by the group round it, still a control: the edge keeps the disabled ink, so the ring or box reads on a night ground too. */
+  .di-choice:has(:disabled) .di-choice-box,
+  .di-choice:has(:disabled) .di-choice-dot {
     border-color: var(--di-text-disabled);
     background: var(--di-bg-disabled);
   }
 
-  .di-choice.is-disabled .di-choice-input:checked ~ .di-choice-box > svg {
+  .di-choice:has(:disabled) .di-choice-box > svg {
     color: var(--di-text-disabled);
   }
 
-  .di-choice.is-disabled .di-choice-dot::after {
+  .di-choice:has(:disabled) .di-choice-dot::after {
     background: var(--di-text-disabled);
   }
 
-  .di-choice.is-disabled .di-choice-label,
-  .di-choice.is-disabled .di-choice-desc {
+  .di-choice:has(:disabled) .di-choice-label,
+  .di-choice:has(:disabled) .di-choice-desc {
     color: var(--di-text-disabled);
   }
 
-  .di-choice.is-disabled .di-choice-label,
-  .di-choice.is-disabled .di-choice-input {
+  .di-choice:has(:disabled) .di-choice-label,
+  .di-choice:has(:disabled) .di-choice-input {
     cursor: not-allowed;
   }
 
@@ -168,6 +168,37 @@
   .di-choice.is-bare {
     display: inline-flex;
     gap: 0;
+  }
+
+  /* The browser drops the fills here: system colours keep what is chosen. */
+  @media (forced-colors: active) {
+    .di-choice-input:is(:checked, :indeterminate) ~ .di-choice-box,
+    .di-choice-input:checked ~ .di-choice-dot {
+      border-color: Highlight;
+      background: Highlight;
+    }
+
+    .di-choice-box > svg {
+      color: HighlightText;
+    }
+
+    .di-choice-dot::after {
+      background: HighlightText;
+    }
+
+    .di-choice:has(:disabled) .di-choice-box,
+    .di-choice:has(:disabled) .di-choice-dot {
+      border-color: GrayText;
+      background: Canvas;
+    }
+
+    .di-choice:has(:disabled) .di-choice-box > svg {
+      color: GrayText;
+    }
+
+    .di-choice:has(:disabled) .di-choice-dot::after {
+      background: GrayText;
+    }
   }
 
   /* On a touch screen the input itself grows to a 44px target round the mark. */

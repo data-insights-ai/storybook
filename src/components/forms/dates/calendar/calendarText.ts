@@ -1,7 +1,11 @@
 import { CalendarDate } from "@internationalized/date";
 
-/** A calendar day as the local midnight the grid counts in. */
-export const toDate = (day: CalendarDate) => new Date(day.year, day.month - 1, day.day);
+/** A calendar day as the local midnight the grid counts in; the constructor alone reads a year below 100 as 19xx. */
+export function toDate(day: CalendarDate): Date {
+  const date = new Date(day.year, day.month - 1, day.day);
+  date.setFullYear(day.year, day.month - 1, day.day);
+  return date;
+}
 
 export const fromDate = (date: Date) => new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate());
 

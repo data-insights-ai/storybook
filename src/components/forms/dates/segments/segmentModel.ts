@@ -28,11 +28,11 @@ export function valuesOf(kind: FieldKind, text: string): SegmentValues {
   return { hour, minute, dayPeriod: hour < 12 ? 0 : 1 };
 }
 
-/** The ISO day or time once every segment holds a value, otherwise empty. */
+/** The ISO day or time once every segment holds a value and the month has the day, otherwise empty. */
 export function textOf(kind: FieldKind, values: SegmentValues): string {
   if (kind === "date") {
     const { year, month, day } = values;
-    return year === undefined || month === undefined || day === undefined
+    return year === undefined || month === undefined || day === undefined || day > daysIn(month, year)
       ? ""
       : `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
   }
@@ -72,12 +72,16 @@ export function digitsOf(type: SegmentType, shown: number): string {
   return type === "year" ? String(shown) : pad(shown, 2);
 }
 
-function withDayInMonth(values: SegmentValues): SegmentValues {
+/** Brings a day its month does not have to the month's last one: after a step, and once typing is done. */
+export function withDayInMonth(values: SegmentValues): SegmentValues {
   const max = daysIn(values.month, values.year);
   return values.day !== undefined && values.day > max ? { ...values, day: max } : values;
 }
 
-/** Sets a segment from the number it shows; the hour of a 12-hour clock keeps its half of the day. */
+/**
+ * Sets a segment from the number it shows; the hour of a 12-hour clock keeps its half of the day. The day stays as
+ * typed, because the month and the year it belongs to may still be on their way.
+ */
 export function withShown(type: SegmentType, shown: number, values: SegmentValues, hour12: boolean): SegmentValues {
   if (type === "hour") {
     const pm = (values.dayPeriod ?? 0) === 1;
@@ -88,7 +92,7 @@ export function withShown(type: SegmentType, shown: number, values: SegmentValue
     const hour = values.hour === undefined ? undefined : (values.hour % 12) + shown * 12;
     return { ...values, dayPeriod: shown, ...(hour === undefined ? {} : { hour }) };
   }
-  return withDayInMonth({ ...values, [type]: shown });
+  return { ...values, [type]: shown };
 }
 
 /** Clears a segment; a time without its half of the day is incomplete. */

@@ -21,7 +21,8 @@ type CheckboxProps = ChoiceProps & {
  * choice reads as centred and a described one still hangs off line one.
  *
  * Indeterminate is a property of the input, not an attribute, so it is set
- * after render; the dash shows it and a screen reader hears "mixed".
+ * after render, and again after a click, which clears it; the dash shows it
+ * and a screen reader hears "mixed".
  */
 export function Checkbox({
   id,
@@ -31,6 +32,8 @@ export function Checkbox({
   disabled = false,
   indeterminate = false,
   hideLabel = false,
+  title,
+  onChange,
   ...props
 }: CheckboxProps) {
   const ref = useRef<HTMLInputElement>(null);
@@ -38,7 +41,7 @@ export function Checkbox({
     if (ref.current) ref.current.indeterminate = indeterminate;
   }, [indeterminate]);
   return (
-    <div className={cx("di-choice", disabled && "is-disabled", hideLabel && "is-bare", className)}>
+    <div className={cx("di-choice", hideLabel && "is-bare", className)} title={title}>
       <span className="di-choice-control">
         <span className="di-choice-mark">
           <input
@@ -47,8 +50,13 @@ export function Checkbox({
             type="checkbox"
             className="di-choice-input"
             disabled={disabled}
+            title={title}
             aria-describedby={description === "" ? undefined : `${id}-desc`}
             {...props}
+            onChange={(event) => {
+              onChange?.(event);
+              event.target.indeterminate = indeterminate;
+            }}
           />
           <span className="di-choice-box" aria-hidden>
             <Check className="di-choice-check" />
