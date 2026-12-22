@@ -233,7 +233,7 @@
   /* The key that presses the button sits after its label, on the button's own ground. */
   .di-btn-kbd {
     display: inline-flex;
-    margin-left: var(--di-gap-2);
+    margin-inline-start: var(--di-gap-2);
   }
 
   @media (pointer: coarse) {

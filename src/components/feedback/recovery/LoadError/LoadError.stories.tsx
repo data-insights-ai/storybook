@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { TextLink } from "../../../text/TextLink";
 import { LoadError } from "./LoadError";
 
@@ -38,6 +38,7 @@ export const Default: Story = {
 /** A rate limit: Try again waits out the time the server asked for, and says how long. */
 export const RateLimited: Story = {
   args: {
+    onRetry: fn(),
     title: "Too many requests",
     body: "This organization used its requests for the minute.",
     note: "Allowance: 600 requests a minute",
@@ -45,10 +46,20 @@ export const RateLimited: Story = {
     retryAt: new Date(Date.now() + 30_000),
     children: <TextLink href="#usage">See usage</TextLink>,
   },
-  play: async ({ canvasElement }) => {
+  play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Try again" })).toBeDisabled();
-    await expect(canvas.getByRole("status")).toHaveTextContent(/try again in \d+ s/);
+    const retry = canvas.getByRole("button", { name: "Try again" });
+    await expect(retry).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(retry);
+    await expect(args.onRetry).not.toHaveBeenCalled();
+    // The seconds run where they are seen; what is announced stays as it was said.
+    const status = canvas.getByRole("status");
+    await expect(status).toHaveTextContent(/try again in \d+ s/);
+    const said = status.textContent;
+    const seen = canvasElement.querySelector(".di-notice-body [aria-hidden]")!;
+    const first = seen.textContent;
+    await waitFor(() => expect(seen.textContent).not.toBe(first), { timeout: 3000 });
+    await expect(status.textContent).toBe(said);
   },
 };
 
@@ -64,6 +75,6 @@ export const LongWait: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("status")).toHaveTextContent(/You can try again from .*\d{2}:\d{2}\./);
-    await expect(canvas.getByRole("button", { name: "Try again" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toHaveAttribute("aria-disabled", "true");
   },
 };

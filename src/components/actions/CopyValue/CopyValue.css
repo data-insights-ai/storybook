@@ -52,6 +52,19 @@
     color: var(--di-text);
   }
 
+  /* The word about a copy that failed stands under the value, however long that is. */
+  .di-copy:has(> .di-copy-failed) {
+    display: inline-grid;
+    grid-template-columns: minmax(0, max-content) auto;
+  }
+
+  .di-copy-failed {
+    grid-column: 1 / -1;
+    color: var(--di-status-danger-fg);
+    font-family: var(--di-font-ui);
+    font-size: var(--di-font-size-300);
+  }
+
   .di-copy-button > svg {
     width: var(--di-icon-sm);
     height: var(--di-icon-sm);

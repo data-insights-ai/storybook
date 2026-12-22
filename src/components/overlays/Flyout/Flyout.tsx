@@ -1,7 +1,5 @@
 import {
-  Children,
   createContext,
-  isValidElement,
   useContext,
   useEffect,
   useInsertionEffect,
@@ -14,6 +12,7 @@ import { useRender } from "@base-ui/react/use-render";
 import { cx } from "../../../internal/cx";
 import { usePlane } from "../../../internal/usePlane";
 import { focusFirstField } from "../../../internal/shortcutKeys";
+import { takeSlot } from "../../../internal/slots";
 import "./Flyout.css";
 
 /**
@@ -42,7 +41,7 @@ import "./Flyout.css";
  * (`autoFocus`), else to the element marked `data-autofocus`, else to the
  * first field, else to the panel; a new `onOpenChange` while it is open
  * moves nothing. Escape and a press outside close it, and Escape returns
- * focus to the trigger; a press in a menu or dialog opened from the panel
+ * focus to the trigger, as does an entry that closes the panel; a press in a menu or dialog opened from the panel
  * does not close it. That Escape closes only the
  * panel, not also a layer below it such as the sidebar's drawer; a menu,
  * list or dialog open in or over the panel closes on its own Escape first.
@@ -86,14 +85,8 @@ export function Flyout({
     align,
     beside: false,
   });
-  const trigger: ReactNode[] = [];
-  const footer: ReactNode[] = [];
-  const body: ReactNode[] = [];
-  Children.forEach(children, (child) => {
-    if (isValidElement(child) && child.type === FlyoutTrigger) trigger.push(child);
-    else if (isValidElement(child) && child.type === FlyoutFooter) footer.push(child);
-    else body.push(child);
-  });
+  const [trigger, withoutTrigger] = takeSlot(children, FlyoutTrigger);
+  const [footer, body] = takeSlot(withoutTrigger, FlyoutFooter);
 
   // The latest callback, so a new one from the caller neither moves the focus nor re-arms the listeners.
   const change = useRef(onOpenChange);
@@ -109,6 +102,14 @@ export function Flyout({
     const marked = at.querySelector<HTMLElement>("[data-autofocus]");
     if (marked) marked.focus({ preventScroll: true });
     else if (!focusFirstField(at)) at.focus({ preventScroll: true });
+  }, [open]);
+
+  // Closed by an entry in it, the panel takes the focused control away with it: the focus goes back to the trigger.
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    const lost = document.activeElement === null || document.activeElement === document.body;
+    if (wasOpen.current && !open && lost) focusTrigger(box.current);
+    wasOpen.current = open;
   }, [open]);
 
   useEffect(() => {
@@ -127,7 +128,7 @@ export function Flyout({
       if (inLayer(event.target, panel.current)) return;
       event.preventDefault();
       change.current(false);
-      box.current?.querySelector<HTMLElement>(".di-flyout-trigger button, .di-flyout-trigger a")?.focus();
+      focusTrigger(box.current);
     };
     document.addEventListener("pointerdown", press);
     document.addEventListener("keydown", key, true);
@@ -171,12 +172,15 @@ export function Flyout({
   );
 }
 
-/** A menu, list, popup or dialog other than the panel holds the target,
+const focusTrigger = (box: HTMLElement | null) =>
+  box?.querySelector<HTMLElement>(".di-flyout-trigger button, .di-flyout-trigger a")?.focus();
+
+/** A menu, list, popup or dialog other than the panel and the one it stands in holds the target,
  * or the target is a control in the panel whose popup is open. */
 function inLayer(target: EventTarget | null, panel: HTMLElement | null) {
   if (!(target instanceof Element)) return false;
   const layer = target.closest('[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], dialog');
-  if (layer !== null && layer !== panel) return true;
+  if (layer !== null && !layer.contains(panel)) return true;
   return panel !== null && panel.contains(target) && target.getAttribute("aria-expanded") === "true";
 }
 

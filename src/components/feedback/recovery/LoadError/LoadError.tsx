@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "../../../actions/Button";
 import { CopyValue } from "../../../actions/CopyValue";
 import { Toolbar } from "../../../actions/Toolbar";
@@ -18,13 +18,15 @@ export type LoadErrorLabels = {
   retryAt: (time: string) => string;
   copyReference: string;
   copied: string;
+  /** Shown and said when the reference could not be copied; as `CopyValue`'s `failedLabel`. */
+  copyFailed?: string;
 };
 
 /**
  * What a reader sees in place of a list or a page that could not be read: a
  * failure in plain words, not an empty list. Try again waits out a rate
  * limit's `retryAt`, counting down a minute or less and naming the time a
- * longer wait ends; a `reference` (the request id) is
+ * longer wait ends. The wait is announced once, not at every second. A `reference` (the request id) is
  * there to copy for support; `children` holds one more way out, such as a
  * link back or to the usage page.
  */
@@ -52,6 +54,10 @@ export function LoadError({
   children?: ReactNode;
 }) {
   const left = useSecondsLeft(retryAt);
+  // The wait as it began: what is announced, while the seconds beside it run unheard.
+  const until = retryAt?.getTime();
+  const [begun, setBegun] = useState({ until, left });
+  if (!Object.is(begun.until, until)) setBegun({ until, left });
   return (
     <Notice tone="danger">
       <NoticeIcon />
@@ -59,12 +65,23 @@ export function LoadError({
         {title ? <NoticeTitle>{title}</NoticeTitle> : null}
         <NoticeBody>{body}</NoticeBody>
         {note ? <NoticeBody>{note}</NoticeBody> : null}
-        <div role="status">
-          {left > 0 && retryAt ? <NoticeBody>{waitText(left, retryAt, labels, locale)}</NoticeBody> : null}
-        </div>
+        <span role="status" className="di-sr">
+          {left > 0 && retryAt ? waitText(begun.left, retryAt, labels, locale) : ""}
+        </span>
+        {left > 0 && retryAt ? (
+          <NoticeBody>
+            <span aria-hidden>{waitText(left, retryAt, labels, locale)}</span>
+          </NoticeBody>
+        ) : null}
         {reference ? (
           <NoticeBody>
-            <CopyValue value={reference} copyLabel={labels.copyReference} copiedLabel={labels.copied} mono />
+            <CopyValue
+              value={reference}
+              copyLabel={labels.copyReference}
+              copiedLabel={labels.copied}
+              failedLabel={labels.copyFailed}
+              mono
+            />
           </NoticeBody>
         ) : null}
       </NoticeText>
@@ -72,7 +89,7 @@ export function LoadError({
         <NoticeAction>
           <Toolbar>
             {onRetry ? (
-              <Button variant="secondary" onClick={onRetry} disabled={left > 0}>
+              <Button variant="secondary" onClick={onRetry} aria-disabled={left > 0}>
                 {labels.retry}
               </Button>
             ) : null}

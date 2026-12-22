@@ -52,7 +52,9 @@ type Common = {
   disabled?: boolean;
   /**
    * The page key that presses it: `n` for the primary create action, `e`
-   * for Edit. The key shows beside the label and in the shortcut help.
+   * for Edit, `/` for a search. The key shows beside the label and in the
+   * shortcut help. The page answers these three; any other key is only
+   * shown, and the product listens for it itself.
    */
   shortcut?: string;
   /**
@@ -90,8 +92,8 @@ const drawn = (badge: number | string | undefined) => {
 };
 
 /*
- * What a native `disabled` would hold back from a busy button besides the
- * click, which it swallows itself.
+ * What a native `disabled` would hold back from a busy button or a blocked
+ * link besides the click.
  */
 const unpressed: Partial<ButtonHTMLAttributes<HTMLButtonElement>> = {
   onKeyDown: undefined,
@@ -132,8 +134,8 @@ const unpressed: Partial<ButtonHTMLAttributes<HTMLButtonElement>> = {
  *
  * **Links:** `href` renders an `<a>`; `render={<Link to="/cases" />}` hands
  * the same look, name and key to a router's link, so it navigates without
- * a page load. A blocked link (`disabled` or `loading`) is an `<a>` with no
- * address in either case.
+ * a page load. A blocked link (`disabled`, `loading` or `aria-disabled`) is
+ * an `<a>` with no address in either case, and its press handlers do not run.
  *
  * **Accessibility:** a `<button>`, or an `<a>` with `href` or `render`;
  * `loading` sets `aria-busy` and `aria-disabled` and keeps the focus where
@@ -205,26 +207,32 @@ export function Button(props: ButtonProps | LinkProps | RenderProps) {
         extra,
       );
   const own = { ...keyed, "aria-busy": loading || undefined, "aria-label": name, className };
-  const blocked = disabled || loading;
+  const refused = rest["aria-disabled"] === true || rest["aria-disabled"] === "true";
+  const blocked = disabled || loading || (refused && (render !== undefined || props.href !== undefined));
   if (render !== undefined && !blocked) return renderInto(render, { ...rest, ...own, children: content });
 
   if (render !== undefined || props.href !== undefined) {
-    const { href, ...anchor } = rest as AnchorHTMLAttributes<HTMLAnchorElement>;
+    const { href, role, onClick, tabIndex, ...anchor } = rest as AnchorHTMLAttributes<HTMLAnchorElement>;
     /*
      * An anchor has no `disabled`, so a blocked link drops its address, and
      * a routed one its router link, which would carry it: it cannot be
      * followed, cannot be tabbed to, and says why. Leaving the href and
      * cancelling the click would still navigate on middle-click, and on the
-     * keyboard for anyone who never sees the cursor change. Without its
+     * keyboard for anyone who never sees the cursor change. Its handlers go
+     * with it. Marked `aria-disabled` by the caller it keeps its tab stop, as
+     * a button does. Without its
      * `href` an anchor is no longer a link, so `role="link"` keeps it one
      * and `aria-disabled` is read on a link.
      */
     return (
       <a
         {...anchor}
+        {...(blocked ? (unpressed as AnchorHTMLAttributes<HTMLAnchorElement>) : undefined)}
         {...own}
         href={blocked ? undefined : href}
-        role={blocked ? "link" : undefined}
+        role={role ?? (blocked ? "link" : undefined)}
+        tabIndex={tabIndex ?? (refused && !disabled && !loading ? 0 : undefined)}
+        onClick={blocked ? undefined : onClick}
         aria-disabled={blocked || undefined}
       >
         {content}
@@ -235,7 +243,7 @@ export function Button(props: ButtonProps | LinkProps | RenderProps) {
   const {
     type = "button",
     onClick,
-    "aria-disabled": ariaDisabled,
+    "aria-disabled": _,
     ...buttonRest
   } = rest as ButtonHTMLAttributes<HTMLButtonElement>;
   /*
@@ -244,7 +252,7 @@ export function Button(props: ButtonProps | LinkProps | RenderProps) {
    * button, or one the caller marks `aria-disabled`, keeps it and swallows
    * the press instead, including the click a form's implicit submit sends it.
    */
-  const held = !disabled && (loading || ariaDisabled === true || ariaDisabled === "true");
+  const held = !disabled && (loading || refused);
   return (
     <button
       {...buttonRest}

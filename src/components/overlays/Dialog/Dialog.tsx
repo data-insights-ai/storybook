@@ -1,22 +1,23 @@
 import {
-  Children,
-  isValidElement,
   useContext,
   useEffect,
   useId,
   useInsertionEffect,
   useLayoutEffect,
+  useReducer,
   useRef,
   useState,
   type FormEvent,
   type ReactNode,
+  type SyntheticEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import { OctagonExclamationPoint, X } from "lucide-react";
 import { PageSide, SIDE_LIST } from "../../layout/page/pageSide";
 import { cx } from "../../../internal/cx";
-import { pressedOf, takePress } from "../../../internal/lastPress";
+import { pressedOf, takePress, watchPresses } from "../../../internal/lastPress";
 import { focusFirstField } from "../../../internal/shortcutKeys";
+import { takeSlot } from "../../../internal/slots";
 import { surfaceClass } from "../../../internal/surface";
 import { Eyebrow } from "../../text/Eyebrow";
 import { useShortcut } from "../../../internal/useShortcut";
@@ -27,7 +28,7 @@ import "./Dialog.css";
 
 export type DialogProps = {
   open: boolean;
-  /** Escape, Back, the close button or the scrim asked to close; never called for a `required` dialog, nor when `open` closes it. */
+  /** Escape, Back, the close button or the scrim asked to close; never called for a `required` dialog, nor when `open` closes it. A caller that leaves `open` true declines, and the dialog stays. */
   onClose: () => void;
   /**
    * How the dialog may be left. `dismissible` (the default): Escape, Back,
@@ -92,20 +93,23 @@ export type DialogProps = {
  * `data-autofocus`, else by `initialFocus` to the first field or the
  * title (never the close button), and is trapped; the
  * page behind is inert; Escape closes, and so does a press on the scrim
- * beside a `side` or `bottom` dialog; focus returns to what opened it.
+ * that also began there, beside a `side` or `bottom` dialog; focus returns to what opened it.
  * Docked, the page is not inert, but focus lands and returns the same way,
  * and what was pressed to open it closes it on a second press (it carries
- * `aria-expanded` meanwhile); another row of the same list shows its record.
+ * `aria-expanded` meanwhile); the same control of another row shows that row's record.
+ * It stays docked, or stays over the page, until it closes, whatever width
+ * the page takes meanwhile, so nothing typed in it is lost: docked in a page
+ * that became too narrow for a side column, it lies over the page's end edge.
  * Opened from a row of a table, it stands level with that table.
  * A `required` dialog is always modal and only its own action leaves it.
  *
  * Rendered at the end of the document's body, in the theme, density,
  * language and direction of the place it is written in, so a dialog with a form may be opened from
- * inside another form: neither its markup nor its submit reaches that one.
+ * inside another form or a row that is pressed: neither its markup, its submit nor a click in it reaches them.
  * A body that scrolls and holds nothing to focus takes a tab stop itself.
  */
 export function Dialog(props: DialogProps) {
-  const side = useContext(PageSide);
+  const side = useOpenedIn(useContext(PageSide), props.open);
   const placement = props.placement ?? "side";
   const required = props.dismissal === "required";
   if (side && !required && placement === "side" && (props.size ?? "md") === "md")
@@ -113,10 +117,25 @@ export function Dialog(props: DialogProps) {
   return <ModalDialog {...props} />;
 }
 
+/** The side column as it was when the dialog had opened; a page settles its width before its first paint. */
+function useOpenedIn(side: HTMLElement | null, open: boolean) {
+  const [opened, setOpened] = useState<{ side: HTMLElement | null }>();
+  if (!open && opened) setOpened(undefined);
+  useEffect(() => {
+    if (!open || opened) return;
+    const frame = requestAnimationFrame(() => setOpened({ side }));
+    return () => cancelAnimationFrame(frame);
+  }, [open, opened, side]);
+  return opened ? opened.side : side;
+}
+
 const ignore = () => {};
 
-/* React passes events up its own tree, through a portal: a form in a dialog would submit the form its opener stands in. */
-const keepSubmit = (event: FormEvent) => event.stopPropagation();
+/*
+ * React passes events up its own tree, through a portal: a form in a dialog would submit the form its opener stands in,
+ * and a click would press the row it is written in. Pointer events go on: a menu or flyout open in the dialog closes on them.
+ */
+const keep = (event: SyntheticEvent) => event.stopPropagation();
 
 /**
  * The dialog's actions, pinned to its bottom edge: Cancel, then the one that
@@ -167,7 +186,11 @@ function ModalDialog(props: DialogProps) {
   }, [asked]);
   const open = asked && placed;
 
-  useModalDialog(ref, open, ".di-dialog-title", props.initialFocus);
+  // Counts the times the browser closed it: while `open` stays true, it opens again.
+  const [closings, closed] = useReducer((n: number) => n + 1, 0);
+  useEffect(watchPresses, []);
+  useModalDialog(ref, open, ".di-dialog-title", props.initialFocus, closings);
+  const pressOnScrim = useRef(false);
   // Sized to the part the reader sees, so an on-screen keyboard neither slides the sheet away nor covers its footer.
   useKeyboardInset();
 
@@ -185,7 +208,7 @@ function ModalDialog(props: DialogProps) {
       data-placement={placement}
       data-size={size}
       aria-labelledby={titleId}
-      onSubmit={keepSubmit}
+      onSubmit={keep}
       // React passes the cancel and close events of a dialog opened inside
       // this one (a ConfirmDialog over a record) on to this one; only its own
       // close it.
@@ -200,17 +223,23 @@ function ModalDialog(props: DialogProps) {
         // answer would overwrite the one it took.
         if (!asked) return;
         // Close watchers let only one cancel per press be refused: a second
-        // Escape or Back closes the dialog all the same, so it opens again.
-        if (required) event.currentTarget.showModal();
-        else onClose();
+        // Escape or Back closes the dialog all the same, so it opens again
+        // unless the caller now closes it.
+        onClose();
+        closed();
       }}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
         onClose();
       }}
+      onPointerDown={(event) => {
+        pressOnScrim.current = event.target === ref.current;
+      }}
       onClick={(event) => {
-        if (placement !== "center" && event.target === ref.current) onClose();
+        event.stopPropagation();
+        // Text selected from a field out over the scrim ends in a click here too.
+        if (placement !== "center" && pressOnScrim.current && event.target === ref.current) onClose();
       }}
     >
       {open ? <DialogFrame {...props} onClose={onClose} titleId={titleId} /> : null}
@@ -220,6 +249,24 @@ function ModalDialog(props: DialogProps) {
 }
 
 const listOf = (el: HTMLElement) => el.closest("table, ul, ol, [role=grid], [role=list]");
+const rowOf = (el: HTMLElement) => el.closest("tr, li, [role=row], [role=listitem]");
+
+/** Whether `el` does in its row what `opener` does in another one of the same list: the same element in the same place. */
+function isPeer(el: HTMLElement, opener: HTMLElement) {
+  const [row, its] = [rowOf(el), rowOf(opener)];
+  if (
+    el.closest("thead") ||
+    !row ||
+    !its ||
+    row === its ||
+    listOf(el) !== listOf(opener) ||
+    el.tagName !== opener.tagName
+  )
+    return false;
+  if (el.hasAttribute("aria-haspopup") !== opener.hasAttribute("aria-haspopup")) return false;
+  const place = (row: Element, at: HTMLElement) => Array.from(row.querySelectorAll(at.tagName)).indexOf(at);
+  return place(row, el) === place(its, opener);
+}
 
 function DockedDialog(props: DialogProps & { side: HTMLElement }) {
   const { open, onClose, side } = props;
@@ -265,7 +312,7 @@ function DockedDialog(props: DialogProps & { side: HTMLElement }) {
   }, [open]);
 
   // The page beside stays usable, so what was pressed to open it is a toggle: a second press closes
-  // instead of opening again. Another row of the same list takes the toggle over, as it shows its record.
+  // instead of opening again. The same control of another row takes the toggle over, as it shows its record.
   useEffect(() => {
     if (!open) return;
     let marked: HTMLElement | null = null;
@@ -283,7 +330,7 @@ function DockedDialog(props: DialogProps & { side: HTMLElement }) {
         event.preventDefault();
         event.stopPropagation();
         close.current();
-      } else if (toggle.current && listOf(el) !== null && listOf(el) === listOf(toggle.current)) {
+      } else if (toggle.current && isPeer(el, toggle.current)) {
         opener.current = el;
         arm(el);
       }
@@ -305,7 +352,8 @@ function DockedDialog(props: DialogProps & { side: HTMLElement }) {
       ref={ref}
       className={cx(surfaceClass({ padded: false }), "di-dialog-docked")}
       aria-labelledby={titleId}
-      onSubmit={keepSubmit}
+      onSubmit={keep}
+      onClick={keep}
       onKeyDown={(event) => {
         if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
@@ -331,12 +379,7 @@ function DialogFrame({
   onSubmit,
   children,
 }: DialogProps & { titleId: string }) {
-  const footer: ReactNode[] = [];
-  const body: ReactNode[] = [];
-  Children.forEach(children, (child) => {
-    if (isValidElement(child) && child.type === DialogFooter) footer.push(child);
-    else body.push(child);
-  });
+  const [footer, body] = takeSlot(children, DialogFooter);
   const scroller = useRef<HTMLDivElement>(null);
   const stop = useScrollStop(scroller, Boolean(onSubmit));
   const rest = (

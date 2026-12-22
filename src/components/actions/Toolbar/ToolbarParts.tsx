@@ -20,7 +20,7 @@ type ToolbarActionCommon = {
   size?: "sm" | "md";
   disabled?: boolean;
   loading?: boolean;
-  /** The page key that presses it, as on `Button`: `n` for the list's create action. */
+  /** The page key that presses it, `n` for the list's create action; as on `Button`, the page answers `n`, `e` and `/` only. */
   shortcut?: string;
   /** More than the label says, on hover: why it is blocked. */
   title?: string;
@@ -77,10 +77,13 @@ export function ToolbarStatus({ children }: { children: ReactNode }) {
   );
 }
 
+/** What lies over the page or beside it and takes Escape first. */
+const layers = 'dialog[open], [aria-modal="true"]:not(dialog), .di-dialog-docked, .di-flyout, .di-menu';
+
 /**
  * The ways out of a selection, after `ToolbarStatus`: select every row the
  * filter matches, and clear. Escape clears too, unless a field has focus or
- * a dialog, a menu or a flyout is open. On a phone, Clear is an icon
+ * a dialog (docked or not), a menu or a flyout is open. On a phone, Clear is an icon
  * named by `clearLabel` right after the count it clears, so the two stay on
  * the first row whatever wraps after them.
  */
@@ -104,7 +107,7 @@ export function ToolbarSelection({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented || editable(event.target)) return;
-      if (document.querySelector('dialog[open], [aria-modal="true"]:not(dialog), .di-flyout, .di-menu')) return;
+      if (document.querySelector(layers)) return;
       event.preventDefault();
       clear.current();
     };

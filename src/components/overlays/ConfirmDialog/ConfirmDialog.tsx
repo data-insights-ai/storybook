@@ -5,6 +5,8 @@ import { TextField } from "../../forms/text/TextField";
 import { Dialog, DialogFooter } from "../Dialog";
 import "./ConfirmDialog.css";
 
+const ignore = () => {};
+
 /**
  * The question before a destructive action. It states the consequence
  * first — `body`, then each item of `consequences` — and only then asks.
@@ -67,6 +69,7 @@ export function ConfirmDialog({
   confirmTextLabel?: string;
   /** `danger` cannot be taken back or removes access; `neutral` asks before a weighty but ordinary step. */
   tone?: "danger" | "neutral";
+  /** The action runs: Cancel, Escape, Back and a second confirm do nothing until it has ended. */
   busy?: boolean;
   /** Why the last attempt failed. */
   error?: string;
@@ -92,7 +95,7 @@ export function ConfirmDialog({
   return (
     <Dialog
       open={open}
-      onClose={onClose}
+      onClose={busy ? ignore : onClose}
       title={title}
       eyebrow={eyebrow || undefined}
       tone={tone}

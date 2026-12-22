@@ -95,6 +95,9 @@
   /* In the middle: a decision. It fades and settles down one step. */
   .di-dialog[data-placement="center"] {
     --di-dialog-width: var(--di-dialog-width-md);
+    /* In the middle of what the reader sees: an on-screen keyboard covers none of it. */
+    inset-block: var(--di-visible-top, 0)
+      max(0px, calc(100% - var(--di-visible-top, 0px) - var(--di-visible-height, 100%)));
     width: min(var(--di-dialog-width), calc(100vw - var(--di-space-32)));
     max-height: calc(var(--di-visible-height, 100dvh) - var(--di-space-64));
     border-radius: var(--di-radius-surface);
@@ -318,7 +321,8 @@
   }
 
   .di-dialog-footer-note {
-    margin: 0 auto 0 0;
+    margin: 0;
+    margin-inline-end: auto;
     color: var(--di-text-muted);
     font-size: var(--di-font-size-300);
   }
@@ -374,6 +378,16 @@
     color: var(--di-text);
     opacity: 1;
     transition: opacity var(--di-duration-slow) var(--di-ease);
+  }
+
+  /* The page became too narrow for its side column while it was open: over the page's end edge, with what was typed. */
+  .di-page:not([data-frame="side"]) > .di-page-side > .di-dialog-docked {
+    position: fixed;
+    inset: calc(var(--di-sticky-top) + var(--di-space-16)) var(--di-space-16) auto auto;
+    z-index: var(--di-layer-foot-bar);
+    width: min(var(--di-rail-width), calc(100vw - var(--di-space-32)));
+    max-height: calc(100dvh - var(--di-sticky-top) - var(--di-space-32));
+    box-shadow: var(--di-shadow-plane);
   }
 
   @starting-style {

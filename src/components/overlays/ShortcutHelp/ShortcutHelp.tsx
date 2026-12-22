@@ -43,6 +43,25 @@ function keysOnPage(labels: Labels, appKeys: AppShortcut[]): Row[] {
   return [...appKeys, ...page, { keys: ["?"], what: labels.help }, { keys: ["Esc"], what: labels.close }];
 }
 
+/** The rows, read when the dialog opens: what is on screen then. A dialog draws nothing in it on a server. */
+function Keys({ labels, appKeys }: { labels: Labels; appKeys: AppShortcut[] }) {
+  const [rows] = useState(() => keysOnPage(labels, appKeys));
+  return (
+    <dl className="di-shortcut-help">
+      {rows.map((r) => (
+        <div key={r.keys.join(" ")} className="di-shortcut-help-row">
+          <dt>
+            {r.keys.map((key) => (
+              <Kbd key={key}>{key.length === 1 ? key.toUpperCase() : key}</Kbd>
+            ))}
+          </dt>
+          <dd>{r.what}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 /**
  * `?` lists the keys the current page answers: the page keys whose
  * control is on screen right now (`/`, `n`, `e`), then `?` and Esc. Mount
@@ -73,35 +92,16 @@ export function ShortcutHelp({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  // The rows are read when it opens: what is on screen then.
-  const [rows, setRows] = useState<Row[] | null>(null);
-  const [wasOpen, setWasOpen] = useState<boolean | undefined>(undefined);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    setRows(open ? keysOnPage(labels, appKeys) : null);
-  }
-  useShortcut("?", () => {
-    if (onOpenChange) onOpenChange(true);
-    if (open === undefined) setRows(keysOnPage(labels, appKeys));
-  });
-  const close = () => {
-    onOpenChange?.(false);
-    if (open === undefined) setRows(null);
+  const [asked, setAsked] = useState(false);
+  const change = (next: boolean) => {
+    onOpenChange?.(next);
+    if (open === undefined) setAsked(next);
   };
+  useShortcut("?", () => change(true));
+  const close = () => change(false);
   return (
-    <Dialog open={rows !== null} onClose={close} title={title} placement="center" size="sm">
-      <dl className="di-shortcut-help">
-        {(rows ?? []).map((r) => (
-          <div key={r.keys.join(" ")} className="di-shortcut-help-row">
-            <dt>
-              {r.keys.map((key) => (
-                <Kbd key={key}>{key.length === 1 ? key.toUpperCase() : key}</Kbd>
-              ))}
-            </dt>
-            <dd>{r.what}</dd>
-          </div>
-        ))}
-      </dl>
+    <Dialog open={open ?? asked} onClose={close} title={title} placement="center" size="sm">
+      <Keys labels={labels} appKeys={appKeys} />
       <DialogFooter>
         <Button variant="secondary" onClick={close}>
           {closeLabel}

@@ -20,6 +20,10 @@
     transition: transform var(--di-duration-slow) ease-out;
   }
 
+  .di-route-progress-fill:dir(rtl) {
+    transform-origin: right center;
+  }
+
   .di-route-progress[data-phase="done"] {
     opacity: 0;
     transition: opacity var(--di-duration-slow) ease-out var(--di-duration-slow);

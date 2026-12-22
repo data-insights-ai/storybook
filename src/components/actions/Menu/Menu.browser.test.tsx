@@ -287,3 +287,84 @@ test("a dialog written among a menu's items keeps the menu, and itself, open whi
   expect(document.querySelector("dialog")!.open).toBe(true);
   expect(document.querySelector<HTMLInputElement>("dialog input")!.value).toBe("North weir");
 });
+
+describe("submenu keys", () => {
+  const remind = () => page.getByRole("menuitem", { name: "Remind me", exact: true });
+
+  function renderSub(items: "enabled" | "disabled", dir?: "rtl") {
+    const host = document.createElement("div");
+    host.style.cssText = "position: fixed; top: 8px; left: 400px";
+    if (dir) host.dir = dir;
+    document.body.append(host);
+    root = createRoot(host);
+    flushSync(() =>
+      root!.render(
+        <Menu open onOpenChange={() => {}} label="Entry" trigger={(props) => <button {...props}>Entry</button>}>
+          <MenuSubmenu label="Remind me">
+            <MenuItem disabled={items === "disabled"} onSelect={() => {}}>
+              Tomorrow
+            </MenuItem>
+          </MenuSubmenu>
+          <MenuItem onSelect={() => {}}>Delete</MenuItem>
+        </Menu>,
+      ),
+    );
+  }
+
+  test("a letter that only the outer menu has stays in the submenu", async () => {
+    await page.viewport(1280, 800);
+    renderSub("enabled");
+    await userEvent.click(remind());
+    const tomorrow = page.getByRole("menuitem", { name: "Tomorrow" });
+    await expect.element(tomorrow).toHaveFocus();
+    await userEvent.keyboard("d");
+    await expect.element(tomorrow).toHaveFocus();
+  });
+
+  test.each([
+    ["at a desk", 1280],
+    ["on a phone", 390],
+  ])("a submenu with nothing enabled can be left with the keyboard %s", async (_, width) => {
+    await page.viewport(width, 800);
+    renderSub("disabled");
+    await userEvent.click(remind());
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.element(remind()).toHaveFocus();
+    await expect.element(remind()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("right to left, the arrows change places", async () => {
+    await page.viewport(1280, 800);
+    renderSub("enabled", "rtl");
+    await expect.element(remind()).toHaveFocus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect.element(page.getByRole("menuitem", { name: "Tomorrow" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    await expect.element(remind()).toHaveFocus();
+  });
+
+  test("two mapped lists with equal keys keep every item apart", async () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    const draw = (ids: string[]) =>
+      flushSync(() =>
+        root!.render(
+          <MenuSubmenu label="Move to">
+            {ids.map((id) => (
+              <MenuItem key={id} onSelect={() => {}}>{`Case ${id}`}</MenuItem>
+            ))}
+            {ids.map((id) => (
+              <MenuItem key={id} onSelect={() => {}}>{`Person ${id}`}</MenuItem>
+            ))}
+          </MenuSubmenu>,
+        ),
+      );
+    await page.viewport(1280, 800);
+    draw(["1", "2"]);
+    await userEvent.click(page.getByRole("menuitem", { name: "Move to" }));
+    draw(["2", "1"]);
+    const names = [...document.querySelectorAll('[role="menu"] .di-menu-label')].map((el) => el.textContent);
+    expect(names).toEqual(["Case 2", "Case 1", "Person 2", "Person 1"]);
+  });
+});
