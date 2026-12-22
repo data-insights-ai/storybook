@@ -4,18 +4,79 @@ Each release, newest first: what changed and what a product has to do to take it
 
 ## 0.65.0
 
-- **Breaking for tests and for forms around a dialog:** a modal `Dialog` (and with it `ConfirmDialog`, `ShortcutHelp` and the sheet of a `FilterBar`) renders at the end of `document.body`, in the theme, density, language and direction of the place it is written in. A form in a dialog is no longer a form inside its opener's form, and its submit no longer reaches that form's `onSubmit`. A docked dialog still stands in the page's side column.
-- `Dialog`: `onClose` is no longer called when the caller closes the dialog by setting `open` to false, only when the reader asked to close it. `ConfirmDialog` clears the text typed for `confirmText` each time it opens or closes.
-- `Dialog`: a body that scrolls and holds nothing to focus is a tab stop named by the title, so the keyboard scrolls it. On a touch screen the stacked actions of a `DialogFooter` stand far enough apart that their 44px targets do not overlap.
-- New `ConfirmConsequences` (`items`): the list of consequences a `ConfirmDialog` draws, for a question with a third answer, which is a `Dialog placement="center"` with its own footer.
-- `Button` takes `wrap`: a label that names a record runs onto more lines, inside a long word where it must, instead of past its card. A `Toolbar` on a phone gives such a button its row.
-- `Panel narrow="inline"` and `"bleed"`: a labelled action no longer runs past the card on a phone. The title gives way beside it; an action that leaves no room for the title's longest word drops under it.
-- `DataTable layout="measured"`, `InfiniteTable` and `CursorTable`: a table that opened on `TableEmpty` measures its columns on the first rows, not on the empty message, and a longer value that arrives later widens its column instead of being cut. A table that scrolls sideways has its tab stop, its pinned name and its shade from the first paint.
+A review of every source file. What a product has to look at comes first, then what is new, then what now works as it should.
+
+**Breaking, or likely to change a product's tests**
+
+- A modal `Dialog` (and with it `ConfirmDialog`, `ShortcutHelp` and the sheet of a `FilterBar`) renders at the end of `document.body`, in the theme, density, language and direction of the place it is written in. A form in a dialog is no longer a form inside its opener's form, and its submit no longer reaches that form's `onSubmit`; a click in a dialog no longer reaches the handlers of its React parents. A docked dialog still stands in the page's side column.
+- `Dialog`: `onClose` is called only when the reader asked to close it, not when the caller sets `open` to false. A caller that leaves `open` true after `onClose` keeps the dialog. `ConfirmDialog` clears the text typed for `confirmText` each time it opens or closes; while `busy` it ignores Escape and Back.
+- Controls that have reached their end keep the focus and say `aria-disabled` instead of `disabled`: the arrows of `Pagination`, the steps of `QuantityField`, the retry of a `LoadError` while it counts down.
+- `Pagination` shows the first, the current and the last page in a window of 600px and below, so it fits a phone with 44px targets.
+- `InfiniteTable`: `aria-rowcount` is -1 while `hasMore`. `memoryKey` names the register and its query: a new key is a new list. Home and End scroll the list.
+- `TableRow onSelect` answers a plain click on the row only, not one in its dialogs or menus, nor the end of a drag that marks text.
+- `CursorTable` with a `FilterBar` or a `Toolbar` shows loading and failure inside the table, so the search keeps its words and the focus. It reads past pages without a row.
+- `SearchField` generates its `id`; it is no longer `search`. `MultiComboBox` with `freeEntry` and `options={[]}` draws the list field and needs `toggleLabel`; leave `options` out for a plain text field. `TextArea` and `CompletingTextArea` have three `rows` unless told otherwise.
+- `DateField` and `DateRangePicker` report an empty value while the typed day does not exist in the month. `parseDateRange` and `periodOf` read ISO dates only. A disabled date field is not submitted with its form.
+- `SidebarProvider` stores only a choice the person made, never the default. Its shortcut is Cmd or Ctrl with the key, not with Shift and not behind a dialog.
+- `ProposalPanel`: the fold's heading stands one level below the question, and without `whyLabel` it takes `label`.
+- `NetworkGraph` places its nodes differently, once: from now on a weight, a name or the order they come in moves nothing.
+- `EventTimeline` with `lanes`: events without a drawn lane are no longer picked or named on hover.
+- Class names: `.di-choice` no longer carries `is-disabled`; `.di-record-title-line` is always there.
+- Component slots nothing used are gone: `--di-panel-border`, `--di-modal-width`, `--di-shell-rail-width`, `--di-shell-drawer-width`, `--di-shell-logo-width`, `--di-confidence-track-height`, `--di-chart-card-min`, `--di-chain-label-min`.
+- `di-lint-tokens` also reads one-line rules, rem and em, and the `font` shorthand, and exits with 2 when it is given no path or finds no stylesheet. The surface check of `./checks` reports visible `aria-hidden` text on the bare ground; a fixed layer and a decorative graphic do not count.
+
+**New**
+
+- `ConfirmConsequences` (`items`): the list of consequences a `ConfirmDialog` draws, for a question with a third answer, which is a `Dialog placement="center"` with its own footer.
+- `Button wrap`: a label that names a record runs onto more lines, inside a long word where it must, instead of past its card. A `Toolbar` on a phone gives such a button its row.
+- `Loading shape="rows"`: the rows of a list alone, where its title and search already stand. `inset="surface"` keeps a gap from what follows it.
+- `failedLabel` on `CopyValue`, `SecretReveal` and `TechnicalDetails`, `copyFailed` in the labels of `LoadError`: said when the browser refuses to copy. The value is then selected for the reader's own copy key, with or without the label.
+- `TableEmpty` with an empty `message` leaves the row to its children. `Steps variant="list"` draws a `StepFooter`.
+- `Chart` gives any series key its colour: that of `p95 ms` is `var(--color-p95_20_ms)`.
+- `data-brand="false"` takes a region back to the neutral marks.
+
+**Forms**
+
+- Dates and times take what is typed: 29 February, a day over another month's, separators, the hour a clock change skips. A pending range is applied only with its last day. Enter submits the form. A `DateRangePicker` narrower than 780px (900px on a touch screen) shows one month.
+- `MultiComboBox` keeps values that have no option, also while options load, and its remove buttons are tab stops. Escape in a `ComboBox` keeps the value.
+- `QuantityField` takes negative numbers and does not submit an invalid one. `FileField` replaces its file when another is dropped on the row, and says when it refuses one.
 - `ChoiceGroup appearance="toggles"`: in a container narrower than the row the cells shrink together, so the last day of a week is no longer cut off at 320px.
-- `Loading` takes `shape="rows"`: the rows of a list alone, where its title and search already stand. `inset="surface"` keeps a gap from what follows it.
-- `NetworkGraph`: the selected edge's label takes a place along the edge that covers no node and no name.
-- `EventTimeline`: no negative width in the overview of a record with quiet stretches. `SourceList` keeps a gap from the `Prose` above it.
-- Upgrade: a test that looks for a dialog inside the rendered container looks in `document.body` (`screen` or `within(document.body)`). A field in a modal dialog that belonged to a form around the dialog takes that form's `id` in its `form` attribute, or the dialog its own `onSubmit`. Code that relied on `onClose` after setting `open` to false runs where it sets it. A portal, a `--di-panel-title-min: 0` or a wrapping rule a product added around these cases can go.
+- `LevelMeter`: the last lit segment takes the zone of the reading; 1% and 99% are neither empty nor full.
+
+**Dialogs and messages**
+
+- `Dialog`: a body that scrolls and holds nothing to focus is a tab stop named by the title. The actions of a `DialogFooter` stacked on a touch screen stand far enough apart for their targets. The scrim closes a dialog only when the press began there. A centred dialog stands above the on-screen keyboard. In Safari too the focus returns to the opener.
+- `Toasts` wait while they are pointed at or focused, and `Infinity` keeps one. A `Tooltip` opens inside a dialog, and its text wraps. A blocked link runs no handler.
+
+**Tables and layout**
+
+- `Panel`, `Page`, `Disclosure`, `DetailSection`, `RecordCard`, `SignIn` and the tables keep the state and the focus of their content when a slot beside it comes or goes.
+- `DataTable layout="measured"`, `InfiniteTable` and `CursorTable`: a table that opened on `TableEmpty` measures its columns on the first rows, and a longer value that arrives later widens its column instead of being cut. A table that scrolls sideways has its tab stop, its pinned name and its shade from the first paint. The row that holds the focus stays drawn however far it is scrolled away.
+- `Panel narrow="inline"` and `"bleed"`: a labelled action no longer runs past the card on a phone.
+- `DetailSection`: Escape cancels the edit alone, not a dialog around it. `PageSections` keeps its navigation below the app bar. `DisclosureGroup single` opens the first `defaultOpen`. A table in a `Disclosure` is inset by 12px.
+
+**Records, text and navigation**
+
+- `RecordCard`: controls in the body of a linked record can be pressed. `ClampText` opens when the focus reaches a hidden link. Long words break in `Prose`, long ids in a `TextLink mono`; components inside `Prose` keep their own look. `CodeBlock` always reads from left to right. `PlanGrid` gives an empty slot no room.
+- `CommandBar` highlights the first row of results that arrive late. `Tabs` leaves arrows with a modifier to the browser. `Breadcrumb` folds again for another record. Page keys do nothing in an open menu or list.
+- `BrandLogo`, `SignIn` and the sidebar's brand follow the theme of the region they stand in.
+
+**Charts, graphs and timelines**
+
+- `NetworkGraph`: edges between the same two nodes run side by side, the label of the selected edge covers no node and no name, and without `onOpen` Enter selects. The keyboard does not reach an edge: list the edges beside the graph.
+- `EventTimeline`: zoom, pinch and pan keep the instant under the pointer, also across a folded stretch. Days start at local midnight across a clock change, and long records get months and years. The last value of a score runs to the end. A double click zooms out on an empty place only; keys with Ctrl, Cmd or Alt stay the browser's. With `useTimelineView`, a record that grows keeps the reader's view.
+- `Seismograph`: the scrubber follows the time axis and can be dragged. `TrendChart`: projected bars are dashed outlines, values below 1 get decimals, a marker outside the data is not drawn. `Distribution` rounds to whole percents. `PeriodTimeline` leaves out a tick or a marker beyond its axis. `ChainTimeline` names merged markers by their steps ("01, 03").
+
+**Forced colours and right to left**
+
+- In forced colours the chosen, current and pressed states, chart colours and table rows can be told apart. Components set in a right-to-left page mirror their edges, arrows and keys.
+
+**Upgrade**
+
+- A test that looks for a dialog inside the rendered container looks in `document.body` (`screen` or `within(document.body)`). A test for a disabled arrow or step asks for `aria-disabled`. A test that reads `aria-rowcount` expects -1 until the last page.
+- A field in a modal dialog that belonged to a form around the dialog takes that form's `id` in its `form` attribute, or the dialog its own `onSubmit`. Code that relied on `onClose` after setting `open` to false runs where it sets it.
+- Give `memoryKey` the query as well as the register. Add `failedLabel` where a value is copied.
+- A portal, a `--di-panel-title-min: 0` or a wrapping rule a product added around these cases can go.
 
 ## 0.64.0
 
