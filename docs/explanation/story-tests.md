@@ -4,7 +4,7 @@
 
 ## Why a matrix
 
-Colour changes with the theme, layout changes with the width and the density, and nothing else does. So contrast and axe run light and dark; the surface checks run desk, phone, compact and spacious; the focus walk runs desk and phone, where layouts collide differently. Dark at 390px and a density at 390px would find nothing new, so they have no pass. A touch pass gives the page a coarse pointer in compact, the tightest density, and checks that every control is a 44px target: its box, a `::before` or `::after` laid over it, or its label; a link inside a sentence is exempt, as in WCAG 2.5.5. The dark pass clears the root's theme before each story and checks after it that the root is dark, so a story cannot pass dark by never having been dark.
+Colour changes with the theme, layout changes with the width and the density, and nothing else does. So contrast and axe run light and dark; the surface checks run desk, phone, reflow (320px), compact and spacious; the focus walk runs desk and phone, where layouts collide differently. Dark at 390px and a density at 390px would find nothing new, so they have no pass. The reflow pass is 320px because that is what a desktop page zoomed to 400% leaves (WCAG 1.4.10): content still has to fit without being cut and without the page scrolling sideways. A touch pass gives the page a coarse pointer in compact, the tightest density, and checks that every control is a 44px target: its box, a `::before` or `::after` laid over it, or its label; a link inside a sentence is exempt, as in WCAG 2.5.5. The dark pass clears the root's theme before each story and checks after it that the root is dark, so a story cannot pass dark by never having been dark.
 
 A screen has one `main` and one `h1`. `.storybook/preview.tsx` gives a component story that wrapper when it does not render its own heading, so axe sees a page, not a fragment.
 
@@ -30,6 +30,7 @@ Beside the text, the harness measures the chart marks listed in `markContrast.ts
 - `clearance.ts`: text and controls keep at least 12px from the inner edge of the surface that holds them; table rows, menu rows and media run full-bleed, and its allow-list says why for each.
 - `spacing.ts`: a surface holds its content at the same inset above as below (within 2px), except that one on the window's bottom edge keeps the screen's safe area (`--di-safe-bottom`) below where that is more, and its head, body and foot sit a step of the space scale apart. It is measured on a copy at the surface's content height, so a panel stretched by its row is judged by its padding. A frame that scrolls on the page (a conversation, a log) counts by its content box, because what scrolls in it runs past its edges by design.
 - `toolbar.ts`: every control in a toolbar or filter bar is one height.
+- `cutoff.ts`: no text is cut at the side of a box that does not scroll. A line that ends in an ellipsis passes, except in a table's cell, whose column is there to hold the value; what scrolls sideways in its own frame is not cut.
 - `underline.ts`: no underlined text outside `a[href]`, `button`, `summary` or a link or button role, because underline means a link.
 
 `src/checks/surfaces.ts` is the allowlist of what may stand on the bare canvas; the same rule ships to products as `@data-insights-ai/ui/checks`.
