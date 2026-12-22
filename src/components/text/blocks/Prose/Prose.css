@@ -5,8 +5,10 @@
     font-size: var(--di-font-size-500);
     line-height: var(--di-leading-body);
     text-wrap: pretty;
+    overflow-wrap: anywhere;
   }
-  .di-prose :is(p, ul, ol) {
+  /* What styles an element weighs less than any class, so a component set into the text keeps its own look. */
+  :where(.di-prose) :is(p, ul, ol) {
     margin: 0 0 var(--di-space-16);
   }
   .di-prose > :last-child,
@@ -14,13 +16,13 @@
   .di-prose :is(li, blockquote) > :last-child {
     margin-block-end: 0;
   }
-  .di-prose :is(ul, ol) {
+  :where(.di-prose) :is(ul, ol) {
     display: grid;
     gap: var(--di-space-8);
     padding-inline-start: var(--di-space-24);
   }
   /* Sections stand apart by space alone, their heads in the display face. */
-  .di-prose :is(h2, h3) {
+  :where(.di-prose) :is(h2, h3) {
     margin: var(--di-space-32) 0 var(--di-space-12);
     font-family: var(--di-font-display);
     font-size: var(--di-font-size-600);
@@ -32,13 +34,18 @@
     margin-block-start: 0;
   }
   /* A passage quoted from a source: set in by a hairline down its start, at the text's own size. */
-  .di-prose blockquote {
+  :where(.di-prose) blockquote {
     margin: 0 0 var(--di-space-16);
     padding-inline-start: var(--di-space-12);
     border-inline-start: 2px solid var(--di-border);
   }
 
-  .di-prose code {
+  /* The sources stand under the text they belong to, a paragraph and a half away. */
+  .di-prose + .di-source-list {
+    margin-block-start: var(--di-space-24);
+  }
+
+  :where(.di-prose) code {
     font-family: var(--di-font-code);
     font-size: var(--di-font-size-400);
   }

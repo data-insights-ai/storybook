@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { cx } from "../../../internal/cx";
 import "./Sparkline.css";
 
@@ -43,7 +44,12 @@ export function Sparkline({
 }) {
   return (
     <div className={cx("di-sparkline", `di-sparkline-${width}`, `di-sparkline-${height}`, className)}>
-      <div className="di-sparkline-bars" role="img" aria-label={label}>
+      <div
+        className="di-sparkline-bars"
+        role="img"
+        aria-label={label}
+        style={{ "--di-sparkline-count": values.length } as CSSProperties}
+      >
         {values.map((percent, i) => (
           <span
             key={i}

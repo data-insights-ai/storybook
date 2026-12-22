@@ -1,5 +1,5 @@
 import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, XAxis, YAxis } from "recharts";
-import { Chart, ChartLegend, ChartTooltip, ChartTooltipContent, type ChartConfig } from "../Chart";
+import { Chart, ChartLegend, ChartTooltip, ChartTooltipContent, seriesColor, type ChartConfig } from "../Chart";
 import { labelWidth, MARKER_BAND, MARKER_ROW, markerRows, TrendMarkerLabels } from "./TrendMarkerLabel";
 import "./TrendChart.css";
 
@@ -11,13 +11,13 @@ export type TrendSeries = {
   /** `line` for a level over time, `area` for an amount, `bar` for a count per period. */
   kind?: "line" | "area" | "bar";
   tone?: TrendTone;
-  /** A projection or an estimate: the same colour as what was measured, dashed. */
+  /** A projection or an estimate: the same colour as what was measured, dashed; a bar is a dashed outline. */
   dashed?: boolean;
   /** Bars with the same stack sit on top of each other. */
   stack?: string;
 };
 
-/** A day that matters on the time axis: a license that ends, a renewal. */
+/** A day that matters on the time axis: a license that ends, a renewal. `at` is a period of the data; any other is not drawn. */
 export type TrendMarker = { at: string; label: string; tone?: "neutral" | "warn" | "danger" };
 
 const toneColor: Record<TrendTone, string> = {
@@ -36,6 +36,15 @@ const markerInk = {
   warn: "var(--di-status-warn-fg)",
   danger: "var(--di-status-danger-fg)",
 };
+
+const DASH = "4 3";
+
+/** Counts keep whole ticks; a share below 1, or a domain set between two whole numbers, needs decimals. */
+function needsDecimals(data: Record<string, unknown>[], series: TrendSeries[], domain: (number | "auto")[] = []) {
+  if (domain.some((end) => typeof end === "number" && !Number.isInteger(end))) return true;
+  const top = Math.max(0, ...data.flatMap((d) => series.map((s) => Math.abs(Number(d[s.key])) || 0)));
+  return top > 0 && top < 1;
+}
 
 /**
  * Values over time, from one datum per period: `{ at: "2026-10-01", seats: 4 }`.
@@ -82,7 +91,10 @@ export function TrendChart({
   const last = data.at(-1)?.[xKey];
   const right = Math.max(8, Math.ceil(labelWidth(last == null ? "" : tick(last)) / 2) + 4);
   const rows = markerRows(
-    markers.map((m) => ({ index: data.findIndex((d) => d[xKey] === m.at), text: m.label })),
+    markers.flatMap((m) => {
+      const index = data.findIndex((d) => d[xKey] === m.at);
+      return index < 0 ? [] : [{ index, text: m.label }];
+    }),
     data.length,
   );
   const band = rows ? MARKER_BAND + (rows - 1) * MARKER_ROW : 0;
@@ -97,13 +109,13 @@ export function TrendChart({
           width={48}
           domain={yDomain ?? [0, "auto"]}
           tickFormatter={(v: number) => formatValue(v, "")}
-          allowDecimals={false}
+          allowDecimals={needsDecimals(data, series, yDomain)}
         />
         <ChartTooltip content={<ChartTooltipContent formatValue={formatValue} formatLabel={tick} />} />
         {legend ? <ChartLegend /> : null}
         {series.map((s) => {
-          const color = `var(--color-${s.key})`;
-          const dash = s.dashed ? "4 3" : undefined;
+          const color = `var(${seriesColor(s.key)})`;
+          const dash = s.dashed ? DASH : undefined;
           if (s.kind === "bar") {
             return (
               <Bar
@@ -112,6 +124,7 @@ export function TrendChart({
                 dataKey={s.key}
                 stackId={s.stack}
                 fill={color}
+                {...(s.dashed ? { fillOpacity: 0.1, stroke: color, strokeDasharray: DASH } : {})}
                 radius={s.stack ? 0 : [2, 2, 0, 0]}
                 maxBarSize={18}
               />
@@ -155,7 +168,7 @@ export function TrendChart({
             strokeDasharray="3 3"
           />
         ))}
-        {markers.length ? (
+        {rows ? (
           <TrendMarkerLabels
             rows={rows}
             markers={markers.map((m) => ({ at: m.at, label: m.label, fill: markerInk[m.tone ?? "neutral"] }))}

@@ -3,6 +3,7 @@ import { CalendarDays, ChevronDown } from "lucide-react";
 import {
   type CalendarDate,
   type Time,
+  type ZonedDateTime,
   fromAbsolute,
   getLocalTimeZone,
   parseTime,
@@ -16,6 +17,7 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import { cx } from "../../../../internal/cx";
 import { keepScrollbarGap } from "../../../../internal/scrollbarGap";
+import { useMedia } from "../../../../internal/useMedia";
 import { useOverlayHost } from "../../../../internal/useOverlayHost";
 import { Button } from "../../../actions/Button";
 import { Checkbox } from "../../choice/Checkbox";
@@ -130,36 +132,32 @@ function RangeTime({
   );
 }
 
-const midnight = (zoned: { hour: number; minute: number; second: number; millisecond: number }) =>
-  zoned.hour === 0 && zoned.minute === 0 && zoned.second === 0 && zoned.millisecond === 0;
+const zoned = (instant: string, timeZone: string) => fromAbsolute(Date.parse(instant), timeZone);
 
-// A fixed range as the calendar shows it: an end at midnight is exclusive,
-// so the last day shown is the day before it. With openEnd a custom range
-// with a first day and no last one shows as that day, open.
-function draftOf(value: DateRangeValue, timeZone: string, openEnd = false): { draft: Draft; times: Times } {
-  const none = { draft: null, times: { on: false, from: null, to: null } };
-  if (openEnd && !value.preset && value.from && !value.to) {
-    const from = fromAbsolute(Date.parse(value.from), timeZone);
-    const day = toCalendarDate(from);
-    return {
-      draft: { start: day, end: day },
-      times: midnight(from) ? none.times : { on: true, from: toTime(from), to: null },
-    };
+// Where summer time begins at midnight, a day starts at one o'clock.
+const startsDay = (at: ZonedDateTime) => at.compare(toZoned(toCalendarDate(at), at.timeZone)) === 0;
+
+// A fixed range as the calendar shows it: an end where a day starts is
+// exclusive, so the last day shown is the day before it. With `allowOpenEnd`
+// a custom range with a first day and no last one shows as that day, open.
+function draftOf(value: DateRangeValue, timeZone: string, allowOpenEnd: boolean) {
+  const none = { draft: null as Draft, openEnd: false, times: { on: false, from: null, to: null } as Times };
+  if (value.preset) return none;
+  const range = resolveDateRange(value, new Date(), timeZone);
+  if (!range.from || (!range.to && !allowOpenEnd)) return none;
+  const from = zoned(range.from, timeZone);
+  const start = toCalendarDate(from);
+  if (!range.to) {
+    const times = startsDay(from) ? none.times : { on: true, from: toTime(from), to: null };
+    return { draft: { start, end: start }, openEnd: true, times };
   }
-  if (value.preset || !value.from || !value.to) return none;
-  const from = fromAbsolute(Date.parse(value.from), timeZone);
-  const to = fromAbsolute(Date.parse(value.to), timeZone);
-  if (midnight(from) && midnight(to)) {
-    return {
-      draft: {
-        start: toCalendarDate(from),
-        end: toCalendarDate(to).subtract({ days: 1 }),
-      },
-      times: none.times,
-    };
+  const to = zoned(range.to, timeZone);
+  if (startsDay(from) && startsDay(to)) {
+    return { ...none, draft: { start, end: toCalendarDate(to).subtract({ days: 1 }) } };
   }
   return {
-    draft: { start: toCalendarDate(from), end: toCalendarDate(to) },
+    draft: { start, end: toCalendarDate(to) },
+    openEnd: false,
     times: { on: true, from: toTime(from), to: toTime(to) },
   };
 }
@@ -177,31 +175,24 @@ function describe(value: DateRangeValue, labels: DateRangeLabels, locale: string
   if (value.preset) return labels[value.preset];
   if (!isDateRangeSet(value)) return labels.any;
   const { from, to } = resolveDateRange(value, new Date(), timeZone);
-  const { times } = draftOf(value, timeZone);
+  const timed = [from, to].some((at) => at && !startsDay(zoned(at, timeZone)));
   const format = new Intl.DateTimeFormat(locale, {
+    calendar: "gregory",
+    numberingSystem: "latn",
     timeZone,
     dateStyle: "medium",
-    ...(times.on ? { timeStyle: "short" } : {}),
+    ...(timed ? { timeStyle: "short" } : {}),
   });
-  if (from && to) {
-    const end = times.on ? new Date(to) : new Date(Date.parse(to) - 1);
-    return format.formatRange(new Date(from), end);
-  }
-  return from ? `${format.format(new Date(from))} –` : `– ${format.format(new Date(to!))}`;
+  const last = to && new Date(timed ? to : Date.parse(to) - 1);
+  if (from && last) return format.formatRange(new Date(from), last);
+  return from ? `${format.format(new Date(from))} –` : `– ${format.format(last as Date)}`;
 }
 
-// Below 640px the picker opens as a bottom sheet instead of a popover.
-function useNarrow(): boolean {
-  const query = "(max-width: 639.98px)";
-  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
-  useEffect(() => {
-    const list = window.matchMedia(query);
-    const update = () => setNarrow(list.matches);
-    list.addEventListener("change", update);
-    return () => list.removeEventListener("change", update);
-  }, []);
-  return narrow;
-}
+// Below 640px the picker opens as a bottom sheet instead of a popover. Two
+// months stand side by side from the width that holds them and the periods at
+// the widest density; a finger's days are 44px, so they need more.
+const sheetWidth = "(max-width: 639.98px)";
+const twoMonthsWidth = "(min-width: 900px), (min-width: 780px) and (not (pointer: coarse))";
 
 // The sheet closes when the reader goes back, as an app's sheet does: its
 // opening adds a history entry, and closing it otherwise takes that entry
@@ -290,8 +281,8 @@ function useDragToClose(sheetRef: React.RefObject<HTMLElement | null>, close: ()
 /**
  * The period a date-based list shows, as one toolbar control the height of
  * a field, its choice written inside ("Last 7 days"). Presets apply at once;
- * a custom range is picked on a two-month calendar (one month on a narrow
- * screen), optionally with times, and applied. Days, months and the week's
+ * a custom range is picked on a two-month calendar (one month where two do
+ * not fit), optionally with times, and applied; Apply waits for its last day. Days, months and the week's
  * first day follow the `locale`, `weekStartsOn` and `timeZone` the product
  * passes from its settings; the popover names the zone. In the calendar
  * arrows move by day, Page Up and Page Down by month, Home and End to the
@@ -339,13 +330,20 @@ export function DateRangePicker({
   className?: string;
 }) {
   const labels = { ...defaultDateRangeLabels, ...labelOverrides };
-  const narrow = useNarrow();
+  const narrow = useMedia(sheetWidth);
+  const twoMonths = useMedia(twoMonthsWidth);
   const root = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const focusCalendar = () => dialog.current?.querySelector<HTMLElement>('[role="grid"] [tabindex="0"]')?.focus();
   const [open, setOpen] = useState(false);
   const [openEnd, setOpenEnd] = useState(false);
-  const [typed, setTyped] = useState({ from: "", to: "" });
+  const [typed, setTypedDays] = useState({ from: "", to: "" });
+  // The first day of a range half picked in the calendar; days that are typed take over from it.
+  const [first, setFirst] = useState<CalendarDate | null>(null);
+  const setTyped = (days: typeof typed) => {
+    setTypedDays(days);
+    setFirst(null);
+  };
   const [times, setTimes] = useState<Times>({
     on: false,
     from: null,
@@ -360,12 +358,11 @@ export function DateRangePicker({
     if (next) {
       if (narrow) keepScrollbarGap();
       update();
-      const open = allowOpenEnd && !value.preset && !!value.from && !value.to;
-      const start = draftOf(value, timeZone, open);
-      setOpenEnd(open);
+      const start = draftOf(value, timeZone, allowOpenEnd);
+      setOpenEnd(start.openEnd);
       setTyped({
         from: start.draft?.start.toString() ?? "",
-        to: open ? "" : (start.draft?.end.toString() ?? ""),
+        to: start.openEnd ? "" : (start.draft?.end.toString() ?? ""),
       });
       setTimes(start.times);
     }
@@ -378,11 +375,12 @@ export function DateRangePicker({
     });
   const typedRange = typedDraft({ ...typed, openEnd });
   const draft: Draft = typedRange.state === "ready" ? { start: typedRange.start, end: typedRange.end } : null;
-  const applied = !draft
-    ? null
-    : openEnd
-      ? openEndedRange(draft.start, times.on ? times.from : null, timeZone)
-      : rangeOf(draft, times, timeZone);
+  const applied =
+    !draft || first
+      ? null
+      : openEnd
+        ? openEndedRange(draft.start, times.on ? times.from : null, timeZone)
+        : rangeOf(draft, times, timeZone);
   const current = value.preset ?? (isDateRangeSet(value) ? "custom" : "any");
   const text = describe(value, labels, locale, timeZone);
   const options = [...(allowAny ? (["any"] as const) : []), ...dateRangePresets];
@@ -449,6 +447,7 @@ export function DateRangePicker({
             checked={openEnd}
             onChange={(event) => {
               setOpenEnd(event.target.checked);
+              setFirst(null);
               if (!event.target.checked && !typed.to) setTyped({ ...typed, to: typed.from });
             }}
           />
@@ -456,8 +455,8 @@ export function DateRangePicker({
         <MonthCalendar
           className="di-date-range-calendar"
           monthsClassName="di-date-range-months"
-          range
-          months={narrow ? 1 : 2}
+          range={{ first, onFirst: setFirst }}
+          months={twoMonths ? 2 : 1}
           locale={locale}
           weekStartsOn={weekStartsOn}
           today={today(timeZone)}

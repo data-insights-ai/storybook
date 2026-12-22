@@ -15,6 +15,15 @@ describe("episodesOf", () => {
     expect(episodesOf([bar(0, { a: 0 })])).toEqual([]);
   });
 
+  it("lists only the lanes something happened in", () => {
+    const lane = (id: string, count: number): TimelineLane => ({
+      id,
+      label: id,
+      cells: [{ start: 0, end: MIN, count, series: "a" }],
+    });
+    expect(episodesOf([bar(0)], [lane("busy", 2), lane("quiet", 0)])[0].lanes.map((l) => l.id)).toEqual(["busy"]);
+  });
+
   it("splits at a quiet gap and keeps a short pause inside one episode", () => {
     const episodes = episodesOf([bar(0), bar(1), bar(2), bar(100), bar(101), bar(103)]);
     expect(episodes.map((e) => [e.start / MIN, e.end / MIN])).toEqual([

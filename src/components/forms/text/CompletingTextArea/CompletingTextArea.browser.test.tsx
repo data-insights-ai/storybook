@@ -77,3 +77,55 @@ test("a moved caret drops the list, so Enter makes a new line instead of taking 
   expect(field.value).toBe("a e\nv");
   expect(host.querySelector("[role=listbox]")).toBeNull();
 });
+
+function Paths({ hint }: { hint?: string }) {
+  const [value, setValue] = useState("");
+  return (
+    <CompletingTextArea
+      id="p"
+      label="Path"
+      hint={hint}
+      value={value}
+      onValueChange={setValue}
+      suggest={(text) => ({
+        items: Array.from({ length: 40 }, (_, i) => ({ value: `path${i}`, label: `path${i}` })),
+        apply: (value) => ({ text: text + value, caret: text.length + value.length }),
+      })}
+      suggestionsLabel="Paths"
+      suggestionsCount={(n) => `${n} paths`}
+    />
+  );
+}
+
+async function openPaths(hint?: string) {
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  flushSync(() => root!.render(<Paths hint={hint} />));
+  const field = host.querySelector("textarea")!;
+  await userEvent.click(field);
+  await userEvent.keyboard("a");
+  return { host, field, list: host.querySelector(".di-completing-popover")! };
+}
+
+test("the highlight scrolls into view in a long list", async () => {
+  const { host, list } = await openPaths();
+  await userEvent.keyboard("{ArrowUp}");
+  const option = host.querySelector("[aria-selected=true]")!.getBoundingClientRect();
+  expect(option.bottom).toBeLessThanOrEqual(list.getBoundingClientRect().bottom);
+});
+
+test("the list opens under the text, over the hint", async () => {
+  const { field, list } = await openPaths("A path in the event.");
+  expect(Math.abs(list.getBoundingClientRect().top - field.getBoundingClientRect().bottom)).toBeLessThanOrEqual(1);
+});
+
+test("Shift+Tab, a key of a composition and a right click take nothing", async () => {
+  const { host, field } = await openPaths();
+  flushSync(() =>
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true })),
+  );
+  await userEvent.click(host.querySelector("[role=option]")!, { button: "right" });
+  await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
+  expect(field.value).toBe("a");
+});

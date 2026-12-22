@@ -41,7 +41,7 @@
     background: transparent;
     color: var(--di-text);
     font: inherit;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
   }
 
@@ -219,6 +219,15 @@
     overflow: clip;
   }
 
+  /* On a touch screen it leaves a small control on the first or last line its whole target. */
+  @media (pointer: coarse) {
+    .di-disclosure-clip {
+      --di-disclosure-reach: var(--di-space-12);
+      margin-block: calc(-1 * var(--di-disclosure-reach));
+      padding-block: var(--di-disclosure-reach);
+    }
+  }
+
   /* Folded, it is positioned too, so an absolutely placed descendant (a screen-reader status) is clipped with the rest instead of lengthening the page; open, a dropdown inside may still reach past it. */
   .di-disclosure:not(.is-open) > .di-disclosure-fold > .di-disclosure-clip {
     position: relative;
@@ -232,11 +241,11 @@
     padding-top: var(--di-disclosure-gap);
   }
 
-  /* A table in a group sits on the group's tone, its first column on the body's edge. */
+  /* A table in a group sits on the group's tone, its text at the cell inset inside the bands. */
   .di-disclosure-body {
     --di-table-bg: transparent;
     --di-table-shadow: none;
-    --di-table-edge: 0px;
+    --di-table-edge: var(--di-gap-12);
   }
 
   /* Groups in a list: a step apart, no rule between them. */

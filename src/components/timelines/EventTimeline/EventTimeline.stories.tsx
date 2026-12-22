@@ -343,7 +343,8 @@ export const QuietStretches: Story = {
     await waitFor(() => expect(canvasElement.querySelector(".di-timeline-stage .di-timeline-break")).not.toBeNull());
     const svg = canvasElement.querySelector(".di-timeline-stage svg")!.getBoundingClientRect();
     const band = canvasElement.querySelector(".di-timeline-stage .di-timeline-break-band")!.getBoundingClientRect();
-    await expect(band.width).toBeLessThan(svg.width / 10);
+    // A break has one width, whatever the plot's: a tenth of it from a phone up, a little more at 320px.
+    await expect(band.width).toBeLessThan(svg.width / (window.innerWidth < 360 ? 8 : 10));
     await expect(canvasElement.querySelector(".di-timeline-overview .di-timeline-break")).not.toBeNull();
   },
 };

@@ -37,7 +37,7 @@ function resolve(from, spec) {
   return undefined;
 }
 
-/** Relative imports of a module: the module each named import comes from. */
+/** Relative imports of a module: the module each named import comes from; `values` leaves the types out. */
 function importsOf(sf) {
   const out = [];
   for (const st of sf.statements) {
@@ -46,9 +46,15 @@ function importsOf(sf) {
     const target = spec && resolve(sf.fileName, spec);
     if (!target || target.endsWith(".css")) continue;
     const names = [];
+    const values = [];
     const bindings = ts.isImportDeclaration(st) ? st.importClause?.namedBindings : undefined;
-    if (bindings && ts.isNamedImports(bindings)) bindings.elements.forEach((e) => names.push(e.name.text));
-    out.push({ target, names });
+    if (bindings && ts.isNamedImports(bindings)) {
+      for (const e of bindings.elements) {
+        names.push(e.name.text);
+        if (!st.importClause.isTypeOnly && !e.isTypeOnly) values.push((e.propertyName ?? e.name).text);
+      }
+    }
+    out.push({ target, names, values });
   }
   return out;
 }
@@ -203,14 +209,29 @@ function unitOf(file) {
   }
   return rel.slice(0, -1).join("/");
 }
+/** The module that declares a component another one imports, looked up behind an index.ts. */
+const holderOf = (target, name) =>
+  reexported(target).find(
+    (module) => parsed.has(module) && componentsOf(parsed.get(module)).some((c) => c.name === name),
+  );
+/** A module's layer: its own component's, or, for a slot or a part without a story, the highest its component folder has. */
+const layerOfUnit = new Map();
+for (const [module, rank] of layerOfModule) {
+  const unit = unitOf(module);
+  if (unit) layerOfUnit.set(unit, Math.max(rank, layerOfUnit.get(unit) ?? 0));
+}
+const layerOf = (file) => layerOfModule.get(file) ?? layerOfUnit.get(unitOf(file));
 const folderEdges = new Map();
 for (const file of modules) {
   const sf = parsed.get(file);
-  for (const { target } of importsOf(sf)) {
-    const from = layerOfModule.get(file);
-    const to = layerOfModule.get(target);
-    if (from !== undefined && to !== undefined && to > from)
-      find("layer-direction", `${file} (${layers[from]}) imports ${target} (${layers[to]})`);
+  for (const { target, values } of importsOf(sf)) {
+    const from = layerOf(file);
+    for (const name of values) {
+      const holder = holderOf(target, name);
+      const to = holder && unitOf(holder) !== unitOf(file) ? layerOf(holder) : undefined;
+      if (from !== undefined && to > from)
+        find("layer-direction", `${file} (${layers[from]}) imports ${name} from ${holder} (${layers[to]})`);
+    }
     const [fa, fb] = [file, target].map(unitOf);
     if (fa && fb && fa !== fb) {
       if (!folderEdges.has(fa)) folderEdges.set(fa, new Set());

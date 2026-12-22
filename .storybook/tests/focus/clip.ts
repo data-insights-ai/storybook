@@ -46,6 +46,41 @@ function clipBox(el: Element): { box: Box; x: boolean; y: boolean } | null {
   };
 }
 
+/** A drawing the reader pans and zooms: what stands outside its frame is a drag away, as in a scroll frame. */
+export const PANS = ".di-netgraph-plot, .di-flow-plot";
+
+/**
+ * What the boxes that hide their overflow leave of a hit area drawn by `host`; `cutBy` collects them. A frame
+ * that scrolls or pans brings the rest into view, so past it nothing cuts on that axis; only what lies before its
+ * start, where no scroll goes, is lost.
+ */
+export function unclipped(area: Box, host: Element, cutBy: Element[] = []): Box {
+  let box = area;
+  const free = { x: false, y: false };
+  for (let el: Element | null = host; el && el !== document.body; el = topLayer(el) ? null : containingBlock(el)) {
+    if (el.matches(PANS)) break;
+    const clip = clipBox(el);
+    if (!clip) continue;
+    const style = getComputedStyle(el);
+    const scrolls = { x: /auto|scroll/.test(style.overflowX), y: /auto|scroll/.test(style.overflowY) };
+    const { left, top, right, bottom } = clip.box;
+    const rest = { ...box };
+    if (clip.x && !free.x) {
+      rest.left = Math.max(box.left, scrolls.x ? (style.direction === "rtl" ? -Infinity : left - el.scrollLeft) : left);
+      if (!scrolls.x) rest.right = Math.min(box.right, right);
+    }
+    if (clip.y && !free.y) {
+      rest.top = Math.max(box.top, scrolls.y ? top - el.scrollTop : top);
+      if (!scrolls.y) rest.bottom = Math.min(box.bottom, bottom);
+    }
+    free.x ||= scrolls.x;
+    free.y ||= scrolls.y;
+    if (rest.right - rest.left < box.right - box.left || rest.bottom - rest.top < box.bottom - box.top) cutBy.push(el);
+    box = rest;
+  }
+  return box;
+}
+
 const SLACK = 0.5;
 
 /** Every box that cuts part of the ring away, with the side and how much. */

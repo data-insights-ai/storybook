@@ -3,7 +3,7 @@ import { page } from "vitest/browser";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import "../../../../styles/styles.css";
-import { Disclosure, DisclosureLead, DisclosureMeta } from "./Disclosure";
+import { Disclosure, DisclosureDetail, DisclosureGroup, DisclosureLead, DisclosureMeta } from "./Disclosure";
 
 let root: Root | undefined;
 
@@ -82,4 +82,38 @@ test("a folded disclosure inside an open one keeps its chevron pointing down", (
     "::before",
   ).borderBottomLeftRadius;
   expect(headShade).not.toBe("0px");
+});
+
+test("in a single group the first child that asks for it is open", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  flushSync(() =>
+    root!.render(
+      <DisclosureGroup label="Phases" single>
+        <Disclosure title="First" defaultOpen />
+        <Disclosure title="Second" defaultOpen />
+      </DisclosureGroup>,
+    ),
+  );
+  expect([...host.querySelectorAll("button")].map((b) => b.getAttribute("aria-expanded"))).toEqual(["true", "false"]);
+});
+
+test("a detail stands under a lead as under a title", () => {
+  const host = document.createElement("div");
+  host.style.width = "600px";
+  document.body.append(host);
+  root = createRoot(host);
+  flushSync(() =>
+    root!.render(
+      <Disclosure toggleLabel="Show access events">
+        <DisclosureLead>Access</DisclosureLead>
+        <DisclosureDetail>TA0001</DisclosureDetail>
+      </Disclosure>,
+    ),
+  );
+  const lead = host.querySelector(".di-disclosure-lead")!.getBoundingClientRect();
+  const detail = host.querySelector(".di-disclosure-detail")!.getBoundingClientRect();
+  expect(detail.top).toBeGreaterThanOrEqual(lead.bottom);
+  expect(detail.left).toBe(lead.left);
 });

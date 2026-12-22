@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { StrictMode, useEffect, useState } from "react";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../actions/Button";
 import { Fact, FactList } from "../../records/FactList";
 import { CellStack, DataTable, TableBody, TableCell, TableColumn, TableHead, TableRow } from "../../tables/DataTable";
@@ -724,6 +724,86 @@ function FromACell(args: Args) {
     </DataTable>
   );
 }
+
+function InsideAForm({ onOuter }: { onOuter: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  return (
+    <div data-density="compact">
+      <Panel title="Workspace" heading={2}>
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            onOuter();
+          }}
+        >
+          <Button variant="secondary" onClick={() => setOpen(true)}>
+            Rename
+          </Button>
+          <Dialog
+            open={open}
+            onClose={() => setOpen(false)}
+            title="Rename the workspace"
+            placement="center"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setOpen(false);
+            }}
+          >
+            <TextField id="workspace-name" label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+            <DialogFooter>
+              <Button type="submit">Save name</Button>
+            </DialogFooter>
+          </Dialog>
+        </form>
+      </Panel>
+    </div>
+  );
+}
+
+const outerSubmit = fn();
+
+/**
+ * Opened from inside a form: the dialog stands outside it in the document,
+ * its submit never reaches that form, and it keeps the density of the region
+ * it was opened from.
+ */
+export const OpenedFromAForm: Story = {
+  render: () => <InsideAForm onOuter={outerSubmit} />,
+  play: async ({ canvasElement }) => {
+    outerSubmit.mockClear();
+    const body = within(canvasElement.ownerDocument.body);
+    await userEvent.click(within(canvasElement).getByRole("button", { name: "Rename" }));
+    const dialog = await body.findByRole("dialog", { name: "Rename the workspace" });
+    await expect(dialog.parentElement?.closest("form")).toBeNull();
+    await expect(dialog).toHaveAttribute("data-density", "compact");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Name" }), "Field Research{Enter}");
+    await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+    await expect(outerSubmit).not.toHaveBeenCalled();
+  },
+};
+
+/** A body of text alone that is longer than the dialog takes a tab stop, so the keyboard scrolls it. */
+export const LongTextOnly: Story = {
+  args: { open: true, placement: "center", size: "sm", title: "What changed", lede: undefined, eyebrow: undefined },
+  render: (args) => (
+    <Dialog {...args}>
+      {Array.from({ length: 24 }, (_, i) => (
+        <p key={i}>Reading {i + 1}: the gauge at North weir was checked and its value recorded.</p>
+      ))}
+      <DialogFooter>
+        <Button>Done</Button>
+      </DialogFooter>
+    </Dialog>
+  ),
+  play: async ({ canvasElement }) => {
+    const dialog = within(canvasElement.ownerDocument.body).getByRole("dialog", { name: "What changed" });
+    const text = await within(dialog).findByRole("group", { name: "What changed" });
+    await expect(text.scrollHeight).toBeGreaterThan(text.clientHeight);
+    await expect(text).toHaveAttribute("tabindex", "0");
+    await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe("1"));
+  },
+};
 
 /** Opened from an end-aligned cell, the dialog still reads from the start. */
 export const OpenedFromACell: Story = {

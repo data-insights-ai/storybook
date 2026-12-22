@@ -403,12 +403,12 @@ export const InDialog: Story = {
     const canvas = within(canvasElement),
       page = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole("button", { name: "Review code" }));
-    const dialog = canvas.getByRole("dialog", { name: "Review the register code" });
+    const dialog = page.getByRole("dialog", { name: "Review the register code" });
     await userEvent.click(within(dialog).getByRole("button", { name: /^Show register suggestions/ }));
     await userEvent.click(page.getByRole("option", { name: /Southern register/ }));
     await expect(within(dialog).getByRole("combobox", { name: "Register code" })).toHaveValue("SR-02");
     await userEvent.click(within(dialog).getByRole("button", { name: "Cancel review" }));
-    await waitFor(() => expect(canvas.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
     await expect(canvas.getByRole("button", { name: "Review code" })).toHaveFocus();
   },
 };
@@ -470,13 +470,13 @@ export const EscapeInDialog: Story = {
     const canvas = within(canvasElement),
       page = within(canvasElement.ownerDocument.body);
     await userEvent.click(canvas.getByRole("button", { name: "Review code" }));
-    const dialog = canvas.getByRole("dialog", { name: "Review the register code" });
+    const dialog = page.getByRole("dialog", { name: "Review the register code" });
     const input = within(dialog).getByRole("combobox", { name: "Register code" });
     await userEvent.type(input, "reg");
     await waitFor(() => expect(page.getAllByRole("option")).toHaveLength(3));
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(input).toHaveAttribute("aria-expanded", "false"));
-    await expect(canvas.getByRole("dialog", { name: "Review the register code" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Review the register code" })).toBeVisible();
     await expect(input).toHaveFocus();
   },
 };

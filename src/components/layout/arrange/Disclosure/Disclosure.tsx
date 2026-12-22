@@ -6,7 +6,9 @@ import {
   useId,
   useLayoutEffect,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 import { ChevronDown } from "lucide-react";
 import { cx } from "../../../../internal/cx";
@@ -59,7 +61,7 @@ export function Disclosure({
   toggle?: "head" | "chevron";
   /** `console` is a screen. `brand` is a brand page's question and answer, set to be read. */
   tier?: "console" | "brand";
-  /** The group's name. Needed with `toggle="head"`; with `chevron` a `DisclosureLead` may stand in for it. */
+  /** The group's name. Needed with `toggle="head"`; with `chevron` a `DisclosureLead` may stand in for it, and a `title` beside one only names the toggle. */
   title?: string;
   /** The level the title takes in the page's outline. */
   headingLevel?: Level;
@@ -68,7 +70,7 @@ export function Disclosure({
   /** Open at first, when the group holds its own state. */
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** The chevron's accessible name with `toggle="chevron"`, such as "Show access events". Defaults to the title. */
+  /** The chevron's accessible name with `toggle="chevron"`, such as "Show access events". Defaults to the title; needed without one. */
   toggleLabel?: string;
   /** The body, and optionally `DisclosureLead`, `DisclosureDetail` and `DisclosureMeta`. */
   children?: ReactNode;
@@ -82,7 +84,7 @@ export function Disclosure({
   const isOpen = open ?? (grouped ? group.openId === stem : mine);
   // A group that keeps its own state opens the first child that asks for it.
   useLayoutEffect(() => {
-    if (grouped && defaultOpen && group.openId === null) group.setOpenId(stem);
+    if (grouped && defaultOpen) group.setOpenId((id) => id ?? stem);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the first render asks
   }, []);
   const set = (next: boolean) => {
@@ -97,7 +99,7 @@ export function Disclosure({
   const detail: ReactNode[] = [];
   const metaSlot: ReactNode[] = [];
   const body: ReactNode[] = [];
-  Children.forEach(children, (child) => {
+  Children.toArray(children).forEach((child) => {
     if (isValidElement(child) && child.type === DisclosureLead) lead.push(child);
     else if (isValidElement(child) && child.type === DisclosureDetail) detail.push(child);
     else if (isValidElement(child) && child.type === DisclosureMeta) metaSlot.push(child);
@@ -142,7 +144,10 @@ export function Disclosure({
       ) : (
         <div className="di-disclosure-head">
           {lead.length > 0 ? (
-            lead
+            <div className="di-disclosure-titles">
+              {lead}
+              {detail}
+            </div>
           ) : title === undefined ? (
             titles
           ) : (
@@ -176,7 +181,7 @@ export function Disclosure({
   );
 }
 
-/** What heads a `toggle="chevron"` group in place of its title: a heading, or the box that chooses all of it. */
+/** What heads a `toggle="chevron"` group in place of its title: a heading, or the box that chooses all of it. Not drawn with `toggle="head"`. */
 export function DisclosureLead({ children }: { children: ReactNode }) {
   return <div className="di-disclosure-lead">{children}</div>;
 }
@@ -191,9 +196,11 @@ export function DisclosureMeta({ children }: { children: ReactNode }) {
   return <span className="di-disclosure-meta">{children}</span>;
 }
 
-const Group = createContext<{ single: boolean; openId: string | null; setOpenId: (id: string | null) => void } | null>(
-  null,
-);
+const Group = createContext<{
+  single: boolean;
+  openId: string | null;
+  setOpenId: Dispatch<SetStateAction<string | null>>;
+} | null>(null);
 
 /**
  * Several `Disclosure`s read as one list, a step apart. With `single`,

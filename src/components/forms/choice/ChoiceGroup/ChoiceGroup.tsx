@@ -1,4 +1,4 @@
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useId, type CSSProperties, type ReactNode } from "react";
 import { cx } from "../../../../internal/cx";
 import { Checkbox } from "../Checkbox";
 import { Radio } from "../Radio";
@@ -205,25 +205,38 @@ function Options(props: WithOptions & { invalid: boolean; line: ReactNode }) {
     return (
       <>
         <div className="di-choice-list">
-          {options.map((o) => (
-            <Control
-              key={o.value}
-              id={`${name}-${o.value}`}
-              name={name}
-              value={o.value}
-              label={o.label}
-              description={o.description ?? ""}
-              title={o.more}
-              checked={chosen(o.value)}
-              disabled={disabled || o.disabled}
-              required={required && !props.multiple}
-              aria-invalid={(invalid && props.multiple) || undefined}
-              onChange={() => pick(o.value)}
-            />
-          ))}
-          {children}
+          {options.map((o) => {
+            // A value may hold a space, which would end the id.
+            const id = `${name}-${encodeURIComponent(o.value)}`;
+            const lines = [o.description && `${id}-desc`, o.more && `${id}-more`].filter(Boolean);
+            return (
+              <Fragment key={o.value}>
+                <Control
+                  id={id}
+                  name={name}
+                  value={o.value}
+                  label={o.label}
+                  description={o.description ?? ""}
+                  title={o.more}
+                  checked={chosen(o.value)}
+                  disabled={disabled || o.disabled}
+                  required={required && !props.multiple}
+                  aria-invalid={(invalid && props.multiple) || undefined}
+                  aria-label={o.name}
+                  aria-describedby={lines.join(" ") || undefined}
+                  onChange={() => pick(o.value)}
+                />
+                {o.more ? (
+                  <span id={`${id}-more`} hidden>
+                    {o.more}
+                  </span>
+                ) : null}
+              </Fragment>
+            );
+          })}
         </div>
         {line}
+        {children}
       </>
     );
   }
@@ -248,11 +261,11 @@ function Options(props: WithOptions & { invalid: boolean; line: ReactNode }) {
   if (appearance === "toggles") {
     return (
       <>
-        <div className="di-choice-toggles">
+        <div className="di-choice-toggles" style={{ "--di-choice-toggles": options.length } as CSSProperties}>
           {options.map((o) => (
             <label key={o.value} className={cx("di-choice-toggle", chosen(o.value) && "is-chosen")} title={o.more}>
               {input(o)}
-              <span data-label={o.label}>{o.label}</span>
+              <span>{o.label}</span>
             </label>
           ))}
         </div>
@@ -269,7 +282,7 @@ function Options(props: WithOptions & { invalid: boolean; line: ReactNode }) {
           {options.map((o) => (
             <label key={o.value} className={cx("di-choice-segment", chosen(o.value) && "is-chosen")} title={o.more}>
               {input(o)}
-              <span>{o.label}</span>
+              <span data-label={o.label}>{o.label}</span>
             </label>
           ))}
         </div>

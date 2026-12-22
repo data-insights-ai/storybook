@@ -47,7 +47,7 @@
     }
   }
 
-  /* Wide: the navigation in a column at the start, in view while the section scrolls. */
+  /* Wide: the navigation in a column at the start, in view under the app bar while the section scrolls; taller than the window, it scrolls on its own. */
   @container (width >= 720px) {
     .di-page-sections-grid {
       /* di-lint-allow density: the page's frame between its navigation and its section. */
@@ -59,7 +59,12 @@
 
     .di-page-sections-nav {
       position: sticky;
-      top: var(--di-space-16);
+      top: calc(var(--di-sticky-top) + var(--di-space-16));
+      max-height: calc(100dvh - var(--di-sticky-top) - var(--di-space-32));
+      /* The scroll clips at its edge: room for the focus ring of an entry that stands there. */
+      margin: calc(-1 * var(--di-focus-ring-reach));
+      padding: var(--di-focus-ring-reach);
+      overflow-y: auto;
     }
 
     .di-page-sections-back {

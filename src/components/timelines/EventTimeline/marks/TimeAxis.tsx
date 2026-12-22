@@ -29,7 +29,7 @@ export function TimeAxis({
         const w = textWidth(text, TICK_FONT) / 2;
         const clear = x - w >= 0 && x + w <= plotPx && !breaks.some((b) => x + w > b.from && x - w < b.to);
         return (
-          <g key={tick.at} className={tick.kind === "day" ? "is-day" : undefined}>
+          <g key={tick.at} className={tick.kind === "day" || tick.kind === "year" ? "is-day" : undefined}>
             <line x1={x} x2={x} y1={0} y2={top} className="di-timeline-grid" />
             <line x1={x} x2={x} y1={top} y2={top + 4} className="di-timeline-tick" />
             {clear ? (

@@ -1,13 +1,16 @@
-import { Check, Copy } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { Check, Copy, X } from "lucide-react";
+import { useId, useRef } from "react";
 import { Button } from "../Button";
+import { useCopy } from "../CopyValue";
 import "./SecretReveal.css";
 
 /**
  * A secret shown once — an API key, an enrollment token — right after it is
  * made: why to copy it now, the whole value in a box of its own, and the one
  * button that copies it. The value reads left to right and stays selectable;
- * the button says it is copied for a moment.
+ * the button says it is copied for a moment. Where the browser refuses the
+ * clipboard or has none (a page without https), the key is selected for the
+ * reader's own copy key, and `failedLabel` says so.
  *
  * **When to use:** the answer that carries a secret the server will not show
  * again. **When not to:** a value that can be read again later (`CopyValue`).
@@ -16,7 +19,7 @@ import "./SecretReveal.css";
  * ("This is the only time the key is shown…").
  *
  * **Accessibility:** the box is named by `label`; the copied word is read
- * from a polite live region.
+ * from a polite live region, as is `failedLabel`.
  */
 export function SecretReveal({
   title,
@@ -25,6 +28,7 @@ export function SecretReveal({
   value,
   copyLabel,
   copiedLabel,
+  failedLabel = "",
 }: {
   title: string;
   body: string;
@@ -35,15 +39,12 @@ export function SecretReveal({
   copyLabel: string;
   /** Said and shown once the value is on the clipboard, such as "Copied". */
   copiedLabel: string;
+  /** Said and shown when it could not be copied, such as "Not copied. Select the key and copy it yourself." */
+  failedLabel?: string;
 }) {
-  const [copied, setCopied] = useState(false);
   const id = useId();
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1600);
-    return () => clearTimeout(timer);
-  }, [copied]);
+  const secret = useRef<HTMLElement>(null);
+  const { copied, failed, at, copy } = useCopy(value, secret);
 
   return (
     <section className="di-secret" aria-labelledby={id}>
@@ -51,15 +52,15 @@ export function SecretReveal({
         {title}
       </h3>
       <p className="di-secret-body">{body}</p>
-      <code className="di-secret-value" aria-label={label} dir="ltr">
-        {value}
-      </code>
-      <Button variant="primary" onClick={() => void navigator.clipboard?.writeText(value).then(() => setCopied(true))}>
-        {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+      <div className="di-secret-value" role="group" aria-label={label} dir="ltr">
+        <code ref={secret}>{value}</code>
+      </div>
+      <Button variant="primary" onClick={() => void copy()}>
+        {copied ? <Check aria-hidden /> : failed ? <X aria-hidden /> : <Copy aria-hidden />}
         {copied ? copiedLabel : copyLabel}
       </Button>
-      <span className="di-sr" aria-live="polite">
-        {copied ? copiedLabel : ""}
+      <span className={failed ? "di-secret-failed" : "di-sr"} aria-live="polite">
+        <span key={at}>{copied ? copiedLabel : failed ? failedLabel : ""}</span>
       </span>
     </section>
   );

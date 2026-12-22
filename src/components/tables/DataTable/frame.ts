@@ -24,6 +24,9 @@ const same = (a: FrameState, b: FrameState) =>
   a.pinEnd === b.pinEnd &&
   (a.offsets ?? []).join() === (b.offsets ?? []).join();
 
+/* What a frame has to grow by before a scrolling grid is asked whether it fits again (`useFrame`). */
+const ROOM = 24;
+
 /*
  * Whether the grid is wider than its frame, which side hides columns, and
  * where the pinned columns stick. A frame that keeps its head in view clips
@@ -38,8 +41,13 @@ const same = (a: FrameState, b: FrameState) =>
  * stick one after the other, each at the summed width of those before it, so a
  * selection column and the row's name both stay. `scrollLeft` runs negative in
  * a right-to-left frame, so the side is read from its distance to the start.
+ *
+ * A grid that scrolls keeps its values on one line, so a frame that grew is
+ * asked again with the values free to wrap. Growing by a scrollbar's width
+ * does not count: wrapping can bring that scrollbar back, and the two would
+ * take turns. `columns` names the head's columns, measured again when they change.
  */
-export function useFrame(frame: { current: HTMLDivElement | null }, stack: boolean): FrameState {
+export function useFrame(frame: { current: HTMLDivElement | null }, stack: boolean, columns: string): FrameState {
   const [state, setState] = useState<FrameState>(AT_REST);
   useLayoutEffect(() => {
     const el = frame.current;
@@ -49,7 +57,9 @@ export function useFrame(frame: { current: HTMLDivElement | null }, stack: boole
       const max = el.scrollWidth - el.clientWidth;
       // Stacked rows have no columns to scroll to; calling them overflowing would keep their cells on one line, and so overflowing.
       const stacked = stack && getComputedStyle(table).display !== "table";
-      const overflowing = !stacked && table.scrollWidth > el.clientWidth + 1;
+      // Whole pixels can differ by one from rounding alone; whether that one is real, the unrounded widths say.
+      const over = table.getBoundingClientRect().width - el.getBoundingClientRect().width;
+      const overflowing = !stacked && (over > 0.5 || table.scrollWidth > el.clientWidth + 1);
       const at = Math.abs(el.scrollLeft);
       const head = Array.from(table.tHead?.rows[0]?.cells ?? []);
       const through = nameColumn(head, stack);
@@ -71,7 +81,11 @@ export function useFrame(frame: { current: HTMLDivElement | null }, stack: boole
       };
       setState((prev) => (same(prev, next) ? prev : next));
     };
-    const observer = new ResizeObserver(measure);
+    const settled = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (state.overflowing && el.clientWidth > settled + ROOM) setState((prev) => ({ ...prev, overflowing: false }));
+      else measure();
+    });
     observer.observe(el);
     observer.observe(table);
     el.addEventListener("scroll", measure, { passive: true });
@@ -80,7 +94,9 @@ export function useFrame(frame: { current: HTMLDivElement | null }, stack: boole
       observer.disconnect();
       el.removeEventListener("scroll", measure);
     };
-  }, [frame, stack]);
+    // The pinned column's least width and the one-line rule of a scrolling grid change what was just measured, so it is
+    // measured again before the paint rather than a frame later.
+  }, [frame, stack, columns, state.through, state.overflowing]);
   return state;
 }
 

@@ -74,8 +74,8 @@ export function CreateFlowPageScreen({
         error={error}
         onBack={() => (setError(""), setStep((s) => s - 1))}
         onNext={() => setStep((s) => s + 1)}
-        onSubmit={() => setStep(0)}
-        onCancel={() => setStep(0)}
+        onSubmit={() => (setError(""), setStep(0))}
+        onCancel={() => (setError(""), setStep(0))}
       >
         {step === 0 ? (
           <ChoiceGroup

@@ -123,10 +123,40 @@ export const Zones: Story = {
     await expect(document.activeElement?.getAttribute("role")).toBe("button");
     await userEvent.keyboard("{Escape}");
 
-    const edge = canvasElement.querySelector<SVGGElement>('[data-edge="edge-out"] .di-netgraph-edge-hit')!;
+    const gatewayNamed = () => canvas.queryByText("fw-edge", { selector: ".di-netgraph-labels text" }) !== null;
+    const named = gatewayNamed();
+    const edge = canvasElement.querySelector<SVGGElement>('[data-edge="core-backup"] .di-netgraph-edge-hit')!;
     await userEvent.click(edge);
-    await expect(args.onSelect).toHaveBeenLastCalledWith("edge-out", "edge");
-    await waitFor(() => expect(canvas.getByText("64k flows", { selector: "text" })).toBeVisible());
+    await expect(args.onSelect).toHaveBeenLastCalledWith("core-backup", "edge");
+    await waitFor(() => expect(canvas.getByText("2.4k flows", { selector: "text" })).toBeVisible());
+
+    // The label stands clear of every node and every name, and costs the gateway none.
+    const labelBox = canvasElement.querySelector(".di-netgraph-label.is-edge")!.getBoundingClientRect();
+    await expect(gatewayNamed()).toBe(named);
+    for (const other of canvasElement.querySelectorAll(".di-netgraph-hit, .di-netgraph-labels > g")) {
+      const box = other.getBoundingClientRect();
+      const over =
+        box.left < labelBox.right &&
+        labelBox.left < box.right &&
+        box.top < labelBox.bottom &&
+        labelBox.top < box.bottom;
+      await expect(over, other.parentElement?.getAttribute("aria-label") ?? other.textContent ?? "").toBe(false);
+    }
+  },
+};
+
+/** Traffic there and back, and what was denied: edges between the same two zones stand side by side, each picked on its own. */
+export const SharedPairs: Story = {
+  args: {
+    edges: [
+      ...zoneEdges,
+      { id: "servers-core", source: "servers", target: "fw-core", weight: 2400, label: "2.4k flows", directed: true },
+      { id: "out-denied", source: "outside", target: "fw-edge", label: "denied", tone: "danger", directed: true },
+    ],
+  },
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(canvasElement.querySelector('[data-edge="servers-core"] .di-netgraph-edge-hit')!);
+    await expect(args.onSelect).toHaveBeenLastCalledWith("servers-core", "edge");
   },
 };
 

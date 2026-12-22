@@ -4,7 +4,8 @@ import { useLayoutEffect, useRef, useState, type RefObject } from "react";
  * Which inline edges of a scroll frame hide content: `start` once it has
  * scrolled, `end` while more lies beyond. A frame shades only those edges,
  * so a cut-off column reads as "more this way", not as a broken layout.
- * Pass the frame's ref when the component already holds one.
+ * Followed as the frame, its children and their number change. Pass the
+ * frame's ref when the component already holds one.
  */
 export function useScrollEdges<T extends HTMLElement>(given?: RefObject<T | null>) {
   const own = useRef<T>(null);
@@ -19,13 +20,19 @@ export function useScrollEdges<T extends HTMLElement>(given?: RefObject<T | null
       const end = scrolled + el.clientWidth < el.scrollWidth - 1;
       setEdges((was) => (was.start === start && was.end === end ? was : { start, end }));
     };
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    for (const child of el.children) observer.observe(child);
+    const sizes = new ResizeObserver(measure);
+    const observe = () => [el, ...el.children].forEach((node) => sizes.observe(node));
+    observe();
+    const content = new MutationObserver(() => {
+      observe();
+      measure();
+    });
+    content.observe(el, { childList: true });
     el.addEventListener("scroll", measure, { passive: true });
     measure();
     return () => {
-      observer.disconnect();
+      sizes.disconnect();
+      content.disconnect();
       el.removeEventListener("scroll", measure);
     };
   }, [ref]);

@@ -22,8 +22,8 @@ export const AiNative: Story = {
     await expect(canvas.getByRole("heading", { name: "Resume feed.example.io?" })).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Resume" })).toHaveClass("di-btn-primary");
     await waitFor(() => expect(canvas.getByRole("button", { name: "Dismiss this receipt" })).toBeVisible());
-    const [card, confirm] = Array.from(canvasElement.querySelectorAll<HTMLElement>(".inference-grid > *"));
-    if (getComputedStyle(card.parentElement!).gridTemplateColumns.split(" ").length === 2) {
+    const [card, confirm] = Array.from(canvasElement.querySelectorAll<HTMLElement>(".di-grid > *"));
+    if (getComputedStyle(card.parentElement!).gridTemplateColumns.split(" ").length > 1) {
       await expect(Math.round(card.getBoundingClientRect().top)).toBe(Math.round(confirm.getBoundingClientRect().top));
     }
     // The receipt is read, then dismissed; the page under it is measured without it.

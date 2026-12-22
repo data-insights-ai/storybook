@@ -103,7 +103,7 @@ type Story = StoryObj<typeof meta>;
 
 const root = () => document.documentElement.getAttribute("data-density");
 const rowHeight = (canvas: ReturnType<typeof within>) =>
-  canvas.getByRole("row", { name: /registry\.example\.org/ }).getBoundingClientRect().height;
+  canvas.getByRole("row", { name: /^registry\.example\.org\b/ }).getBoundingClientRect().height;
 
 /**
  * The setting where a person makes it, and a list that follows: compact

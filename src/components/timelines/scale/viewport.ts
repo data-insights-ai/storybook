@@ -20,13 +20,6 @@ export function clampSpan(span: Span, bounds: Span): Span {
   return { start, end: start + width };
 }
 
-// The instant under the pointer stays under the pointer.
-export function zoomAround(span: Span, at: number, factor: number, bounds: Span): Span {
-  const width = Math.min(Math.max(widthOf(span) * factor, MIN_SPAN), widthOf(bounds));
-  const start = at - ((at - span.start) / widthOf(span)) * width;
-  return clampSpan({ start, end: start + width }, bounds);
-}
-
 export const panBy = (span: Span, ms: number, bounds: Span) =>
   clampSpan({ start: span.start + ms, end: span.end + ms }, bounds);
 

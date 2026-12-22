@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from "react";
 import { fitView, zoomAt, type Box, type FitLimits, type View } from "./viewport";
 
 // A press has to travel this far before it pans instead of clicking.
@@ -87,8 +87,18 @@ export function usePanZoom<E extends HTMLElement | SVGSVGElement = SVGSVGElement
     }
   };
 
+  const end = (event: PointerEvent<E>) => {
+    pointers.current.delete(event.pointerId);
+    gesture.current = null;
+  };
+
   const onPointerMove = (event: PointerEvent<E>) => {
     if (!pointers.current.has(event.pointerId)) {
+      return;
+    }
+    // A mouse released outside the frame before the pan captured it comes back with no button held.
+    if (event.pointerType === "mouse" && event.buttons === 0) {
+      end(event);
       return;
     }
     const point = pointOf(event);
@@ -118,18 +128,13 @@ export function usePanZoom<E extends HTMLElement | SVGSVGElement = SVGSVGElement
     }
   };
 
-  const end = (event: PointerEvent<E>) => {
-    pointers.current.delete(event.pointerId);
-    gesture.current = null;
-  };
-
   return {
     ref: setElement,
     view,
     show,
     fit: () => setMoved(null),
-    /** Whether the press that ends in this click moved the view; a click after a pan selects nothing. */
-    wasDrag: () => dragged.current,
+    /** Whether the press that ends in this click moved the view; a click without a press (a screen reader's) never did. */
+    wasDrag: (click: MouseEvent) => dragged.current && click.detail > 0,
     handlers: { onPointerDown, onPointerMove, onPointerUp: end, onPointerCancel: end },
   };
 }

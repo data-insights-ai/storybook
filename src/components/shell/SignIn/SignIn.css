@@ -42,16 +42,24 @@
     height: auto;
   }
 
+  /* The sheet of the nearest themed region, as the tokens resolve: the variables are set where the theme is. */
+  :root,
+  [data-theme="light"] {
+    --di-login-logo-day: block;
+    --di-login-logo-night: none;
+  }
+
+  [data-theme="dark"] {
+    --di-login-logo-day: none;
+    --di-login-logo-night: block;
+  }
+
+  .di-login-logo-day {
+    display: var(--di-login-logo-day);
+  }
+
   .di-login-logo-night {
-    display: none;
-  }
-
-  [data-theme="dark"] .di-login-logo-day {
-    display: none;
-  }
-
-  [data-theme="dark"] .di-login-logo-night {
-    display: block;
+    display: var(--di-login-logo-night);
   }
 
   .di-login-version {
@@ -130,7 +138,8 @@
     display: flex;
     flex-wrap: wrap;
     row-gap: var(--di-gap-4);
-    margin: 0 0 0 calc(-1 * var(--di-login-foot-sep));
+    margin: 0;
+    margin-inline-start: calc(-1 * var(--di-login-foot-sep));
     padding: 0;
     list-style: none;
     clip-path: inset(0 0 0 var(--di-login-foot-sep));

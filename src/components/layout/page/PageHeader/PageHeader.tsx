@@ -110,8 +110,9 @@ export function PageHeaderFacts({ children }: { children: ReactNode }) {
 /**
  * As of when, from where, how many: facts in the mono track that break
  * only between items. At the right of the name on a wide header, under it
- * on a narrow one. A string is split at " · "; a count with its pill, or a
- * `SealValue`, goes in as it is.
+ * on a narrow one. A sentence is split at " · ", with values in it or not
+ * ("As of {date} · {count} sources"); an array is one item per string; a
+ * count with its pill, or a `SealValue`, goes in as it is.
  */
 export function PageHeaderMeta({ children }: { children: ReactNode }) {
   const items = metaItems(children);
@@ -120,6 +121,10 @@ export function PageHeaderMeta({ children }: { children: ReactNode }) {
 
 function metaItems(children: ReactNode): string | string[] | undefined {
   if (typeof children === "string") return children;
-  if (Array.isArray(children) && children.every((child) => typeof child === "string")) return children as string[];
-  return undefined;
+  if (!Array.isArray(children) || children.some((child) => typeof child === "object" && child !== null))
+    return undefined;
+  const words = children.filter((child) => typeof child === "string" || typeof child === "number").map(String);
+  // JSX hands a sentence with values in it over in pieces; their spaces and separators tell them from a list of items.
+  const pieces = words.some((word) => word !== word.trim() || word.includes(" · "));
+  return pieces ? words.join("").trim() : words;
 }

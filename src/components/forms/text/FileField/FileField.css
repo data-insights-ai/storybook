@@ -19,7 +19,8 @@
   }
 
   /* A file held over the area: the place it lands is selected. */
-  .di-file-drop.is-dragging {
+  .di-file-drop.is-dragging,
+  .di-file-row.is-dragging {
     border-color: var(--di-select);
     background: var(--di-bg-selected);
   }

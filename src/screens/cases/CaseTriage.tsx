@@ -209,7 +209,7 @@ function CaseFour({ record }: { record: CaseRow }) {
           </TableHead>
           <TableBody>
             {caseFour.signals.map((signal) => (
-              <TableRow key={signal.at}>
+              <TableRow key={signal.id}>
                 <TableCell mono>{signal.at}</TableCell>
                 <TableCell label="Severity">
                   <SeverityMark level={signal.severity} label={severityWords[signal.severity]} />

@@ -16,7 +16,7 @@ const anchorable = () => typeof CSS !== "undefined" && CSS.supports("position-ar
  * ancestors give it. Either way a script chooses the side with room, below
  * or above (beside, for `beside`), and limits the plane to the room there,
  * on opening, when the window or the visible viewport (an on-screen
- * keyboard) changes, when the page scrolls and when the plane's own size
+ * keyboard) changes or moves, when the page scrolls and when the plane's own size
  * changes, as a submenu or a new item changes it. Returns the side chosen.
  */
 export function usePlane({
@@ -57,6 +57,7 @@ export function usePlane({
       const viewport = {
         width: document.documentElement.clientWidth,
         height: window.visualViewport?.height ?? window.innerHeight,
+        top: window.visualViewport?.offsetTop ?? 0,
       };
       const bounds = planeBounds(beside ? null : against, viewport.width);
       plane.style.setProperty("--di-plane-room", `${bounds.right - bounds.left}px`);
@@ -86,12 +87,14 @@ export function usePlane({
     window.addEventListener("scroll", measure, { capture: true, passive: true });
     window.addEventListener("resize", measure);
     window.visualViewport?.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("scroll", measure);
     return () => {
       cancelAnimationFrame(frame);
       resized.disconnect();
       window.removeEventListener("scroll", measure, { capture: true });
       window.removeEventListener("resize", measure);
       window.visualViewport?.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("scroll", measure);
       if (against.style.getPropertyValue("anchor-name") === name) against.style.removeProperty("anchor-name");
     };
   }, [open, trigger, anchor, plane, container, align, beside, name]);

@@ -78,4 +78,15 @@
     background: var(--di-severity-critical-bg);
     color: var(--di-severity-critical-fg);
   }
+
+  /* Forced colours drop every ground: the steps are drawn in system colours. */
+  @media (forced-colors: active) {
+    .di-sev-step {
+      border: 1px solid CanvasText;
+    }
+
+    .di-sev-step.is-on {
+      background: CanvasText;
+    }
+  }
 }

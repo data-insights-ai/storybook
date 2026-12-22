@@ -109,18 +109,18 @@
     outline: none;
   }
 
+  .di-tag.is-inferred {
+    border-color: var(--di-mark-border);
+    background: var(--di-mark-surface);
+    color: var(--di-mark-ink);
+  }
+
   /* Set: the one selection look, the tint inside a 2px navy selection edge, never a second outline. */
   .di-tag.is-pressed {
     border-color: var(--di-choice-selected-edge);
     background: var(--di-choice-selected-bg);
     box-shadow: inset 0 0 0 1px var(--di-choice-selected-edge);
     color: var(--di-choice-selected-fg);
-  }
-
-  .di-tag.is-inferred {
-    border-color: var(--di-mark-border);
-    background: var(--di-mark-surface);
-    color: var(--di-mark-ink);
   }
 
   /*
@@ -216,6 +216,19 @@
 
   .di-tag-list.is-compact .di-tag-more {
     flex: none;
+  }
+
+  /* On a touch screen the list's clip reaches past its line, so the count that opens the rest keeps its whole target. */
+  @media (pointer: coarse) {
+    .di-tag-list.is-compact:has(> button.di-tag-more) {
+      --di-tag-reach: calc((var(--di-target) - var(--di-target-min)) / 2);
+      margin-block: calc(-1 * var(--di-tag-reach));
+      padding-block: var(--di-tag-reach);
+    }
+
+    .di-tag-list.is-compact button.di-tag-more {
+      overflow: visible;
+    }
   }
 
   .di-tag-more {

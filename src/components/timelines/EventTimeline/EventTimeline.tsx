@@ -30,7 +30,7 @@ import { Overview } from "./navigation/Overview";
 import { useGestures } from "./navigation/useGestures";
 import type { TimelineNavigation } from "./navigation/useTimelineView";
 import { activityOf, brokenScaleOf, clockFormats, gapsBetween, ticksAcross } from "../scale";
-import { zoomAround, type Span } from "../scale";
+import { zoomAt, zoomMiddle, type Plot, type Span } from "../scale";
 import { barAt, declaredBars, drawnSeries, seriesColor, seriesOrder, totalOf } from "../series";
 import type {
   TimelineBar,
@@ -79,6 +79,12 @@ const ReadoutPlace = createContext<{ x: number; plot: number } | null>(null);
  * two slashes and the stretch shaded, in the view and in the overview alike.
  * The stretches either side keep one rate, so their bars stay comparable;
  * `continuous` keeps every hour as wide as every other.
+ *
+ * Picking an event and the readout are for the pointer: the plot's keys move
+ * and zoom the view and reach no single event. Beside the timeline a product
+ * offers the same events in a `DataTable`, narrowed to the view that
+ * `onSettle` reports, or its episodes as the rows of a `TimelineSummary`,
+ * where the keyboard and a screen reader read and open them.
  *
  * Drawn here rather than with `Chart`: Recharts zooms by index, not by
  * time, and cannot pan, pinch or redraw at the rate a gesture asks for.
@@ -148,6 +154,7 @@ export function EventTimeline({
   axis?: "broken" | "continuous";
   activeEventId?: string;
   onHoverChange?: (target: TimelineTarget | null) => void;
+  /** A click or a tap on an event; the keyboard's way to it is a list the product offers beside the plot. */
   onEventPick?: (event: TimelineEvent) => void;
   /** `EventTimelineMeta` and `EventTimelineReadout`, both optional. */
   children?: ReactNode;
@@ -155,8 +162,13 @@ export function EventTimeline({
   const id = useId();
   const series = useMemo(() => drawnSeries(declared, "EventTimeline"), [declared]);
   const order = useMemo(() => seriesOrder(series), [series]);
+  const laneOf = useMemo(() => new Map(lanes.map((lane, i) => [lane.id, i])), [lanes]);
+  const laned = lanes.length > 0;
   // What is not drawn is not picked, hovered or counted either.
-  const events = useMemo(() => given?.filter((e) => order.has(e.series)), [given, order]);
+  const events = useMemo(
+    () => given?.filter((e) => order.has(e.series) && (!laned || (e.lane !== undefined && laneOf.has(e.lane)))),
+    [given, order, laned, laneOf],
+  );
   const bars = useMemo(() => declaredBars(givenBars, order), [givenBars, order]);
   const overviewBars = useMemo(() => declaredBars(givenOverview, order), [givenOverview, order]);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -202,27 +214,38 @@ export function EventTimeline({
     }),
   );
 
-  const pick = (px: number) => {
-    const at = scale.at(px);
+  const markTop = score ? SCORE_H + GAP : 0;
+  const waveTop = markTop + markRows * MARK_BAND;
+  const laneAt = (py: number) => (laned ? lanes[Math.floor((py - waveTop) / LANE_H)]?.id : undefined);
+
+  const plot: Plot = { px: plotPx, gaps, bounds };
+  const pick = (px: number, py: number) => {
+    // The plot under the loading veil is stale; beside it there is only the score's scale.
+    if (loading || px < 0 || px > plotPx) {
+      return false;
+    }
     if (events) {
-      const hit = nearestEvent(events, scale, px, PICK_PX);
+      const hit = nearestEvent(events, scale, px, PICK_PX, laneAt(py));
       if (hit) {
         onEventPick?.(hit);
       }
-    } else if (barAt(givenBars, at, order)) {
-      change(zoomAround(view, at, 0.25, bounds), true);
+      return hit !== undefined;
     }
+    if (!barAt(givenBars, scale.at(px), order)) {
+      return false;
+    }
+    change(zoomAt(view, px, 0.25, plot), true);
+    return true;
   };
   const { ref: stageRef, ...gestures } = useGestures<HTMLDivElement>({
     view,
-    bounds,
-    plotPx,
-    scaleOf: (span) => brokenScaleOf(span, plotPx, gaps),
+    plot,
     onView: change,
     onPick: pick,
   });
 
-  const hoverPx = gestures.hover !== null && gestures.hover >= 0 && gestures.hover <= plotPx ? gestures.hover : null;
+  const hoverPx = gestures.hover && gestures.hover.x >= 0 && gestures.hover.x <= plotPx ? gestures.hover.x : null;
+  const hoverLane = gestures.hover ? laneAt(gestures.hover.y) : undefined;
   const target = useMemo((): TimelineTarget | null => {
     if (hoverPx === null || gestures.brush || loading) {
       return null;
@@ -230,12 +253,12 @@ export function EventTimeline({
     const at = scale.at(hoverPx);
     const scored = { at, score: score ? valueAt(score.points, at) : undefined };
     if (events) {
-      const event = nearestEvent(events, scale, hoverPx, PICK_PX);
+      const event = nearestEvent(events, scale, hoverPx, PICK_PX, hoverLane);
       return event ? { ...scored, kind: "event", event } : { ...scored, kind: "gap" };
     }
     const bar = barAt(givenBars, at, order);
     return bar ? { ...scored, kind: "bar", bar } : { ...scored, kind: "gap" };
-  }, [hoverPx, gestures.brush, loading, scale, score, events, givenBars, order]);
+  }, [hoverPx, hoverLane, gestures.brush, loading, scale, score, events, givenBars, order]);
 
   // Reported when what is under the pointer changes, not on every render that rebuilds it.
   const hoverKey = !target
@@ -259,17 +282,13 @@ export function EventTimeline({
   const meta = slots.find((c) => c.type === EventTimelineMeta);
   const readout = slots.find((c) => c.type === EventTimelineReadout);
 
-  const markTop = score ? SCORE_H + GAP : 0;
-  const waveTop = markTop + markRows * MARK_BAND;
-  const laned = lanes.length > 0;
   const plotH = laned ? lanes.length * LANE_H : WAVE_H;
   const mid = waveTop + WAVE_H / 2;
   const half = WAVE_H / 2 - 4;
   const axisTop = waveTop + plotH + GAP + 4;
-  const laneOf = new Map(lanes.map((lane, i) => [lane.id, i]));
-  const highlighted = events?.filter(
-    (e) => e.id === activeEventId || (target?.kind === "event" && target.event.id === e.id),
-  );
+  const highlighted = events
+    ?.filter((e) => e.id === activeEventId || (target?.kind === "event" && target.event.id === e.id))
+    .filter((e) => scale.x(e.at) >= 0 && scale.x(e.at) <= plotPx);
 
   return (
     <section className="di-timeline" aria-labelledby={`${id}-title`}>
@@ -280,6 +299,7 @@ export function EventTimeline({
         {meta}
         <Controls
           navigation={navigation}
+          onZoom={(factor) => change(zoomMiddle(view, factor, plot), true)}
           labels={{
             zoomIn: zoomInLabel,
             zoomOut: zoomOutLabel,

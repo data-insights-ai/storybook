@@ -55,13 +55,14 @@ export function FigureRow({
       }
     };
     arrange(true);
-    const observer = new ResizeObserver(() => arrange());
-    observer.observe(element);
+    // jsdom, where product tests render, has none.
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(() => arrange());
+    observer?.observe(element);
     const fonts = element.ownerDocument.fonts;
     const again = () => arrange(true);
     fonts?.addEventListener("loadingdone", again);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
       fonts?.removeEventListener("loadingdone", again);
     };
   }, [children]);

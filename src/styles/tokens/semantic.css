@@ -76,7 +76,7 @@
     --di-text-on-one: var(--di-navy-900);
     --di-one-glow: 0 0 0 4px rgba(201, 162, 74, 0.16), 0 12px 32px -12px rgba(122, 92, 14, 0.35);
 
-    /* Selection and focus are the navy family: navy-700 in daylight (8:1 on the chrome, 8.2:1 on the selection tint), its light step after dark. */
+    /* Selection and focus are the navy family: navy-700 in daylight (7.3:1 on the chrome, 8.1:1 on the selection tint), its light step after dark. */
     --di-select: var(--di-navy-700);
     --di-focus: var(--di-navy-700);
     /*
@@ -103,7 +103,7 @@
     --di-chart-band: rgba(10, 31, 68, 0.08);
     --di-chart-warn: var(--di-severity-medium-day);
     --di-chart-danger: var(--di-severity-critical-day);
-    /* What a reading is measured against: a lighter step of the navy family, 2.8:1 from the series and 5.7:1 on the surface. */
+    /* What a reading is measured against: a lighter step of the navy family, 2.8:1 from the series and 5.8:1 on the surface. */
     --di-chart-compare: var(--di-navy-400);
     /* Routine marks on a timeline: the series ink mixed into the surface, not an opacity, so it keeps 3:1 there and on a track. Declared per theme, so it resolves against that theme's surface. */
     --di-chart-routine: color-mix(in srgb, var(--di-chart-series) 55%, var(--di-bg-surface));
@@ -292,7 +292,7 @@
 
     --di-chart-series: var(--di-night-ink);
     --di-chart-highlight: var(--di-gold-400);
-    --di-chart-baseline: rgba(168, 182, 210, 0.36);
+    --di-chart-baseline: var(--di-slate-night-500);
     --di-chart-muted: rgba(168, 182, 210, 0.18);
     --di-chart-muted-strong: rgba(168, 182, 210, 0.36);
     --di-chart-band: rgba(242, 240, 230, 0.1);
@@ -400,13 +400,14 @@
    * product's signature chart — maps the record mark and the chart's
    * series back to the seal's gold. The chart's highlight, gold elsewhere,
    * takes the text's ink there, so the one value still differs from every
-   * series. Repeated on a themed
-   * region inside it, which would otherwise redeclare the neutral mark.
-   * `data-brand="false"` opts a region out. A portal (a tooltip, a menu, a
-   * popover) renders outside the region and so draws the neutral mark.
+   * series. Repeated on a themed region inside it, which would otherwise
+   * redeclare the neutral mark. `data-brand="false"` takes a region inside
+   * it out again, in the neutral roles of its theme. A portal (a tooltip, a
+   * menu, a popover) renders outside the region and so draws the neutral
+   * mark. `:where` keeps the two at the weight of a theme, so the later wins.
    */
-  [data-brand]:not([data-brand="false"]),
-  [data-brand]:not([data-brand="false"]) [data-theme] {
+  [data-brand],
+  :where([data-brand]) [data-theme] {
     --di-mark: var(--di-seal);
     --di-chart-series: var(--di-seal-ink);
     --di-chart-highlight: var(--di-text);
@@ -416,6 +417,19 @@
     --di-mark-ink: var(--di-ai-ink);
     --di-text-on-mark: var(--di-text-on-seal);
     --di-inverse-mark: var(--di-inverse-seal);
+  }
+
+  [data-brand="false"],
+  :where([data-brand="false"]) [data-theme] {
+    --di-mark: var(--di-text-muted);
+    --di-chart-series: var(--di-text);
+    --di-chart-highlight: var(--di-one);
+    --di-mark-ring: var(--di-text-subtle);
+    --di-mark-surface: var(--di-bg-row-hover);
+    --di-mark-border: var(--di-border-strong);
+    --di-mark-ink: var(--di-text-muted);
+    --di-text-on-mark: var(--di-text-on-strong);
+    --di-inverse-mark: var(--di-inverse-muted);
   }
 
   /*

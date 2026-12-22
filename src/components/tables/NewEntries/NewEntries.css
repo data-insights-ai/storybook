@@ -5,18 +5,18 @@
     left: 50%;
     z-index: 3;
     translate: -50% 0;
-    animation: di-new-entries-in var(--di-duration-slow) var(--di-ease) both;
   }
 
   .di-new-entries .di-btn {
     border-radius: var(--di-radius-pill);
     box-shadow: var(--di-shadow-plane);
+    animation: di-new-entries-in var(--di-duration-slow) var(--di-ease) both;
   }
 
   @keyframes di-new-entries-in {
     from {
       opacity: 0;
-      translate: -50% calc(-1 * var(--di-gap-4));
+      translate: 0 calc(-1 * var(--di-gap-4));
     }
   }
 }

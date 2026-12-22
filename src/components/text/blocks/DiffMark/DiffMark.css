@@ -29,6 +29,13 @@
     margin-block-end: 0;
   }
 
+  /* Forced colours drop the washes: a line round the added side tells it from the text about it and from the removed side. */
+  @media (forced-colors: active) {
+    .di-diff-mark.is-added {
+      border: 1px solid CanvasText;
+    }
+  }
+
   .di-diff-line {
     display: flex;
     gap: var(--di-gap-6);

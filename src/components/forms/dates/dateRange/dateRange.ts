@@ -25,8 +25,11 @@ function isPreset(value: unknown): value is DateRangePreset {
   return typeof value === "string" && (dateRangePresets as readonly string[]).includes(value);
 }
 
+/* `Date.parse` reads more than ISO 8601, and each engine something else. */
+const iso = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+
 function instant(value: unknown): string | undefined {
-  if (typeof value !== "string" || value === "") return undefined;
+  if (typeof value !== "string" || !iso.test(value)) return undefined;
   const ms = Date.parse(value);
   return Number.isNaN(ms) ? undefined : new Date(ms).toISOString();
 }

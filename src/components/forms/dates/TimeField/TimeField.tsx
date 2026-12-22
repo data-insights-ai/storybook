@@ -12,7 +12,7 @@ import "../DateField/DateField.css";
 /**
  * A time of day in hours and minutes, typed in segments: 24 or 12 hours as
  * the `locale` writes them, arrows step a segment. The value is `HH:MM` in
- * 24 hours, or empty, as a native time input gives it, so it can replace one.
+ * 24 hours, or empty, as a native time input gives it. Enter submits the form.
  */
 export function TimeField({
   id,
@@ -34,7 +34,10 @@ export function TimeField({
 }: {
   id: string;
   label: string;
-  /** `HH:MM` in 24 hours, or empty. */
+  /**
+   * `HH:MM` in 24 hours, or empty. A half-typed time is empty too, so setting the value to empty again leaves its
+   * segments: a form's reset gives the field a new `key`.
+   */
   value: string;
   onChange: (value: string) => void;
   /** BCP 47 language tag; it decides between 24 and 12 hours. */
@@ -50,6 +53,7 @@ export function TimeField({
   hideLabel?: boolean;
   disabled?: boolean;
   readOnly?: boolean;
+  /** Marks the label and is read out. A native form does not check it: the product does, and shows the error as the hint. */
   required?: boolean;
   /** What a screen reader says for an empty segment; `emptySegmentLabels` has it in English, German and Spanish. */
   emptyLabel?: string;

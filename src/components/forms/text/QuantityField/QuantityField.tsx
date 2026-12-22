@@ -7,10 +7,16 @@ import { FieldLabel } from "../../field/FieldLabel";
 import "../../field/Field/Field.css";
 import "./QuantityField.css";
 
+const whole = /^\s*-?\d+\s*$/;
+
+/** A value that is no number stands as an empty field. */
+const written = (value: number) => (Number.isNaN(value) ? "" : String(value));
+
 /**
  * A whole number between `min` and `max`, stepped with − and + or typed.
  * Only a valid number reaches `onChange`; while the typed text is not one,
- * the field shows `invalidHint` and keeps the last valid value. In a table
+ * the field shows `invalidHint`, keeps the last valid value and does not
+ * submit its form on Enter. In a table
  * whose column already names the value, `hideLabel` keeps the label for
  * screen readers only.
  */
@@ -53,19 +59,23 @@ export function QuantityField({
   disabled?: boolean;
   className?: string;
 }) {
-  const [text, setText] = useState(String(value));
+  const [text, setText] = useState(written(value));
   const [seen, setSeen] = useState(value);
-  if (value !== seen) {
+  if (!Object.is(value, seen)) {
     setSeen(value);
-    setText(String(value));
+    setText(written(value));
   }
 
-  const parsed = /^\s*\d+\s*$/.test(text) ? Number(text) : NaN;
-  const valid = Number.isInteger(parsed) && parsed >= min && parsed <= max;
+  const accepts = (typed: string) => whole.test(typed) && Number(typed) >= min && Number(typed) <= max;
+  const valid = accepts(text);
   const line = valid ? hint : invalidHint;
   const tone = valid ? hintTone : "error";
   const invalid = line !== "" && tone === "error";
-  const set = (n: number) => onChange(Math.min(max, Math.max(min, n)));
+  const step = (by: number) => {
+    const next = Number.isNaN(value) ? min : Math.min(max, Math.max(min, value + by));
+    setText(String(next));
+    if (next !== value) onChange(next);
+  };
 
   return (
     <div className={cx("di-field", "di-quantity", className)}>
@@ -76,8 +86,10 @@ export function QuantityField({
           className="di-quantity-step"
           aria-label={decrementLabel}
           aria-controls={id}
-          disabled={disabled || value <= min}
-          onClick={() => set(value - 1)}
+          disabled={disabled}
+          // Not `disabled`: the press that reaches the limit would lose the focus.
+          aria-disabled={value <= min || undefined}
+          onClick={() => step(-1)}
         >
           <Minus aria-hidden />
         </button>
@@ -88,7 +100,7 @@ export function QuantityField({
           role="spinbutton"
           aria-valuemin={min}
           aria-valuemax={max}
-          aria-valuenow={value}
+          aria-valuenow={Number.isNaN(value) ? undefined : value}
           aria-invalid={invalid || undefined}
           aria-required={required || undefined}
           aria-describedby={line === "" ? undefined : `${id}-hint`}
@@ -96,18 +108,17 @@ export function QuantityField({
           value={text}
           onChange={(e) => {
             setText(e.target.value);
-            const n = Number(e.target.value);
-            if (/^\s*\d+\s*$/.test(e.target.value) && n >= min && n <= max) onChange(n);
+            if (accepts(e.target.value)) onChange(Number(e.target.value));
           }}
-          onBlur={() => setText(String(value))}
+          onBlur={() => setText(written(value))}
           onKeyDown={(e) => {
             if (e.key === "ArrowUp") {
               e.preventDefault();
-              set(value + 1);
+              step(1);
             } else if (e.key === "ArrowDown") {
               e.preventDefault();
-              set(value - 1);
-            }
+              step(-1);
+            } else if (e.key === "Enter" && !valid) e.preventDefault();
           }}
         />
         <button
@@ -115,8 +126,9 @@ export function QuantityField({
           className="di-quantity-step"
           aria-label={incrementLabel}
           aria-controls={id}
-          disabled={disabled || value >= max}
-          onClick={() => set(value + 1)}
+          disabled={disabled}
+          aria-disabled={value >= max || undefined}
+          onClick={() => step(1)}
         >
           <Plus aria-hidden />
         </button>

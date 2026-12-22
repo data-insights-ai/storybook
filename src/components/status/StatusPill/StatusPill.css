@@ -43,4 +43,10 @@
     width: var(--di-icon-xs);
     height: var(--di-icon-xs);
   }
+
+  @media (forced-colors: active) {
+    .di-pill-dot:not(.di-pill-dot-inferred) {
+      background: CanvasText;
+    }
+  }
 }

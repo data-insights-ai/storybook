@@ -15,19 +15,21 @@ import { CreateFlow } from "../../../forms/CreateFlow";
 import { ChoiceGroup } from "../../../forms/choice/ChoiceGroup";
 import { TextField } from "../../../forms/text/TextField";
 
-let root: Root | undefined;
+const roots: Root[] = [];
 
 function show(node: React.ReactNode) {
   const host = document.createElement("div");
   host.style.display = "flex";
   document.body.append(host);
-  root = createRoot(host);
-  flushSync(() => root!.render(node));
+  const root = createRoot(host);
+  roots.push(root);
+  flushSync(() => root.render(node));
   return host;
 }
 
 afterEach(() => {
-  root?.unmount();
+  // Every root, or one left behind draws its dialog into the next test's body when the window changes.
+  for (const root of roots.splice(0)) root.unmount();
   document.body.replaceChildren();
 });
 
@@ -145,7 +147,7 @@ describe("large screens", () => {
     expect(rail.width).toBe(320);
     expect(rail.left).toBeGreaterThan(table.right);
     expect(Math.round(rail.right)).toBe(2560 - 48);
-    expect(host.querySelector("dialog")).toBeNull();
+    expect(document.querySelector("dialog")).toBeNull();
   });
 
   test("at 2560px the side column starts level with the content, below the header", async () => {
@@ -422,7 +424,7 @@ describe("large screens", () => {
     const opener = host.querySelector(".opener")!;
     press(opener);
     expect(docked(host)).toBeNull();
-    expect(host.querySelector<HTMLDialogElement>("dialog.di-dialog")!.open).toBe(true);
+    expect(document.querySelector<HTMLDialogElement>("dialog.di-dialog")!.open).toBe(true);
     expect(opener.hasAttribute("aria-expanded")).toBe(false);
   });
 
@@ -559,7 +561,7 @@ describe("large screens", () => {
       </AppShellContent>,
     );
     expect(host.querySelector(".di-dialog-docked")).toBeNull();
-    expect(host.querySelector<HTMLDialogElement>("dialog.di-dialog")!.open).toBe(true);
+    expect(document.querySelector<HTMLDialogElement>("dialog.di-dialog")!.open).toBe(true);
   });
 
   test("at 2560px an overview takes the whole frame", async () => {
@@ -636,7 +638,7 @@ describe("regressions below", () => {
     await page.viewport(1920, 1080);
     const host = list(3, true);
     expect(host.querySelector(".di-dialog-docked")).toBeNull();
-    expect(host.querySelector<HTMLDialogElement>("dialog.di-dialog")!.open).toBe(true);
+    expect(document.querySelector<HTMLDialogElement>("dialog.di-dialog")!.open).toBe(true);
     expect(box(host.querySelector(".di-table")).width).toBe(1920 - 64);
   });
 
@@ -644,7 +646,7 @@ describe("regressions below", () => {
     await page.viewport(1024, 768);
     const host = list(3, true);
     expect(host.querySelector(".di-dialog-docked")).toBeNull();
-    expect(host.querySelector<HTMLDialogElement>("dialog.di-dialog")!.open).toBe(true);
+    expect(document.querySelector<HTMLDialogElement>("dialog.di-dialog")!.open).toBe(true);
     expect(box(host.querySelector(".di-table")).width).toBe(1024 - 48);
   });
 

@@ -61,16 +61,50 @@ export const MemberOpen: Story = {
   },
 };
 
-/** The search found nothing: the table gives way to one message with the way back. */
+/**
+ * On a wide screen the member stands beside the list, and the list stays in use: another row, pressed while a role
+ * is being edited, shows its own member, reading, and its form starts from its own role. Removing a member ends the edit.
+ */
+export const AnotherMember: Story = {
+  name: "Another member while editing",
+  parameters: {
+    viewport: { options: { wide: { name: "Wide", styles: { width: "2560px", height: "1080px" }, type: "desktop" } } },
+  },
+  tags: ["pinned-viewport"],
+  globals: { viewport: { value: "wide", isRotated: false } },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const row = (name: string) => body.getByRole("row", { name: new RegExp(name) });
+    const edit = async () => userEvent.click(await body.findByRole("button", { name: "Edit" }));
+    await userEvent.click(row("Jonas Brandt"));
+    await edit();
+    await userEvent.selectOptions(body.getByLabelText("Role"), "owner");
+    await userEvent.click(row("Mira Kern"));
+    await expect(body.getByRole("region", { name: "Mira Kern" })).toBeVisible();
+    await expect(body.queryByLabelText("Role")).toBeNull();
+    await edit();
+    await expect(body.getByLabelText("Role")).toHaveValue("member");
+
+    await userEvent.click(body.getByRole("button", { name: "Remove from organization" }));
+    await userEvent.click(await body.findByRole("button", { name: "Remove member" }));
+    await waitFor(() => expect(body.queryByRole("region", { name: "Mira Kern" })).toBeNull());
+    await userEvent.click(row("Jonas Brandt"));
+    // The panel fades in.
+    await waitFor(() => expect(body.getByRole("button", { name: "Edit" })).toBeVisible());
+  },
+};
+
+/** The search found nothing: the table keeps its head and says so, with the way back. */
 export const NoMatch: Story = {
   name: "No match",
   args: { query: "zander" },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("status")).toHaveTextContent("No member matches.");
-    await expect(canvas.queryByRole("table")).toBeNull();
+    await expect(canvas.getByRole("columnheader", { name: "Name" })).toBeVisible();
+    await expect(canvas.queryByText(/of 0 members/)).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
-    await expect(canvas.getByRole("table")).toBeVisible();
+    await expect(canvas.getByText("1–6 of 8 members")).toBeVisible();
   },
 };
 

@@ -19,7 +19,7 @@ installing the package, not just to the converter.
   There is no config knob for the types root. It also makes the package visible
   to `moduleResolution: node` consumers.
 - **`scripts/build-styles.mjs` prepends `@layer tokens, base, components,
-  overrides;` to every `dist/lib/components/*.css`.** Layer order is fixed by the
+  overrides;` to every `dist/lib/components/**/*.css`.** Layer order is fixed by the
   **first** `@layer` statement a document sees. Each component sheet opens with
   `@layer components {`, so if the order statement only lives in `src/styles/styles.css`,
   a document that loads component CSS first registers `components` first and
@@ -34,17 +34,16 @@ installing the package, not just to the converter.
   disappears from `src/styles/styles.css`, so the two cannot drift.
   Do not try to fix this from `cfg.cssEntry` — the converter always *appends*
   it after the bundled CSS, so it can never reach the front from there.
-- **`FieldHint.tsx` does `import "./Field.css"`.** `.di-field-hint` is defined in
-  `Field.css`, which only TextField / Select / SearchField
-  import, so a product tree-shaking `FieldHint` shipped it unstyled.
-  Audited once: it was the only one. A naive scan also flags DataTable, Notice
-  (`di-mono`) and Seal (`di-tick-rule`) — false positives, those classes live in
-  `base.css`, which always ships. Scan `src/components/**/*.css` only.
+- **`FieldHint.tsx` imports `../Field/Field.css`.** `.di-field-hint` is defined
+  there and the fields import it for themselves, so without this a product
+  that tree-shakes to `FieldHint` ships it unstyled. A naive scan for the same gap
+  flags DataTable and Notice (`di-mono`) and Seal (`di-tick-rule`) — false
+  positives, those classes live in `base.css`, which always ships. Scan `src/components/**/*.css` only.
 
-`cfg.buildCmd` is `pnpm build`, which runs `pnpm lint:tokens` **first**. A sync
-dying in `stages.build` with a list of `space` / `radius` / `type` / `colour` /
-`layer` / `api` problems is the design-system lint, not the converter. Fix the
-values.
+`cfg.buildCmd` is `pnpm build`, which runs `lint:structure` and `lint:tokens` before
+the library build. A sync dying in `stages.build` with a list of findings from
+either is the design-system lint, not the converter. Fix what it names
+([Checks](../docs/reference/checks.md)).
 
 ## Load-bearing in `config.json`
 
@@ -59,9 +58,7 @@ values.
   built by the preview's copy and renders **nothing, silently** — no page error,
   no `[RENDER]` failure, and the render check still passes because the wrapper
   and its aria-label mount at the right size. Only the `<svg>` is missing.
-  Measured when it was found: `_preview/Chart.js` was **1,010,288 bytes** with the
-  second copy and **16,764** with `extraEntries` set. The direct importer was
-  `src/foundations/guide/BrandCharts.tsx`.
+  The direct importer is `src/components/charts/Chart/Chart.stories.tsx`.
   Expected warning, do **not** act on it: `[EXPORT_COLLISION] recharts exports
   1 name(s) the main package also exports: Tooltip`. The DS `Tooltip` wins,
   which is right — no story imports recharts' `Tooltip`. Do **not** apply the
@@ -72,34 +69,23 @@ values.
   directly needs this, or the duplicate instance breaks anything inspecting
   child component types.
 - **`titleMap` keys are title SEGMENTS, not full titles**, and the card group is
-  the segment *before* the matched one — `Overlays/Dialog` → export
-  `Dialog`, group `overlays`. Since 2026-10-29 every title ends in its
-  meta component's name, so the six title renames were removed.
-  Since the 2026-10-30 group move a title is `Group/Component`, or
-  `Group/Sub/Component` in Forms, Text (`Blocks`) and Layout (`Page`, `Arrange`),
-  so those cards group under the sub-folder.
-  `AppShell→Console` was **removed 2026-10-16**: `Patterns/AppShell` became the
-  slot-based `AppShell` a product renders (meta `component: AppShell`), and
-  `Console` is now the Storybook-window variant no product renders and no story
-  owns. The card is `AppShell`. Since 0.10.0 `Console` and `ConsoleFrame` live in
-  `.storybook/console/Console.tsx`, outside the bundle.
-  `null` excludes: `Foundations/*` (Start here, Color, Type, Space and shape,
-  Our look, Logo — doc pages with no component) and every `Patterns/*` story (Architecture, Case
-  triage, Coverage, Create flow, Detail page, Inference, List page, Login,
-  Organization home, Register, Security overview, Settings, Watchlist).
-  **A new Foundations story or pattern needs a new null**, or it gets scanned
-  as a component. The converter's source is not in this repo; the check is
-  that every `Foundations/*` and `Patterns/*` story title's last segment is a
-  key here.
-- **`guidelinesGlob: ["src/foundations/**/*.mdx"]`** matches nothing since 2026-10-30: every
-  Foundations page is a story now (so the story tests check it), excluded by a `null` above. The
-  guidelines a design agent reads are `conventions.md` (`readmeHeader`).
-- **`dtsPropsFor.Button`** — see the union note under Tool limitations.
+  the segment *before* the matched one: `Overlays/Dialog` → export `Dialog`,
+  group `overlays`. A component's title ends in its name and mirrors its folder
+  (`lint:structure`), so no component needs a key; one in a sub-folder
+  (`Forms/Dates/DateField`) groups under the sub-folder.
+  `null` excludes a title that is no component: every `Foundations/*` page and
+  every `Patterns/*` screen. **A new one needs a new `null`**, or it gets scanned
+  as a component. The converter's source is not in this repo; the check is that
+  every `Foundations/*` and `Patterns/*` story title's last segment is a key here,
+  and that no key is left without a story.
+- **No `guidelinesGlob`.** The Foundations pages are stories, not markdown, so
+  there is no file to ship; the design agent reads `conventions.md`
+  (`readmeHeader`) and nothing else.
+- **`dtsPropsFor`** (`Button`, `TextLink`) — see the union note under Tool limitations.
 - **`readmeHeader: ".design-sync/conventions.md"`** — the design agent's header.
-- **`overrides`** — reasons under Tool limitations: `Tabs` / `Chart` / `AppShell`
-  column cards (`AppShell` added 2026-10-16 for `[GRID_OVERFLOW] wide`);
-  `FieldHint/Empty` skipped. The `Button` and `StatusPill` entries are **gone** —
-  their NightSheet stories render a themed region now and photograph cleanly.
+- **`overrides`** — `Tabs`, `Chart` and `AppShellBar` are column cards, one
+  story per row (`AppShellBar` for `[GRID_OVERFLOW] wide`);
+  `FieldHint/Empty` is skipped, because it renders nothing by design.
 
 **Patterns are not synced.** `src/screens/*` are real components but are not
 exported from `src/index.ts`, so they are not in the bundle. Adding them would
@@ -115,11 +101,11 @@ component they import — the recharts trap again. Think carefully first.
 and the decorator bundler hardcodes `loader: {'.js':'jsx','.json':'json'}`
 without reading `cfg.storyImports.loaders`. No config knob reaches it.
 
-No `cfg.provider` is set, deliberately. The decorators provide only
-`withThemeByDataAttribute` setting `data-theme="light"` — unnecessary, since
-light is the bare `:root` default — and a `<main>` + visually-hidden `<h1>`
-wrapper (`StoryCanvas`), which is storybook a11y scaffolding and must **not**
-ship to designs. There is no provider to distill: theming is a CSS attribute,
+No `cfg.provider` is set, deliberately. The decorators set only
+`data-theme` and `data-density` on the root — unnecessary, since light and
+comfortable are the bare `:root` defaults — and a `<main>` + visually-hidden
+`<h1>` wrapper (`StoryCanvas`), which is storybook a11y scaffolding and must
+**not** ship to designs. There is no provider to distill: theming is a CSS attribute,
 not React context.
 
 ### A story that themes through a global renders in daylight
@@ -128,13 +114,10 @@ not React context.
 decorator is not bundled. The preview renders such a story in daylight, so
 compare grades it `mismatch` for a reason that is not the component.
 
-`SignIn/After dark` and `FilterBar/On a phone night` still do; they guard dark
+`SignIn/AfterDark` and `FilterBar/OnAPhoneNight` do this; they guard dark
 behaviour in the story tests and grade `mismatch` here. The dark contract is
-photographed through the stories that render their own `data-theme="dark"`
-region (`ContextControls theme="dark"`, `LongNameShell theme="dark"`, the
-`NightSheet` stories), which grade `match`. A story that only showed a component
-after dark through the global is gone: the `storybook-dark` test pass renders
-every story dark.
+photographed through the stories that render their own `data-theme="dark"` region
+(the `NightSheet` stories of `Button` and `StatusPill`), which grade `match`.
 
 `grep -rn 'theme: "dark"' src/components --include='*.stories.tsx'` finds any new one.
 
@@ -143,17 +126,12 @@ every story dark.
 `Dialog` (and `ConfirmDialog` on it) is a native `<dialog>` opened with
 `showModal()`, so its content is in the browser's top layer. The harness
 screenshots the story **root**, and a top-layer dialog leaves that root **0px**
-tall — measured on the earlier modal: the dialog rendered at 296.6px with all its
-copy while the root reported height 0. Identical in storybook and in the preview,
-so compare reports `sb-error` on both. A capture limitation, not a fidelity
-defect, and not a reason to change the component. Verify an open dialog with
-`package-validate.mjs`'s render check, which reads geometry and text rather
-than a root screenshot (`.render-check.json`).
-
-The earlier modal used `cardMode: "single"` and an owned preview; both went with
-it in 0.11.0. If `Dialog`'s open stories photograph empty on the next sync, give
-it the same: a single card, and an owned preview for any story the oracle has to
-skip.
+tall. Identical in storybook and in the preview, so compare reports `sb-error` on
+both. A capture limitation, not a fidelity defect, and not a reason to change the
+component. Verify an open dialog with `package-validate.mjs`'s render check, which
+reads geometry and text rather than a root screenshot (`.render-check.json`). If
+the open stories photograph empty, give `Dialog` `cardMode: "single"` and an owned
+preview for any story the oracle has to skip.
 
 ### `skip` removes a story from the DESIGN SYSTEM, not just the oracle
 
@@ -170,7 +148,7 @@ PascalCase keys off `__dsPreview` — that is what the card's own script does.
 Note it is a top-level `var`, so in a Node `vm` it lands on the context object,
 not on `ctx.window`. Compare against `sb-reference/index.json`, **not**
 `.stories-map.json`, which already excludes skips and hides the very gap you are
-looking for. Today's skip: `FieldHint/Empty` (renders nothing by design). Re-run the audit on the next sync.
+looking for. Today's skip is `FieldHint/Empty`.
 
 ### Play-function stories are systematically `close`, and that is correct
 
@@ -178,10 +156,8 @@ Storybook runs `play` before photographing; compiled previews **never** run it.
 So any story whose `play` clicks, types, selects or focuses is captured by
 storybook post-interaction and by the preview at rest.
 
-Signature, so later waves do not chase it as a styling defect: identical element
-geometry on both sides plus a navy `#0A1F44` ring-shaped pixel surplus on the
-storybook side only. Measured on a pressed and an offered mono `Tag` (392 navy px
-vs 282, same 132×28 bbox; 45 px of outset ring the preview lacks).
+Signature, so it is not chased as a styling defect: identical element geometry on
+both sides plus a navy `#0A1F44` ring-shaped pixel surplus on the storybook side only.
 
 Grade `close` with the cause named. Do **not** hard-code the interaction result
 into an owned preview — the resting render is what a design agent actually gets,
@@ -190,34 +166,32 @@ so faking it destroys the fidelity being verified. If one ever must grade
 
 ### A discriminated-union props type is flattened to its FIRST member, silently
 
-`Button`'s props are `ButtonProps | LinkProps`, where the button branch carries
-`href?: never` and the link branch `href: string`.
-`dist/lib/components/actions/Button/Button.d.ts` holds the union correctly, but `lib/dts.mjs`
-calls `type.getApparentType().getProperties()` on it and emitted **only**
-`href?: never` — telling the design agent the exact opposite of the capability,
-in both `Button.d.ts` and `Button.prompt.md`. Nothing warned: no `[DTS_PARSE]`,
-no `[DTS_STYLE_SYSTEM]`, and compare cannot see it because the renders were
-perfect. Caught only by reading the uploaded `.d.ts` back.
+`Button`'s props are `ButtonProps | LinkProps | RenderProps`: the first carries
+`href?: never; render?: never`, the second `href: string`, the third
+`render: useRender.RenderProp`. The built `Button.d.ts` holds the union correctly,
+but `lib/dts.mjs` calls `type.getApparentType().getProperties()` on it and emits
+**only** the first member's `href?: never` — telling the design agent the exact
+opposite of the capability, in both `Button.d.ts` and `Button.prompt.md`. Nothing
+warns, and compare cannot see it because the renders are perfect.
 
-Worked around with `cfg.dtsPropsFor.Button`, the documented remedy. **Check any
-component whose props are a union rather than an intersection:**
-`grep -l "Props | .*Props" dist/lib/components/*.d.ts`. Today `Button` is the
-only one. Read the emitted `.d.ts` back; do not assume.
+Worked around with `cfg.dtsPropsFor`, the documented remedy. **Check any component
+whose props are a union rather than an intersection:**
+`grep -rlE 'Props \| .*Props' src/components --include='*.tsx'`. Today: `Button` and
+`TextLink`, each with an entry, and `Pressable`, which has no card of its own and is
+described in `conventions.md`. Read the emitted `.d.ts` back; do not assume.
 
 ### Two ways a sync silently fails to *verify* something
 
-- **The driver's default story cap is 6.** `Button` has 16 stories and the driver
-  captured `first 6 of 15` — silently excluding `Link` and `Link Disabled`, the
-  only two stories that sync existed to verify. On any sync touching a component
-  with more than 6 stories, pass `--max-stories` explicitly. Counts drift, so
-  compute them rather than trusting a list:
-  `for f in src/components/*.stories.tsx; do echo "$(grep -c '^export const ' $f) $f"; done | sort -rn`
+- **The driver's default story cap is 6**, and it says only `first 6 of n`. On any
+  sync touching a component with more than 6 stories, pass `--max-stories`
+  explicitly. Compute the counts rather than trusting a list:
+  `find src/components -name '*.stories.tsx' -exec grep -cH '^export const [A-Z]' {} + | sort -t: -k2 -rn`
   The cap is part of the capture key: changing it re-captures and clears grades
   even for components whose story set is unchanged.
 - **A CSS-only change does not mark a component `changed`.** The diff keys on
   `sourceKeys` (jsx / d.ts / prompt.md), so a commit editing only
-  `StatusPill.css` landed in `unchanged` and its grade would have carried
-  forward with nobody looking at the designer's adjustment. The styling does
+  `StatusPill.css` lands in `unchanged` and its grade carries forward with nobody
+  looking at the change. The styling does
   re-ship (`upload.styling: true`), so the DESIGN is correct either way — it is
   the VERIFICATION that skips. Force a recapture.
 
@@ -227,8 +201,8 @@ only one. Read the emitted `.d.ts` back; do not assume.
   gets the paper ground (`--di-paper-ground`) and IBM Plex Sans from `styles.css`'s import
   closure — measured. It is why every sheet shows paper on the storybook side
   and white on the preview side.
-- **Storybook's own static build cannot load the brand mark.** `Console/Chrome`
-  and all four `SignIn` stories show a broken image on the **storybook** side;
+- **Storybook's own static build cannot load the brand mark.** A
+  story that draws it (`SignIn`) shows a broken image on the **storybook** side;
   the package inlines the SVG as a `data:` URI while the storybook build emits a
   separate asset whose relative URL 404s in the capture context. The preview is
   the correct side — do not "fix" it.
@@ -236,8 +210,8 @@ only one. Read the emitted `.d.ts` back; do not assume.
   container. Same icons, same styling. Framing.
 - **`Chart` prints `[PORTAL?]`** suggesting `cardMode: "single"`. Ignore:
   `gridOverflow` measured `null`, and the Recharts tooltip only renders on hover
-  so a static capture never shows it. `column` stays — `single` would drop three
-  of the four chart stories from the card.
+  so a static capture never shows it. `column` stays — `single` would drop every
+  chart story but one from the card.
 - **`Progress/Counting` is `close`** — a live JS counter the two panels cannot be
   captured at the same frame of.
 - **A full `compare.mjs` run always `[SPOT_CHECK]`s two random carried-forward
@@ -251,34 +225,19 @@ only one. Read the emitted `.d.ts` back; do not assume.
 - Known-triaged warnings: `[EXPORT_COLLISION] recharts … Tooltip`, and nothing
   else.
 
-## Stale by design — two hand-authored files that never regenerate
+## Stale by design — hand-authored, never regenerated
 
-Each has already gone stale at least once. Re-validate both on any sync.
+Re-validate both on any sync.
 
-1. **`conventions.md`** — the design agent's header. The four specimen pages
-   (Color, Type, Logo, Scale, Decisions) are rendered React, not markdown, so
-   `guidelinesGlob` cannot carry them and their content is transcribed by hand.
-   Shipping raw MDX has the same gap: the prose ships, but `<Misuse />`,
-   `<ClearSpace />`, `<Cobrand />` and the specimen components reach a reader as
-   bare tags, which is why the misuse rules and size minimums are copied in.
-   Re-check against `guide/Specimens.tsx`, `guide/Guide.tsx`, `primitive.css` and
-   `base.css`, and against `docs/explanation/register.md`; the two drift together.
-2. **`cfg.dtsPropsFor.Button`** — a hand-written props body. If `Button`'s props
-   change it goes stale silently, and the silence is the whole problem: nothing
-   in the pipeline compares it to the real `.d.ts`.
-
-## Open, outside the sync
-
-**`SignIn`'s daylight pin is incomplete — `--di-text-disabled` leaks.** A disabled
-control on the sign-in card takes the night sheet's disabled ink while the card
-stays daylight (2.87:1 on `SignIn/Verifying`). Identical under
-`html[data-theme="dark"]` and inside a region, so it is pre-existing and was not
-introduced by the theme-region work; a disabled control is also outside the WCAG
-contrast minimum. Completing the pin needs a **new primitive**: daylight
-`--di-text-disabled` is the bare hex `#6e6a5e`, nothing on the ramp matches it,
-and `lint:tokens` correctly refuses a hex in a component. Naming it is a ramp
-decision, so it was left alone. One line in `.di-login-card` once the primitive
-exists.
+1. **`conventions.md`** — the design agent's header. The Foundations pages are
+   rendered React, so what they say (the type scale, the ramps, the mark's
+   contexts, sizes and misuse rules) is transcribed by hand. Re-check it against
+   `src/foundations`, `src/styles/tokens` and
+   [the Register](../docs/explanation/register.md). `scripts/lint-conventions.mjs`
+   checks its names, not its claims.
+2. **`cfg.dtsPropsFor`** — hand-written props bodies. When `Button` or `TextLink`
+   changes its props the entry goes stale silently: nothing in the pipeline
+   compares it to the real `.d.ts`.
 
 ## Guidance split
 

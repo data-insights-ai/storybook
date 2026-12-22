@@ -43,7 +43,7 @@ export function useFreeEntry({
       commit();
       return true;
     }
-    if (event.key === "Backspace" && draft === "" && values.length > 0) {
+    if (event.key === "Backspace" && !event.repeat && draft === "" && values.length > 0) {
       event.preventDefault();
       setDraft(values[values.length - 1]);
       onChange(values.slice(0, -1));
@@ -55,7 +55,8 @@ export function useFreeEntry({
     const text = event.clipboardData.getData("text");
     if (!separators.test(text)) return;
     event.preventDefault();
-    add(draft + text);
+    const { value, selectionStart, selectionEnd } = event.currentTarget;
+    add(value.slice(0, selectionStart ?? value.length) + text + value.slice(selectionEnd ?? value.length));
     setDraft("");
   };
   return { commit, keyDown, paste };

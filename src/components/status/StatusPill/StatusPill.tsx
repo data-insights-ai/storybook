@@ -4,7 +4,7 @@ import { Badge } from "../Badge";
 import "./StatusPill.css";
 
 /**
- * `recorded` is a fact the register holds. `ai` is a model's claim and
+ * `recorded` is a fact the register holds. `inferred` is a model's claim and
  * carries the hollow ring instead of a dot, so the two never read alike.
  */
 export type StatusTone = "ok" | "warn" | "danger" | "recorded" | "neutral" | "inferred";
@@ -15,7 +15,7 @@ export type StatusTone = "ok" | "warn" | "danger" | "recorded" | "neutral" | "in
  * colour alone does not carry the state. It is drawn on `Badge`, the one
  * pill.
  *
- * `track="record"` sets it lowercase in the mono track, for a state a
+ * `track="record"` sets it in the mono track, for a state a
  * machine reported among machine values (a run in a log). `icon` takes the
  * dot's place for a pill that states a scope rather than a run: where a
  * query is processed (`ok` local, `warn` external), how long it is kept

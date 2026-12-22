@@ -25,7 +25,7 @@ import { TabCount } from "../tabStrip";
  * it changes what the reader picks.
  *
  * Accessibility: a `tablist` with one tab stop; the arrows, Home and End
- * move the selection, and each `TabPanel` is labelled by its tab. On a
+ * move the selection (with a modifier they stay the browser's, such as Back), and each `TabPanel` is labelled by its tab. On a
  * touch screen each tab is 44px tall.
  */
 export function Tabs({
@@ -53,12 +53,14 @@ export function Tabs({
   const tabStop = usable.some((item) => item.value === value) ? value : usable[0]?.value;
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    if (usable.length === 0) return;
+    if (usable.length === 0 || event.altKey || event.ctrlKey || event.metaKey) return;
     const focused = usable.findIndex((item) => buttons.current.get(item.value) === document.activeElement);
     const at = focused < 0 ? usable.findIndex((item) => item.value === value) : focused;
+    const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
     let next = -1;
-    if (event.key === "ArrowRight") next = (at + 1) % usable.length;
-    else if (event.key === "ArrowLeft") next = at < 0 ? usable.length - 1 : (at - 1 + usable.length) % usable.length;
+    if (event.key === (rtl ? "ArrowLeft" : "ArrowRight")) next = (at + 1) % usable.length;
+    else if (event.key === (rtl ? "ArrowRight" : "ArrowLeft"))
+      next = at < 0 ? usable.length - 1 : (at - 1 + usable.length) % usable.length;
     else if (event.key === "Home") next = 0;
     else if (event.key === "End") next = usable.length - 1;
     if (next === -1) return;

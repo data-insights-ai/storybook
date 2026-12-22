@@ -5,6 +5,7 @@ import { Button } from "../../actions/Button";
 import { DataTable, TableBody, TableCell, TableColumn, TableHead, TableRow } from "../../tables/DataTable";
 import { Stack } from "../../layout/arrange/Stack";
 import { Panel, PanelActions } from "../../layout/page/Panel";
+import { RecordCard, RecordStatus } from "../../records/RecordCard";
 import { AppShellBar, AppShellBarEnd } from "../../shell/AppShellBar";
 import { StatusPill } from "../../status/StatusPill";
 import { RouteProgress } from "../RouteProgress";
@@ -19,12 +20,12 @@ const meta = {
       description: {
         component: [
           "**Purpose:** tells the reader that something is on its way when there is no count to give, in the shape of what is coming.",
-          "**When to use:** a short wait for one value or action (`inline`), the application starting before there is a shell (`app`), a page or a table whose data is loading (`list`, `detail`, `form`, `table`). **When not to:** a wait with a count (rows imported, files sent) is `Progress`; a page change inside the shell is `RouteProgress` in the bar plus a page shape here; holding any other content back for the first moments is `Delayed`; a quota such as “1 of 10 seats used” is a `LevelMeter`, not a wait.",
-          "**Anatomy:** one status region holding the label, and for `inline` a turning ring before it, for `app` the mark above it; the page and table shapes draw the header, toolbar, table frame, panels or fields they stand in for, with bars where the values will be.",
-          "**Variants:** `shape`. `rows` sets the rows of `list` and `table`; `index` keeps the place of a `TableIndex` column; a `FilterBar` child (table) keeps the loaded table's filter bar in the frame's head while the rows load, so its search and filters do not jump; `heading={false}` drops the page header when the layout above already shows it.",
+          "**When to use:** a short wait for one value or action (`inline`), the application starting before there is a shell (`app`), a page or a table whose data is loading (`list`, `detail`, `form`, `table`), or the rows of a list whose title, search and filters already stand (`rows`). **When not to:** a wait with a count (rows imported, files sent) is `Progress`; a page change inside the shell is `RouteProgress` in the bar plus a page shape here; holding any other content back for the first moments is `Delayed`; a quota such as “1 of 10 seats used” is a `LevelMeter`, not a wait.",
+          "**Anatomy:** one status region holding the label, and for `inline` a turning ring before it, for `app` the mark above it; the page and table shapes draw the header, toolbar, table frame, panels or fields they stand in for, with bars where the values will be; `rows` draws rows only, each a title over a line and a value at its end.",
+          "**Variants:** `shape`. `rows` sets how many rows `list`, `table` and `rows` draw; `index` keeps the place of a `TableIndex` column; a `FilterBar` child (table) keeps the loaded table's filter bar in the frame's head while the rows load, so its search and filters do not jump; `heading={false}` drops the page header when the layout above already shows it.",
           "**States:** nothing appears for the first `delay` ms (150 by default), while the space is already reserved, so a fast answer neither flashes nor shifts the page. Only the bars and dots breathe; with reduced motion everything stands still.",
           "**Content rules:** the label says what is being waited for, as a short sentence in sentence case: “Loading sources”, “Verifying the manifest”. Not “Please wait”, not an ellipsis.",
-          '**Accessibility:** `role="status"` with `aria-live="polite"`; the label is the announced text. In the page and table shapes it is visually hidden and every bar is hidden from assistive technology.',
+          '**Accessibility:** `role="status"` with `aria-live="polite"`; the label is the announced text. In the page, table and rows shapes it is visually hidden and every bar is hidden from assistive technology.',
         ].join("\n\n"),
       },
     },
@@ -40,7 +41,7 @@ const meta = {
   },
   argTypes: {
     label: { control: "text" },
-    shape: { control: "inline-radio", options: ["inline", "app", "list", "detail", "form", "table"] },
+    shape: { control: "inline-radio", options: ["inline", "app", "list", "detail", "form", "table", "rows"] },
     rows: { control: { type: "number" } },
     heading: { control: "boolean" },
     index: { control: "boolean" },
@@ -159,6 +160,10 @@ export const InsetInAPane: Story = {
     const title = canvas.getByText("Manifest").getBoundingClientRect();
     const ring = canvasElement.querySelector<HTMLElement>(".di-loading-ring")!.getBoundingClientRect();
     await expect(Math.abs(ring.left - title.left)).toBeLessThan(1);
+    // The table under it keeps a gap from it.
+    const wait = canvas.getByRole("status", { name: "Loading earlier readings" }).getBoundingClientRect();
+    const table = canvasElement.querySelector(".di-table-wrap, table")!.getBoundingClientRect();
+    await expect(table.top - wait.bottom).toBeGreaterThanOrEqual(8);
   },
 };
 
@@ -169,19 +174,19 @@ export const InsetInAProductPane: Story = {
     <Panel title="Manifest" padded={false}>
       <div style={{ "--di-pane-inset": "var(--di-space-12)" } as CSSProperties}>
         <Loading {...args} />
+        <DataTable caption="Readings">
+          <TableHead>
+            <TableColumn>Gauge</TableColumn>
+            <TableColumn align="end">Level</TableColumn>
+          </TableHead>
+          <TableBody>
+            <TableRow>
+              <TableCell>North weir</TableCell>
+              <TableCell align="end">1.84 m</TableCell>
+            </TableRow>
+          </TableBody>
+        </DataTable>
       </div>
-      <DataTable caption="Readings">
-        <TableHead>
-          <TableColumn>Gauge</TableColumn>
-          <TableColumn align="end">Level</TableColumn>
-        </TableHead>
-        <TableBody>
-          <TableRow>
-            <TableCell>North weir</TableCell>
-            <TableCell align="end">1.84 m</TableCell>
-          </TableRow>
-        </TableBody>
-      </DataTable>
     </Panel>
   ),
   play: async ({ canvasElement }) => {
@@ -225,6 +230,46 @@ export const Form: Story = {
 /** A tab of a page: the layout above already shows the header. */
 export const InsideALayout: Story = {
   args: { shape: "form", label: "Loading the settings", heading: false },
+};
+
+/**
+ * `rows`: a list whose title and search already stand. The first list waits, the second has arrived: the same rows
+ * at the same height, and nothing of the page a second time.
+ */
+export const Rows: Story = {
+  args: { shape: "rows", label: "Loading cases", rows: 3, delay: 0 },
+  render: (args) => (
+    <Stack gap={24}>
+      <Panel title="Cases" heading={2}>
+        <Loading {...args} />
+      </Panel>
+      <Panel title="Cases, arrived" heading={2}>
+        <div data-testid="arrived">
+          {["Outdated agent on srv-fs-02", "Expired certificate", "Login from an unknown network"].map((title) => (
+            <RecordCard key={title} layout="row" heading={false} title={title} description="Reported on Monday.">
+              <RecordStatus>
+                <StatusPill tone="warn">open</StatusPill>
+              </RecordStatus>
+            </RecordCard>
+          ))}
+        </div>
+      </Panel>
+    </Stack>
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const status = canvas.getByRole("status", { name: "Loading cases" });
+    const rows = [...status.querySelectorAll<HTMLElement>(".di-loading-row")];
+    await expect(rows).toHaveLength(args.rows ?? 0);
+    await expect(status.querySelector(".di-loading-page-head, .di-loading-page-toolbar, .di-loading-table")).toBeNull();
+    // Beside its state each record takes the height its row held; on a phone the state goes under the name.
+    if (window.innerWidth < 600) return;
+    const records = canvas.getByTestId("arrived").children;
+    for (const [i, row] of rows.entries())
+      await expect(
+        Math.abs(row.getBoundingClientRect().height - records[i].getBoundingClientRect().height),
+      ).toBeLessThanOrEqual(1);
+  },
 };
 
 /** A table with a `TableIndex` column keeps the column's place. */

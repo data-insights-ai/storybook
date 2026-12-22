@@ -155,6 +155,13 @@
     padding-bottom: var(--di-gap-6);
   }
 
+  /* The frame clips at its edge: on a touch screen the action stands clear of it by its target. */
+  @media (pointer: coarse) {
+    .di-sb-group-action {
+      margin-inline-end: var(--di-gap-2);
+    }
+  }
+
   .di-sb-group-body {
     display: flex;
     flex-direction: column;

@@ -1,8 +1,9 @@
+import { parse } from "../contrast/visibleContrast";
+
 /** What the surface checks share: which box paints a surface. What is shown is `shown` in `src/checks/surfaces.ts`. */
 
 export function opaque(color: string): boolean {
-  const alpha = color.match(/rgba?\([^)]*?,\s*([\d.]+)\)$/);
-  return color !== "transparent" && (!alpha || Number(alpha[1]) > 0.5) && !/rgba\(0, 0, 0, 0\)/.test(color);
+  return (parse(color)?.a ?? 0) > 0.5;
 }
 
 export function hasEdge(style: CSSStyleDeclaration): boolean {
@@ -14,6 +15,16 @@ export function hasEdge(style: CSSStyleDeclaration): boolean {
   );
   const shadow = style.boxShadow !== "none" && style.boxShadow.split(/,(?![^(]*\))/).some((s) => !s.includes("inset"));
   return border || shadow;
+}
+
+/** A line at least 1px wide on all four sides. */
+export function framed(style: CSSStyleDeclaration): boolean {
+  return ["top", "right", "bottom", "left"].every(
+    (side) =>
+      parseFloat(style.getPropertyValue(`border-${side}-width`)) >= 1 &&
+      style.getPropertyValue(`border-${side}-style`) !== "none" &&
+      (parse(style.getPropertyValue(`border-${side}-color`))?.a ?? 0) > 0,
+  );
 }
 
 /** The nearest ancestor that paints an opaque background, and that background. */

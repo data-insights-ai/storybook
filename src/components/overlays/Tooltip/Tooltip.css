@@ -1,5 +1,5 @@
 @layer components {
-  /* Above the page and its sticky heads, below a dialog's scrim (which puts its content in the top layer). */
+  /* Above the page and its sticky heads; in a dialog or a popover, above what it holds. */
   .di-tooltip-positioner {
     z-index: 30;
   }
@@ -7,18 +7,20 @@
   .di-tooltip {
     position: relative;
     display: inline-flex;
+    width: max-content;
+    max-width: var(--available-width);
     align-items: center;
     gap: var(--di-gap-6);
     min-height: var(--di-tooltip-h);
-    padding: 0 var(--di-gap-8);
+    padding: var(--di-gap-2) var(--di-gap-8);
     border-radius: var(--di-radius-micro);
     background: var(--di-inverse-bg);
     box-shadow: var(--di-shadow-plane);
     color: var(--di-inverse-text);
     font-family: var(--di-font-ui);
     font-size: var(--di-font-size-200);
-    line-height: 1;
-    white-space: nowrap;
+    line-height: var(--di-leading-snug);
+    overflow-wrap: anywhere;
     transition: opacity var(--di-duration) var(--di-ease);
   }
 

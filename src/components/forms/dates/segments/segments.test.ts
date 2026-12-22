@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { segmentLayout } from "./segmentLayout";
-import { eraseDigit, limitsOf, step, textOf, typeDigit, valuesOf, withShown, without } from "./segmentModel";
+import {
+  eraseDigit,
+  limitsOf,
+  step,
+  textOf,
+  typeDigit,
+  valuesOf,
+  withDayInMonth,
+  withShown,
+  without,
+} from "./segmentModel";
 
 const order = (locale: string, kind: "date" | "time") =>
   segmentLayout(locale, kind)
@@ -48,7 +58,12 @@ describe("segment values", () => {
   });
 
   it("keeps the day inside a shorter month", () => {
-    expect(withShown("month", 2, { year: 2026, month: 1, day: 31 }, false)).toEqual({ year: 2026, month: 2, day: 28 });
+    expect(withDayInMonth(withShown("month", 2, { year: 2026, month: 1, day: 31 }, false))).toEqual({
+      year: 2026,
+      month: 2,
+      day: 28,
+    });
+    expect(textOf("date", { year: 2026, month: 2, day: 31 })).toBe("");
     expect(limitsOf("day", { year: 2024, month: 2 }, false)).toEqual({ min: 1, max: 29 });
   });
 

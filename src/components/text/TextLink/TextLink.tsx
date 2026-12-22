@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cx } from "../../../internal/cx";
@@ -30,6 +30,8 @@ type LinkProps = Common & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "type"> 
 type RenderProps = Common &
   Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "type" | "href"> & { href?: never; render: useRender.RenderProp };
 
+/** An id this long is a hash or a key: it breaks inside its place rather than run past it. */
+const LONG = 24;
 const trails = { arrow: "→", external: "↗" };
 
 /**
@@ -60,9 +62,13 @@ export function TextLink(props: ButtonProps | LinkProps | RenderProps) {
   const { quiet = false, mono = false, plain = false, trail, className, render, ...rest } = props;
   const classes = cx("di-textlink", "di-hit", quiet && "is-quiet", mono && "is-mono", plain && "is-plain", className);
   const children = withTrail(rest.children, trail);
+  const long = mono && typeof rest.children === "string" && rest.children.length >= LONG ? "" : undefined;
   const routed = useRender({
     render: render ?? <span />,
-    props: mergeProps<"a">({ className: classes }, { ...(rest as AnchorHTMLAttributes<HTMLAnchorElement>), children }),
+    props: mergeProps<"a">({ className: classes, "data-long": long } as ComponentProps<"a">, {
+      ...(rest as AnchorHTMLAttributes<HTMLAnchorElement>),
+      children,
+    }),
   });
   if (render !== undefined) {
     return routed;
@@ -70,14 +76,14 @@ export function TextLink(props: ButtonProps | LinkProps | RenderProps) {
   if (props.href !== undefined) {
     const anchor = rest as AnchorHTMLAttributes<HTMLAnchorElement>;
     return (
-      <a {...anchor} className={classes}>
+      <a {...anchor} data-long={long} className={classes}>
         {children}
       </a>
     );
   }
   const { type = "button", ...buttonRest } = rest as ButtonHTMLAttributes<HTMLButtonElement>;
   return (
-    <button {...buttonRest} type={type} className={classes}>
+    <button {...buttonRest} type={type} data-long={long} className={classes}>
       {children}
     </button>
   );

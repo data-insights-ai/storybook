@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from "react";
+import { flushSync } from "react-dom";
 import { type FieldKind, type SegmentType, segmentLayout } from "./segmentLayout";
 import {
   type SegmentValues,
@@ -20,6 +21,7 @@ import {
   textOf,
   typeDigit,
   valuesOf,
+  withDayInMonth,
   withShown,
   without,
 } from "./segmentModel";
@@ -29,10 +31,13 @@ const pageSteps: Record<SegmentType, number> = { year: 5, month: 2, day: 7, hour
 
 /**
  * A day or a time typed in segments, each a spinbutton in the order the
- * `locale` writes them: digits type and move on when a segment is full,
- * arrows step and wrap, Backspace takes digits off, Left and Right move
- * between segments. The value is an ISO day or `HH:MM`, or empty while a
- * segment is; a hidden input carries it to a native form.
+ * `locale` writes them: digits type and move on when a segment is full or a
+ * separator follows them, arrows step and wrap, Backspace takes digits off,
+ * Left and Right move between segments, Enter submits the form. The value is
+ * an ISO day or `HH:MM`, or empty while a segment is or the month does not
+ * have the typed day; that day becomes the month's last one when the last
+ * segment is full or the field is left. A hidden input carries the value to a
+ * native form. A click on the label focuses the first segment.
  */
 export function SegmentedInput({
   kind,
@@ -97,6 +102,7 @@ export function SegmentedInput({
     setSeen(text);
     onChange(text);
   };
+  const settle = () => update(withDayInMonth(latest.current));
   const focusAt = (index: number) => segments.current[index]?.focus();
   const set = (type: SegmentType, shown: number) => update(withShown(type, shown, latest.current, layout.hour12));
 
@@ -110,11 +116,19 @@ export function SegmentedInput({
       focusAt(index + 1);
       return;
     }
+    if (/^[\s\p{P}]$/u.test(key)) {
+      const typing = buffer.current !== "" && shownOf(type, latest.current, layout.hour12) !== undefined;
+      if (typing) focusAt(index + 1);
+      return;
+    }
     if (!/^\d$/.test(key)) return;
-    const typed = typeDigit(buffer.current, key, limitsOf(type, latest.current, layout.hour12));
+    // Without the other segments: the month a day was in must not bound the day typed over it.
+    const typed = typeDigit(buffer.current, key, limitsOf(type, {}, layout.hour12));
     buffer.current = typed.buffer;
     if (typed.shown !== undefined) set(type, typed.shown);
-    if (typed.advance) focusAt(index + 1);
+    if (!typed.advance) return;
+    if (index === types.length - 1) settle();
+    else focusAt(index + 1);
   };
 
   const erase = (index: number) => {
@@ -138,8 +152,9 @@ export function SegmentedInput({
     const limits = limitsOf(type, latest.current, layout.hour12);
     const shown = shownOf(type, latest.current, layout.hour12);
     buffer.current = "";
-    if (by === "min" || by === "max") set(type, limits[by]);
-    else set(type, step(shown, by, limits, startOf(type, new Date(), layout.hour12)));
+    const next =
+      typeof by === "string" ? limits[by] : step(shown, by, limits, startOf(type, new Date(), layout.hour12));
+    update(withDayInMonth(withShown(type, next, latest.current, layout.hour12)));
   };
 
   const handlers = useRef({ input, erase });
@@ -169,6 +184,25 @@ export function SegmentedInput({
     return () => element.removeEventListener("beforeinput", onBeforeInput);
   }, [readOnly, disabled]);
 
+  useEffect(() => {
+    const label = document.getElementById(labelledBy);
+    if (!label || disabled) return;
+    const focusFirst = () => segments.current[0]?.focus();
+    label.addEventListener("click", focusFirst);
+    return () => label.removeEventListener("click", focusFirst);
+  }, [labelledBy, disabled]);
+
+  // As a native field does: through the form's first submit button, and not at all while that is disabled.
+  const submit = () => {
+    const form = container.current?.closest("form");
+    if (!form) return;
+    flushSync(settle);
+    const button = [...form.elements].find(
+      (element): element is HTMLButtonElement | HTMLInputElement => "type" in element && element.type === "submit",
+    );
+    if (!button?.disabled) form.requestSubmit(button);
+  };
+
   const onKeyDown = (index: number) => (event: KeyboardEvent<HTMLSpanElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const moves: Record<string, number | "min" | "max"> = {
@@ -181,10 +215,14 @@ export function SegmentedInput({
     };
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       event.preventDefault();
-      focusAt(index + (event.key === "ArrowLeft" ? -1 : 1));
+      const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+      focusAt(index + ((event.key === "ArrowLeft") === rtl ? 1 : -1));
     } else if (event.key in moves) {
       event.preventDefault();
       if (!readOnly) stepBy(index, moves[event.key]);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      submit();
     } else if (event.key === "Backspace" || event.key === "Delete") {
       event.preventDefault();
       if (!readOnly) erase(index);
@@ -216,6 +254,9 @@ export function SegmentedInput({
       data-disabled={disabled || undefined}
       data-invalid={invalid || undefined}
       onPointerDown={onPointerDown}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) settle();
+      }}
     >
       {layout.parts.map((part, position) => {
         if (part.type === "literal") {
@@ -284,7 +325,7 @@ export function SegmentedInput({
           </span>
         );
       })}
-      <input type="hidden" name={name} value={textOf(kind, values)} />
+      <input type="hidden" name={name} disabled={disabled} value={textOf(kind, values)} />
     </div>
   );
 }

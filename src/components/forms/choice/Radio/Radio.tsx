@@ -2,9 +2,9 @@ import { cx } from "../../../../internal/cx";
 import { ChoiceText, type ChoiceProps } from "../Choice";
 
 /** A native radio. Group them with a shared `name` inside a `ChoiceGroup`. */
-export function Radio({ id, label, description = "", className, disabled = false, ...props }: ChoiceProps) {
+export function Radio({ id, label, description = "", className, disabled = false, title, ...props }: ChoiceProps) {
   return (
-    <div className={cx("di-choice", disabled && "is-disabled", className)}>
+    <div className={cx("di-choice", className)} title={title}>
       <span className="di-choice-control">
         <span className="di-choice-mark">
           <input
@@ -12,6 +12,7 @@ export function Radio({ id, label, description = "", className, disabled = false
             type="radio"
             className="di-choice-input"
             disabled={disabled}
+            title={title}
             aria-describedby={description === "" ? undefined : `${id}-desc`}
             {...props}
           />

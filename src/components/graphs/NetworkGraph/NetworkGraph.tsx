@@ -15,11 +15,19 @@ import { Toolbar } from "../../actions/Toolbar";
 import { cx } from "../../../internal/cx";
 import { takeSlot } from "../../../internal/slots";
 import { useWidth } from "../../../internal/useWidth";
-import { drawnEdges, widthsOf, type NetworkGraphEdge, type NetworkGraphNode } from "./layout/graph";
-import { boundsOf, layoutGraph, layoutKey } from "./layout/layout";
+import {
+  drawnEdges,
+  lanesOf,
+  radiiOf,
+  widthsOf,
+  type Lane,
+  type NetworkGraphEdge,
+  type NetworkGraphNode,
+} from "./layout/graph";
+import { boundsOf, layoutGraph, layoutKey, type Placed } from "./layout/layout";
 import { EdgeLabel, edgeEnds, GraphEdge } from "./marks/GraphEdge";
 import { GraphNode, NodeLabel } from "./marks/GraphNode";
-import { labelledNodes } from "./marks/labelPlacement";
+import { edgeLabelAt, labelledNodes } from "./marks/labelPlacement";
 import { NodeShape } from "./marks/NodeShape";
 import {
   canZoomIn,
@@ -50,26 +58,42 @@ const KEYS: Record<string, Direction> = {
   ArrowDown: "down",
 };
 
+/** An edge's line between its two nodes as drawn; null where a node is missing or the two overlap. */
+function endsIn(
+  drawn: Map<string, { x: number; y: number; r: number }>,
+  lanes: Map<string, Lane>,
+  edge: NetworkGraphEdge,
+) {
+  const source = drawn.get(edge.source);
+  const target = drawn.get(edge.target);
+  return source && target ? edgeEnds(source, target, lanes.get(edge.id)) : null;
+}
+
 /**
  * A map of a network: zones, networks, hosts and the gateways between them
  * as nodes, the traffic between them as edges. It draws what it is given
  * and folds nothing itself: a caller with thousands of hosts passes their
  * networks, or a `folded` node for the rest, and stays at a few hundred
- * nodes.
+ * nodes: the layout holds the page for about 0.3 s from 300 nodes on.
  *
  * The layout is a force simulation run once, synchronously, from a fixed
  * seed: the same nodes and edges always land in the same places, and
- * nothing moves after the first frame. Each gateway stands among the groups
+ * nothing moves after the first frame, nor when a weight, a name or the
+ * order changes. Each gateway stands among the groups
  * it joins, and gateways keep apart, so each one's groups settle round it.
  * The view fits the drawing on the first render and whenever the set of
  * nodes changes; a drag pans, two fingers or the wheel with Ctrl or Cmd
  * zoom, and the toolbar zooms in, out and back to the whole.
  *
  * Every node is a button named by its label and detail: a click or Space
- * selects it, a double click or Enter opens it (`onOpen`, to drill down).
- * The drawing is one Tab stop and the arrow keys move to the nearest node
+ * selects it, a double click or Enter opens it (`onOpen`, to drill down;
+ * without it Enter selects). The drawing is one Tab stop and the arrow keys move to the nearest node
  * that way; Escape and a click on the empty ground clear the selection. An
- * edge is selected by a click on it and shows its label while it is. Once
+ * edge is selected by a click on it and shows its label while it is, at the
+ * place along the edge that covers no node and no name. The keyboard and a
+ * screen reader do not reach the edges, so a product lists them beside the
+ * drawing: a table of the traffic, or the selected node's connections in a
+ * panel. Once
  * any node or edge is `marked`, the others are dimmed, so a path reads on
  * its own.
  *
@@ -118,14 +142,25 @@ export function NetworkGraph({
   children?: ReactNode;
 }) {
   const [legend] = takeSlot(children, NetworkGraphLegend);
+  const [frame, width] = useWidth<HTMLDivElement>();
+  // Nothing is drawn before the frame is measured, on the server never: no layout either.
+  const measured = width > 0;
   const shown = useMemo(() => drawnEdges(nodes, edges), [nodes, edges]);
   const key = layoutKey(nodes, shown);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the layout depends only on what its key names
-  const placed = useMemo(() => layoutGraph(nodes, shown), [key]);
+  const placed = useMemo(() => (measured ? layoutGraph(nodes, shown) : new Map<string, Placed>()), [key, measured]);
   const box = useMemo(() => boundsOf(placed.values()), [placed]);
+  const radii = useMemo(() => radiiOf(nodes), [nodes]);
   const widths = useMemo(() => widthsOf(shown), [shown]);
-  const nodeKey = useMemo(() => nodes.map((node) => node.id).join("\u0000"), [nodes]);
-  const [frame, width] = useWidth<HTMLDivElement>();
+  const lanes = useMemo(() => lanesOf(shown), [shown]);
+  const nodeKey = useMemo(
+    () =>
+      nodes
+        .map((node) => node.id)
+        .sort()
+        .join("\u0000"),
+    [nodes],
+  );
   const { ref, view, show, fit, wasDrag, handlers } = usePanZoom(box, width, height, nodeKey);
   const [focused, setFocused] = useState<string | undefined>();
   const svg = useRef<SVGSVGElement | null>(null);
@@ -144,27 +179,27 @@ export function NetworkGraph({
   const drawn = useMemo(() => {
     const points = new Map<string, { x: number; y: number; r: number }>();
     for (const [id, p] of placed)
-      points.set(id, { x: p.x * view.k + view.x, y: p.y * view.k + view.y, r: p.r * scale });
+      points.set(id, { x: p.x * view.k + view.x, y: p.y * view.k + view.y, r: (radii.get(id) ?? p.r) * scale });
     return points;
-  }, [placed, view, scale]);
+  }, [placed, radii, view, scale]);
 
   const anyMarked = nodes.some((node) => node.marked) || shown.some((edge) => edge.marked);
   const ids = new Set(nodes.map((node) => node.id));
   const active = focused && ids.has(focused) ? focused : selected && ids.has(selected) ? selected : nodes[0]?.id;
 
   const select = (id: string | undefined, target: NetworkGraphTarget | undefined) => onSelect?.(id, target);
-  const latest = useRef({ select, onOpen, drawn, view, width, height, show, wasDrag });
+  const latest = useRef({ select, selected, onOpen, drawn, view, width, height, show, wasDrag });
   useLayoutEffect(() => {
-    latest.current = { select, onOpen, drawn, view, width, height, show, wasDrag };
+    latest.current = { select, selected, onOpen, drawn, view, width, height, show, wasDrag };
   });
 
   const onNodeClick = useCallback((event: MouseEvent<SVGGElement>, id: string) => {
     event.stopPropagation();
-    if (!latest.current.wasDrag()) latest.current.select(id, "node");
+    if (!latest.current.wasDrag(event)) latest.current.select(id, "node");
   }, []);
   const onEdgeClick = useCallback((event: MouseEvent<SVGGElement>, id: string) => {
     event.stopPropagation();
-    if (!latest.current.wasDrag()) latest.current.select(id, "edge");
+    if (!latest.current.wasDrag(event)) latest.current.select(id, "edge");
   }, []);
   const onNodeOpen = useCallback((id: string) => latest.current.onOpen?.(id), []);
   const onNodeFocus = useCallback((id: string) => {
@@ -184,6 +219,9 @@ export function NetworkGraph({
     if (outside) show(centreOn(view, (point.x - view.x) / view.k, (point.y - view.y) / view.k, width, height));
   }, []);
   const onNodeKey = useCallback((event: KeyboardEvent<SVGGElement>, id: string) => {
+    // With a modifier a key is the browser's: Alt with an arrow goes back a page.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const { onOpen, select, selected } = latest.current;
     const direction = KEYS[event.key];
     if (direction) {
       event.preventDefault();
@@ -191,20 +229,29 @@ export function NetworkGraph({
       if (next) svg.current?.querySelector<SVGGElement>(`[data-node="${CSS.escape(next)}"]`)?.focus();
     } else if (event.key === "Enter") {
       event.preventDefault();
-      latest.current.onOpen?.(id);
+      if (onOpen) onOpen(id);
+      else select(id, "node");
     } else if (event.key === " ") {
       event.preventDefault();
-      latest.current.select(id, "node");
-    } else if (event.key === "Escape") {
-      latest.current.select(undefined, undefined);
+      select(id, "node");
+    } else if (event.key === "Escape" && selected !== undefined) {
+      event.preventDefault();
+      select(undefined, undefined);
     }
   }, []);
 
-  const labelled = useMemo(() => labelledNodes(nodes, drawn, selected, focused), [nodes, drawn, selected, focused]);
   const selectedEdge = shown.find((edge) => edge.id === selected);
+  const edgeLabel = useMemo(() => {
+    const at = selectedEdge?.label ? endsIn(drawn, lanes, selectedEdge) : null;
+    return at && selectedEdge?.label ? edgeLabelAt(selectedEdge.label, at, nodes, drawn, focused) : undefined;
+  }, [selectedEdge, nodes, drawn, lanes, focused]);
+  const labelled = useMemo(
+    () => labelledNodes(nodes, drawn, selected, focused, edgeLabel?.box),
+    [nodes, drawn, selected, focused, edgeLabel],
+  );
   const labelKey = JSON.stringify([
     nodes.filter((node) => labelled.has(node.id)).map((node) => [node.id, node.label, node.detail]),
-    selectedEdge?.label,
+    edgeLabel && selectedEdge?.label,
   ]);
 
   // A label stands on a ground of the surface's colour as wide as its text, so a line behind it never touches it.
@@ -225,13 +272,6 @@ export function NetworkGraph({
 
   const order = (node: NetworkGraphNode) => (node.id === selected ? 3 : node.marked ? 2 : anyMarked ? 0 : 1);
   const layered = [...nodes].sort((a, b) => order(a) - order(b));
-  const selectedEnds = selectedEdge && ends(selectedEdge.source, selectedEdge.target);
-
-  function ends(source: string, target: string) {
-    const a = drawn.get(source);
-    const b = drawn.get(target);
-    return a && b ? edgeEnds(a, b) : null;
-  }
 
   return (
     <div ref={frame} className={cx("di-netgraph", className)}>
@@ -281,15 +321,15 @@ export function NetworkGraph({
         onPointerDownCapture={() => {
           pointing.current = true;
         }}
-        onClick={() => {
-          if (!wasDrag() && selected !== undefined) select(undefined, undefined);
+        onClick={(event) => {
+          if (!wasDrag(event) && selected !== undefined) select(undefined, undefined);
         }}
       >
         {width > 0 ? (
           <>
             <g className="di-netgraph-edges">
               {shown.map((edge) => {
-                const at = ends(edge.source, edge.target);
+                const at = endsIn(drawn, lanes, edge);
                 return at ? (
                   <GraphEdge
                     key={edge.id}
@@ -343,7 +383,7 @@ export function NetworkGraph({
                   ) : null;
                 })}
             </g>
-            {selectedEdge?.label && selectedEnds ? <EdgeLabel ends={selectedEnds} text={selectedEdge.label} /> : null}
+            {selectedEdge?.label && edgeLabel ? <EdgeLabel at={edgeLabel} text={selectedEdge.label} /> : null}
           </>
         ) : null}
       </svg>

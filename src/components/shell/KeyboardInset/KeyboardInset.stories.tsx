@@ -38,7 +38,7 @@ let simulated: SimulatedViewport | undefined;
 let screenHeight = window.innerHeight;
 
 /** The window's own properties the stories replace, put back after each. */
-const replaced = ["visualViewport", "innerHeight"] as const;
+const replaced = ["visualViewport", "innerHeight", "matchMedia"] as const;
 
 function simulate() {
   const saved = replaced.map((name) => [name, Object.getOwnPropertyDescriptor(window, name)] as const);
@@ -57,7 +57,15 @@ function simulate() {
 function openKeyboard({ standalone = false } = {}) {
   if (!simulated) return;
   simulated.height = screenHeight - keyboard;
-  if (standalone) Object.defineProperty(window, "innerHeight", { configurable: true, value: screenHeight - keyboard });
+  if (standalone) {
+    const matchMedia = window.matchMedia.bind(window);
+    Object.defineProperty(window, "innerHeight", { configurable: true, value: screenHeight - keyboard });
+    Object.defineProperty(window, "matchMedia", {
+      configurable: true,
+      value: (query: string) =>
+        query === "(display-mode: standalone)" ? { ...matchMedia(query), matches: true } : matchMedia(query),
+    });
+  }
   simulated.dispatchEvent(new Event("resize"));
 }
 
@@ -100,7 +108,7 @@ const meta = {
         component: [
           "**Purpose:** `useKeyboardInset()` follows an on-screen keyboard and returns `{ open, inset, top, height }`; on the root it keeps `--di-keyboard-inset`, `--di-visible-top`, `--di-visible-height` and `data-keyboard` while one is in.",
           '**When to use:** once in a product\'s shell, for its own bottom bars (a composer), which pad their bottom by `--di-keyboard-inset`. `Dialog` and `Toolbar sticky="bottom"` use it themselves.',
-          "**When the keyboard is in:** while a field that takes typing is focused (a textarea, a text-like input, contenteditable) and the visual viewport is shorter than the tallest it was at this width by more than 150px. Turning the phone measures anew from the visual viewport; only a turn while typing in a browser tab starts from the window's height, which a tab keeps whole under the keyboard, so a keyboard kept through the turn still counts. Otherwise the window's height is no measure: a Home Screen app on iOS shrinks `innerHeight` with the keyboard, and iOS 26 can leave the visual viewport short and moved down after the keyboard went (WebKit bug 297779), which the focus rules out. A pinch-zoomed page has no keyboard.",
+          "**When the keyboard is in:** while a field that takes typing is focused (a textarea, a text-like input, contenteditable) and the visual viewport is shorter than the tallest it was at this width by more than 150px. Turning the phone measures anew from the visual viewport; only a turn while typing in a browser tab starts from the window's height, which a tab keeps whole under the keyboard, so a keyboard kept through the turn still counts, and a desktop window made shorter while typing does not. In a Home Screen app the window's height is no measure: iOS shrinks `innerHeight` with the keyboard, and iOS 26 can leave the visual viewport short and moved down after the keyboard went (WebKit bug 297779), which the focus rules out. A pinch-zoomed page has no keyboard.",
           "**Inset:** that tallest height less the visual viewport's top and height, never less than 0. `--di-visible-top` and `--di-visible-height` are exactly the visual viewport's `offsetTop` and `height`, keyboard or not.",
         ].join("\n\n"),
       },

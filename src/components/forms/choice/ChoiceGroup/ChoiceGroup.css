@@ -149,11 +149,18 @@
     color: var(--di-choice-on-fg);
   }
 
-  /* Toggles: separate cells of one width, each in the field frame, no track around them. */
+  /*
+   * Toggles: separate cells of one width, each in the field frame, no track around them. The row is as wide as its
+   * cells want; in a narrower container they give way together, down to their labels.
+   */
   .di-choice-toggles {
     display: inline-grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(var(--di-choice-toggle-w), 1fr);
+    grid-auto-columns: minmax(min-content, 1fr);
+    min-width: min(
+      100%,
+      calc(var(--di-choice-toggles) * (var(--di-choice-toggle-w) + var(--di-gap-4)) - var(--di-gap-4))
+    );
     gap: var(--di-gap-4);
     align-self: flex-start;
     max-width: 100%;
@@ -225,6 +232,33 @@
   .di-choice-segment.is-chosen:has(:disabled) {
     box-shadow: none;
     color: var(--di-text-disabled);
+  }
+
+  /* The browser drops the fills here: system colours mark what is chosen. */
+  @media (forced-colors: active) {
+    .di-choice-segment.is-chosen,
+    .di-choice-toggle.is-chosen {
+      --di-focus-ring-color: CanvasText;
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .di-choice-segment.is-chosen:has(:disabled),
+    .di-choice-toggle.is-chosen:has(:disabled) {
+      border-color: GrayText;
+      background: GrayText;
+      color: Canvas;
+    }
+
+    .di-choice-card.is-chosen {
+      border: 2px solid Highlight;
+    }
+
+    .di-choice-card.is-chosen:has(:disabled) {
+      border-color: GrayText;
+    }
   }
 
   @media (pointer: coarse) {

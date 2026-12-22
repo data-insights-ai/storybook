@@ -27,15 +27,20 @@ export type PeriodRow = {
 
 const value = (point: PeriodPoint) => (typeof point === "number" ? point : new Date(point).getTime());
 
-/** The axis' ends: `from` and `to` when set, else the earliest and the latest point on it. */
+const isReadable = (s: PeriodSpan) =>
+  [s.start, s.end, s.graceEnd].every((point) => point === undefined || Number.isFinite(value(point)));
+
+/** The axis' ends: `from` and `to` when set, else the earliest and the latest point on it; null without any. */
 export function axisRange(rows: PeriodRow[], marker?: { at: PeriodPoint }, from?: PeriodPoint, to?: PeriodPoint) {
   const spans = rows.flatMap((row) => row.spans);
   const starts = spans.map((s) => value(s.start));
   const ends = spans.flatMap((s) => [s.graceEnd ?? s.end].filter((p) => p !== undefined).map(value));
   const now = marker ? [value(marker.at)] : [];
-  const start = from === undefined ? Math.min(...starts, ...now) : value(from);
-  const end = to === undefined ? Math.max(...ends, ...starts, ...now) : value(to);
-  return { start, end: Math.max(end, start) };
+  // A date that cannot be read is no point.
+  const readable = [...starts, ...ends, ...now].filter(Number.isFinite);
+  const start = from === undefined ? Math.min(...readable) : value(from);
+  const end = to === undefined ? Math.max(...readable) : value(to);
+  return Number.isFinite(start) && Number.isFinite(end) ? { start, end: Math.max(end, start) } : null;
 }
 
 /**
@@ -54,7 +59,8 @@ export function axisRange(rows: PeriodRow[], marker?: { at: PeriodPoint }, from?
  *
  * Points are ISO dates or plain numbers on the axis' own scale. Without
  * `ticks` the ends are dates through `formatDate`, with the year when the
- * axis crosses one.
+ * axis crosses one. A tick or a marker beyond the axis is left out, and so is
+ * a span whose date cannot be read; without rows there is no axis.
  *
  * Content: a caption says the period in words, so the bar is the second
  * channel. Rows without captions are one picture: `summary` says it in words.
@@ -69,7 +75,7 @@ export function PeriodTimeline({
   from,
   to,
   ticks,
-  marker,
+  marker: given,
   formatDate,
   summary,
   className,
@@ -93,16 +99,17 @@ export function PeriodTimeline({
   summary?: string;
   className?: string;
 }) {
-  const { start, end } = axisRange(rows, marker, from, to);
+  const range = axisRange(rows, given, from, to);
+  const { start, end } = range ?? { start: 0, end: 0 };
+  const on = (point: PeriodPoint) => range !== null && value(point) >= start && value(point) <= end;
+  const marker = given && on(given.at) ? given : undefined;
   const span = Math.max(end - start, 1);
   const at = (point: number) => `${(Math.min(Math.max(point - start, 0), span) / span) * 100}%`;
   const captioned = rows.some((row) => row.caption !== undefined);
   const year = needsYear(start, end);
   const date = (t: number) => formatDate?.(new Date(t).toISOString(), { year }) ?? String(t);
-  const scale = ticks ?? [
-    { at: start, label: date(start) },
-    { at: end, label: date(end) },
-  ];
+  const ends = () => [start, end].map((t) => ({ at: t, label: date(t) }));
+  const scale = (ticks ?? (range ? ends() : [])).filter((tick) => on(tick.at));
   const named = captioned ? { role: "group", "aria-label": label } : { role: "img", "aria-label": summary ?? label };
 
   return (
@@ -116,7 +123,7 @@ export function PeriodTimeline({
           <li key={row.id} className="di-period">
             <span className="di-period-label">{row.label}</span>
             <span className="di-period-track" aria-hidden>
-              {row.spans.map((s) => {
+              {row.spans.filter(isReadable).map((s) => {
                 const e = s.end === undefined ? end : value(s.end);
                 const style = {
                   "--di-period-start": at(value(s.start)),
@@ -146,7 +153,7 @@ export function PeriodTimeline({
           {scale.map((tick, i) => (
             <span
               key={`${tick.at}-${i}`}
-              className={cx(i === 0 && "is-start", i === scale.length - 1 && "is-end")}
+              className={cx(value(tick.at) === start && "is-start", value(tick.at) === end && "is-end")}
               style={{ "--di-period-at": at(value(tick.at)) } as CSSProperties}
             >
               {tick.label}

@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
-import { cx } from "../../../internal/cx";
-import { surfaceClass } from "../../../internal/surface";
+import { cx } from "../../../../internal/cx";
+import { surfaceClass } from "../../../../internal/surface";
 import { LoadingTable } from "./LoadingTable";
 import "./LoadingPage.css";
 

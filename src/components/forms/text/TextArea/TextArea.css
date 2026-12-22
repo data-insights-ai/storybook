@@ -1,7 +1,7 @@
 @layer components {
   .di-field textarea.di-control {
     height: auto;
-    min-height: calc(3 * var(--di-font-size-400) * var(--di-leading-snug) + 2 * var(--di-gap-8) + 2 * 1px);
+    min-height: var(--di-field-height);
     padding: var(--di-gap-8);
     line-height: var(--di-leading-snug);
     resize: vertical;

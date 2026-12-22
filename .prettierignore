@@ -6,6 +6,8 @@ playwright-report
 __screenshots__
 .vitest-attachments
 .worktrees
+# A person's own tool settings, ignored by git.
+.claude
 .ds-sync
 ds-bundle
 .design-sync/sb-reference

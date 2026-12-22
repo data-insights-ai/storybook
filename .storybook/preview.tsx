@@ -134,6 +134,10 @@ const preview: Preview = {
           name: "Phone (390)",
           styles: { width: "390px", height: "844px" },
         },
+        reflow: {
+          name: "Reflow (320)",
+          styles: { width: "320px", height: "640px" },
+        },
       },
     },
   },

@@ -38,6 +38,13 @@
     overflow-wrap: normal;
   }
 
+  /* As wide as its longest line, so a longer one that arrives is measured. */
+  .di-codeblock.is-log .di-codeblock-code {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+  }
+
   /* The edge that hides more of a line fades out; while the block has focus its ring marks the edge instead. */
   .di-codeblock-scroll.is-more-end:not(:focus-visible) {
     mask-image: linear-gradient(to left, transparent, var(--di-text) var(--di-space-48));

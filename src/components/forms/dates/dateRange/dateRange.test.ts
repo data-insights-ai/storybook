@@ -91,3 +91,11 @@ describe("weekStartName", () => {
     expect(weekStartName(7)).toBe("sun");
   });
 });
+
+describe("a hand-edited URL", () => {
+  it("takes ISO instants only, whatever else the engine's own parser reads", () => {
+    for (const from of ["5", "foo 1", "1 Oct 2026", "2026"]) expect(parseDateRange({ from })).toEqual({});
+    expect(parseDateRange({ from: "2026-10-01" })).toEqual({ from: "2026-10-01T00:00:00.000Z" });
+    expect(parseDateRange({ from: "2026-10-01T02:00:00+02:00" })).toEqual({ from: "2026-10-01T00:00:00.000Z" });
+  });
+});

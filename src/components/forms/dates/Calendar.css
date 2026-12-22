@@ -51,6 +51,10 @@
     height: var(--di-icon-md);
   }
 
+  .di-calendar-nav:dir(rtl) > svg {
+    scale: -1 1;
+  }
+
   .di-calendar-nav:hover:where(:not(:disabled)) {
     border-color: var(--di-border);
   }
@@ -185,6 +189,25 @@
 
     .di-date-segment:not([data-type="literal"]) {
       min-width: var(--di-target);
+    }
+  }
+
+  /* The browser drops fills and shadows here: system colours mark the chosen day, today and the segment typed into. */
+  @media (forced-colors: active) {
+    .di-calendar-cell[data-today] {
+      border: 1px solid CanvasText;
+    }
+
+    .di-calendar-cell[data-selected] {
+      --di-focus-ring-color: HighlightText;
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    .di-date-segment:focus {
+      outline: var(--di-focus-ring-width) solid var(--di-focus-ring-color);
+      outline-offset: var(--di-focus-ring-inset);
     }
   }
 }

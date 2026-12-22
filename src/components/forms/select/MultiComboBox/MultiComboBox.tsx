@@ -46,21 +46,23 @@ const always = () => true;
  * domains to allow: a space, comma, semicolon or Enter turns the typed text
  * into an entry, a pasted list becomes one entry each, and an entry
  * `validate` rejects stays, marked, so the reader sees what to correct.
- * `options` are then suggestions and may be left out; without them the
+ * `options` are then suggestions and may be left out (an empty list means
+ * they are still to come); without them the
  * field is a plain text input with no list, so a screen reader is not told
  * of a popup that never opens.
  *
  * With `onQueryChange` the caller finds the options for what was typed —
  * records searched on a server: `options` are taken as already matched,
  * `loading` says a search is under way, and a chosen value keeps its entry
- * when the next search no longer returns it. Debounce the search in the
- * caller; the field reports every keystroke. `maxLength` bounds the typed
- * text to what the search takes.
+ * when the next search no longer returns it. A value chosen before the field
+ * opened is named by its option too: pass that option while nothing is typed.
+ * Debounce the search in the caller; the field reports every keystroke.
+ * `maxLength` bounds the typed text to what the search takes.
  */
 export function MultiComboBox({
   id,
   label,
-  options = [],
+  options: given,
   values,
   onChange,
   freeEntry = false,
@@ -86,7 +88,7 @@ export function MultiComboBox({
   label: string;
   /** The set to choose from; with `freeEntry`, suggestions, and optional. */
   options?: readonly MultiComboBoxOption[];
-  /** The chosen values, in the order they were chosen. */
+  /** The chosen values, in the order they were chosen. One that has no option stands with its value as its text. */
   values: readonly string[];
   onChange: (values: string[]) => void;
   /** Typed text becomes entries of its own, not only picks from `options`. */
@@ -123,8 +125,8 @@ export function MultiComboBox({
   required?: boolean;
   /**
    * The longest text the reader can type, in every mode, so a search stays
-   * within what the server takes; with `freeEntry` also the longest one entry
-   * may be. 320, the longest email address, by default.
+   * within what the server takes. A pasted list is not cut: `validate` judges
+   * its entries. 320, the longest email address, by default.
    */
   maxLength?: number;
   className?: string;
@@ -135,18 +137,23 @@ export function MultiComboBox({
   const input = useRef<HTMLInputElement>(null);
   const popup = useRef<HTMLDivElement>(null);
   const [query, setTyped] = useState("");
+  const options = given ?? [];
   const [labels, setLabels] = useState<ReadonlyMap<string, string>>(new Map());
   const setQuery = (next: string) => {
     setTyped(next);
     onQueryChange?.(next);
   };
   const [open, setOpen] = useState(false);
+  if (disabled && open) setOpen(false);
   const searched = onQueryChange !== undefined;
   const byValue = new Map(options.map((o) => [o.value, o]));
+  // A search answers with other options each time; the labels it has shown stay with the chosen values.
+  if (searched && [...byValue].some(([value, { label: text }]) => labels.get(value) !== text))
+    setLabels(new Map([...labels, ...[...byValue].map(([value, { label: text }]) => [value, text] as const)]));
   const labelOf = (value: string) => byValue.get(value)?.label ?? labels.get(value) ?? value;
-  const chosen = freeEntry || searched ? [...values] : values.filter((v) => byValue.has(v));
+  const chosen = [...values];
   const entries = chosen.map((value) => ({ value, label: labelOf(value) }));
-  const listed = options.length > 0 || !freeEntry || searched;
+  const listed = given !== undefined || !freeEntry || searched;
   const shown = searched
     ? options.map((o) => o.value)
     : options.filter((o) => contains(o.label, query.trim())).map((o) => o.value);
@@ -154,7 +161,7 @@ export function MultiComboBox({
   // A search answers only typed text: before any, or while it runs, nothing is "no match".
   const nothing = shown.length === 0 && Boolean(emptyLabel) && !(searched && (loading || query.trim() === ""));
   const invalid = hint !== "" && hintTone === "error";
-  const visible = listed && open && !disabled && (shown.length > 0 || waiting || nothing);
+  const visible = listed && open && (shown.length > 0 || waiting || nothing);
   const { host, update } = useOverlayHost(root, visible);
   const free = useFreeEntry({ values: chosen, onChange, draft: query, setDraft: setQuery });
   useListKeepsPage(input, visible);
@@ -169,13 +176,17 @@ export function MultiComboBox({
     visible ? setOpen(false) : shown.length > 0 || waiting || nothing ? show() : undefined,
   );
   const set = (next: string[]) => {
-    if (searched)
-      setLabels(new Map([...labels, ...next.filter((v) => byValue.has(v)).map((v) => [v, labelOf(v)] as const)]));
     onChange(next);
     setQuery("");
   };
-  const remove = (value: string) => set(chosen.filter((v) => v !== value));
+  const remove = (value: string, byKey: boolean) => {
+    set(chosen.filter((v) => v !== value));
+    // The pressed button leaves with its entry.
+    if (byKey) input.current?.focus();
+  };
   const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // The keys of a composition belong to the input method; the draft does not hold its text yet.
+    if (event.nativeEvent.isComposing) return;
     // Tab leaves the field: the list closes before focus moves on, so it never covers the next control.
     if (event.key === "Tab" && visible) flushSync(() => setOpen(false));
     if (freeEntry) {
@@ -183,7 +194,8 @@ export function MultiComboBox({
       if (free.keyDown(event, { listChoosing }) && listed) {
         (event as KeyboardEvent<HTMLInputElement> & { preventBaseUIHandler?: () => void }).preventBaseUIHandler?.();
       }
-    } else if (event.key === "Backspace" && query === "" && chosen.length > 0) set(chosen.slice(0, -1));
+    } else if (event.key === "Backspace" && !event.repeat && query === "" && chosen.length > 0)
+      set(chosen.slice(0, -1));
     else if (event.key === "Enter" && query.trim() !== "") enter(event);
   };
   // Enter on typed text chooses from what answers that text, never from a list still left from
@@ -238,7 +250,6 @@ export function MultiComboBox({
         removeLabel={removeLabel}
         onRemove={remove}
         disabled={disabled}
-        focusable={!listed}
       />
       {field}
     </div>
@@ -326,13 +337,10 @@ export function MultiComboBox({
               style={{ zIndex: 100 }}
             >
               <Combobox.Popup ref={popup} className="di-combobox-popover">
-                {waiting ? (
-                  <p className="di-combobox-empty" role="status">
-                    {loadingLabel}
-                  </p>
-                ) : nothing ? (
-                  <p className="di-combobox-empty">{emptyLabel}</p>
-                ) : null}
+                {/* Stands before its text, so a screen reader hears the text arrive. */}
+                <div className="di-combobox-empty" role="status">
+                  {waiting ? loadingLabel : nothing ? emptyLabel : null}
+                </div>
                 <Combobox.List className="di-combobox-list" aria-labelledby={`${id}-label`}>
                   {(value: string) => (
                     <Combobox.Item key={value} value={value} className="di-option di-combobox-option">

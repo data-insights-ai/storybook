@@ -65,7 +65,8 @@ export function FilterSelect<V extends string>({
       />
     );
   }
-  const current = choices.find((choice) => choice.value === value) ?? choices[0];
+  // A value that is no option any more still narrows the list, so it is named as it is.
+  const current = choices.find((choice) => choice.value === value)?.label ?? (value || choices[0]?.label);
   const set = kind === "filter" && all !== undefined && value !== "";
   // A filter left at everything names only itself; a set one, the sort and a choice without "all" say what is in force.
   const shown = set || kind === "sort" || all === undefined;
@@ -84,7 +85,7 @@ export function FilterSelect<V extends string>({
               {shown ? ":" : null}
             </span>
             {shown ? " " : null}
-            {shown ? <span className="di-filter-select-value">{current?.label}</span> : null}
+            {shown ? <span className="di-filter-select-value">{current}</span> : null}
           </span>
           <ChevronDown aria-hidden />
         </Button>

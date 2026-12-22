@@ -1,5 +1,5 @@
 import { memo } from "react";
-import { placeLabels, textWidth, TICK_FONT } from "../../scale";
+import { placeLabels, spaceOut, textWidth, TICK_FONT } from "../../scale";
 import type { Scale } from "../../scale";
 import type { TimelineMarker, TimelineScore } from "../../types";
 
@@ -9,6 +9,7 @@ const TOP = 18;
 const PAD = 4;
 const GUTTER_GAP = 6;
 const LABEL_GAP = 12;
+const VALUE_GAP = 12;
 
 /** The values on the score's scale, beside the plot and never over it. */
 export const scaleValues = (score: TimelineScore) =>
@@ -45,26 +46,30 @@ export const ScoreTrack = memo(function ScoreTrack({
   plotPx: number;
   format: (value: number) => string;
 }) {
-  const y = (value: number) => TOP + (1 - value / score.max) * (SCORE_H - TOP - PAD);
+  const top = score.max > 0 ? score.max : 1;
+  const y = (value: number) => TOP + (1 - value / top) * (SCORE_H - TOP - PAD);
   const band = (from: number, to: number, tone: string) => (
     <rect x={0} y={y(to)} width={plotPx} height={y(from) - y(to)} className={`di-timeline-band is-${tone}`} />
   );
 
-  let d = "";
-  let last: number | undefined;
+  // From the value in force where the view begins, to its end: the last one holds until another is recorded.
+  const before = valueAt(score.points, scale.at(0));
+  let d = before === undefined ? "" : `M0 ${y(before)}`;
   for (const p of score.points) {
-    const x = Math.min(plotPx, Math.max(0, scale.x(p.at)));
-    if (last === undefined) {
-      d += `M${x} ${y(p.value)}`;
-    } else {
-      d += `H${x}V${y(p.value)}`;
-    }
-    last = p.value;
-    if (scale.x(p.at) > plotPx) {
-      break;
-    }
+    const x = scale.x(p.at);
+    if (x > plotPx) break;
+    if (x <= 0 && d) continue;
+    d += d ? `H${x}V${y(p.value)}` : `M${x} ${y(p.value)}`;
   }
+  if (d) d += `H${plotPx}`;
 
+  // From the top down, a value too close under the one above it gives way.
+  const values = spaceOut(
+    scaleValues(score)
+      .sort((a, b) => b - a)
+      .map((v) => ({ v, x: y(v) })),
+    VALUE_GAP,
+  );
   const compare = score.compare;
   const compareX = compare ? scale.x(compare.at) : 0;
   const nameWidth = textWidth(score.label, TICK_FONT) + LABEL_GAP;
@@ -98,13 +103,15 @@ export const ScoreTrack = memo(function ScoreTrack({
               ) : null}
             </>
           ) : null}
-          <line
-            x1={Math.max(0, compareX)}
-            x2={plotPx}
-            y1={y(compare.value)}
-            y2={y(compare.value)}
-            className="di-timeline-compare-line"
-          />
+          {compareX <= plotPx ? (
+            <line
+              x1={Math.max(0, compareX)}
+              x2={plotPx}
+              y1={y(compare.value)}
+              y2={y(compare.value)}
+              className="di-timeline-compare-line"
+            />
+          ) : null}
         </g>
       ) : null}
       {d ? <path d={d} className="di-timeline-score-line" /> : null}
@@ -118,8 +125,8 @@ export const ScoreTrack = memo(function ScoreTrack({
       <text x={0} y={TOP / 2} className="di-timeline-mark-label">
         {score.label}
       </text>
-      {scaleValues(score).map((v) => (
-        <text key={v} x={plotPx + GUTTER_GAP} y={y(v)} className="di-timeline-score-tick">
+      {values.map(({ v, x: at }) => (
+        <text key={v} x={plotPx + GUTTER_GAP} y={at} className="di-timeline-score-tick">
           {format(v)}
         </text>
       ))}

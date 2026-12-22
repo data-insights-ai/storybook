@@ -92,7 +92,7 @@ const meta = {
           "**Purpose:** a value over time — a balance, a count per day, seats in use — with the days that matter marked on the axis.",
           "**When to use:** one to three series on one time axis, in a `Panel` beside the `Figure` it explains. **When not to:** a single number with no axis is a `Figure` (with a `Sparkline` beside it); counts above and below a line per period are a `Seismograph`; periods such as licenses are a `PeriodTimeline`; many events on one clock are an `EventTimeline`.",
           "**Anatomy:** the plot (a hairline grid, the x axis in the mono track, the y axis), the series, dashed `markers` with their label in a band above the plot (centred on the rule, moved inward at the edges, never over the data; nearby markers stagger onto a second row), and a legend under the plot when there is more than one series.",
-          "**Variants:** a series' `kind` is `line` for a level, `area` for an amount, `bar` for a count per period; `dashed` is a projection of the same series; `tone` is `series`, `compare` (what it is measured against), `highlight`, `muted`, or `warn`/`danger` only for a state. `height` is `sm` on a dashboard, `md`, `lg`.",
+          "**Variants:** a series' `kind` is `line` for a level, `area` for an amount, `bar` for a count per period; `dashed` is a projection of the same series, a bar then a dashed outline; `tone` is `series`, `compare` (what it is measured against), `highlight`, `muted`, or `warn`/`danger` only for a state. `height` is `sm` on a dashboard, `md`, `lg`.",
           "**States:** a `null` value is a gap, not zero. The plot fades in once (120 ms); no series draws itself in, and a marker appears with the data.",
           "**Content:** the product formats the values and the days (`formatX`, `formatValue`); the panel states the key figure in words.",
           "**Accessibility:** a group named `label`; the tooltip follows the pointer; the figure beside it carries the number for a screen reader.",
@@ -313,6 +313,28 @@ export const Forecast: Story = {
     await ticksInside(canvasElement);
     await markersClear(canvasElement);
   },
+};
+
+/** Projected counts: a dashed outline in the series' colour where a measured bar is filled. */
+export const ProjectedBars: Story = {
+  args: {
+    label: "Reports per day, with projection",
+    data: usage.slice(0, 14).map(({ at, reports }, i) => ({
+      at,
+      reports: i < 9 ? reports : null,
+      projected: i < 9 ? null : 6,
+    })),
+    series: [
+      { key: "reports", label: "Reports", kind: "bar", stack: "day" },
+      { key: "projected", label: "Projected", kind: "bar", stack: "day", dashed: true },
+    ],
+    height: "md",
+  },
+  render: (args) => (
+    <Panel title="Reports" heading={2}>
+      <TrendChart {...args} />
+    </Panel>
+  ),
 };
 
 /** On a phone the axis keeps fewer days, and the last one stays whole at the plot's edge. */

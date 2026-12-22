@@ -21,7 +21,12 @@ export function useHeldHead(host: RefObject<HTMLElement | null>, enabled: boolea
     update();
     window.addEventListener("scroll", update, { passive: true });
     window.addEventListener("resize", update);
+    // The table's own state says whether it scrolls sideways; it can change without a render here.
+    const state = new MutationObserver(update);
+    const table = el.querySelector(".di-table-wrap");
+    if (table) state.observe(table, { attributeFilter: ["class"] });
     return () => {
+      state.disconnect();
       window.removeEventListener("scroll", update);
       window.removeEventListener("resize", update);
       hold.current = () => {};

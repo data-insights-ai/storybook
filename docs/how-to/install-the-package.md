@@ -11,10 +11,10 @@ A tag `vX.Y.Z` publishes `@data-insights-ai/ui@X.Y.Z` to GitHub Packages and, on
 
    `NODE_AUTH_TOKEN` is a GitHub token with `read:packages`.
 
-2. Add the exact version:
+2. Add the latest version, pinned exactly: in 0.x a new minor may break, so an app moves on purpose (step 5), never through a range.
 
    ```bash
-   pnpm add @data-insights-ai/ui@0.34.0
+   pnpm add --save-exact @data-insights-ai/ui@latest
    ```
 
 3. Import the stylesheet once, then components by name:

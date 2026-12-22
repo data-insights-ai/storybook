@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ListCardScreen } from "./ListCard";
 
 const meta = {
@@ -65,12 +65,27 @@ export const Empty: Story = {
   },
 };
 
+/** A search that matches nothing says so, not that there are no cases, and leads back to the list. */
+export const NoMatch: Story = {
+  name: "No match",
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(canvas.getByRole("searchbox", { name: "Search cases" }), "zander");
+    await expect(canvas.getByRole("status")).toHaveTextContent("No case matches");
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
+    await expect(canvasElement.querySelectorAll(".di-record-row")).toHaveLength(4);
+  },
+};
+
 /** The first load: the rows' shape in their place, inside the card, under the filter bar. */
 export const Loading: Story = {
   args: { state: "loading" },
   play: async ({ canvasElement }) => {
     const loading = await shownStatus(canvasElement, "Loading cases");
     await expect(panelOf(canvasElement).contains(loading)).toBe(true);
+    // The card already shows its title and its search: the skeleton draws rows and neither of them again.
+    await expect(loading.querySelectorAll(".di-loading-row")).toHaveLength(4);
+    await expect(loading.querySelector(".is-title, .is-search")).toBeNull();
   },
 };
 

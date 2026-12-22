@@ -146,7 +146,7 @@ export function ProductShell({
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton label={words.signOut} href="#signout">
+                <SidebarMenuButton label={words.signOut}>
                   <LogOut />
                 </SidebarMenuButton>
               </SidebarMenuItem>

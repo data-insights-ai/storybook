@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from "react";
 import { cx } from "../../../internal/cx";
 import { Button } from "../../actions/Button";
 import "./ClampText.css";
@@ -20,7 +20,8 @@ import "./ClampText.css";
  *
  * **Accessibility:** the button names its state with `aria-expanded` and
  * controls the text by id; the cut text is still read whole by a screen
- * reader, since the clamp only hides it visually.
+ * reader, since the clamp only hides it visually. A link in the hidden part
+ * opens the passage when the focus reaches it.
  */
 export function ClampText({
   lines = 3,
@@ -56,10 +57,16 @@ export function ClampText({
       observer.disconnect();
     };
   }, [open, children]);
+  // The browser has scrolled the cut box to the focused link, or is about to.
+  const reveal = ({ target, currentTarget: box }: FocusEvent<HTMLElement>) => {
+    if (box.scrollTop > 0 || target.getBoundingClientRect().bottom > box.getBoundingClientRect().bottom + 1)
+      setOpen(true);
+  };
   return (
     <div className={cx("di-clamp", className)}>
       <div
         ref={text}
+        onFocus={open ? undefined : reveal}
         id={id}
         className={cx("di-clamp-text", !open && "is-clamped")}
         style={{ "--di-clamp-lines": lines } as CSSProperties}

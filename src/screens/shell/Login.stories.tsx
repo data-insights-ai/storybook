@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
 import { LoginScreen } from "./Login";
 
 /* The sign-in page is the whole window: no product frame around it. */
@@ -12,4 +13,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const SignIn: Story = {};
+export const SignIn: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByLabelText("Password")).toHaveValue("");
+    await expect(canvas.getByRole("link", { name: "Forgot password?" })).toBeVisible();
+  },
+};

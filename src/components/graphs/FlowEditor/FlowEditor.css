@@ -39,9 +39,11 @@
     fill: var(--di-chart-baseline);
   }
 
-  /* A branch's label stands on its line, on a ground of the surface's colour. */
+  /* A branch's label stands on its line, on a ground of the surface's colour, no wider than its column. */
   .di-flow-branch {
     position: absolute;
+    box-sizing: border-box;
+    overflow: hidden;
     padding: 0 var(--di-gap-6);
     border-radius: var(--di-radius-micro);
     background: var(--di-bg-surface);
@@ -50,8 +52,8 @@
     font-size: var(--di-mono-label-size);
     font-weight: var(--di-mono-label-weight);
     letter-spacing: var(--di-mono-label-tracking);
+    text-overflow: ellipsis;
     white-space: nowrap;
-    pointer-events: none;
   }
 
   /* A step: a card on the inset tone, its state on its edge as well as in its words. */

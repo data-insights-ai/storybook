@@ -160,7 +160,7 @@ function episodeOf(
     }
   }
   const active = lanes.flatMap((lane) => {
-    const cells = (lane.cells ?? []).filter((c) => c.start < span.end && c.end > span.start);
+    const cells = (lane.cells ?? []).filter((c) => c.count > 0 && c.start < span.end && c.end > span.start);
     return cells.length === 0
       ? []
       : [{ id: lane.id, label: lane.label, count: cells.reduce((n, c) => n + c.count, 0) }];

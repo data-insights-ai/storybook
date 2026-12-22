@@ -65,6 +65,13 @@
     box-shadow: inset 0 0 0 1px var(--di-border);
   }
 
+  /* The colour is the information: forced colours would paint it over. */
+  @media (forced-colors: active) {
+    .di-chart-key-swatch {
+      forced-color-adjust: none;
+    }
+  }
+
   .di-chart-key-icon {
     flex: none;
     width: var(--di-icon-xs);

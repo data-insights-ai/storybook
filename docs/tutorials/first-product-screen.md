@@ -2,7 +2,7 @@
 
 You install `@data-insights-ai/ui` in a React app and compose one screen the way every datAInsights product does: a sidebar, the app bar, and a page with a header and a panel. At the end the screen follows the person's theme and passes the token lint.
 
-You need a React 19 app built with Vite or a comparable bundler, and a GitHub token with `read:packages` (the package is on GitHub Packages, not npmjs).
+You need a React 19 app built with Vite or a comparable bundler, and a GitHub token with `read:packages`: the package is public on GitHub Packages, which still asks for a token from any account.
 
 ## 1. Install
 
@@ -15,10 +15,10 @@ In the app's `.npmrc`:
 
 ```bash
 export NODE_AUTH_TOKEN=<your token>
-pnpm add @data-insights-ai/ui@0.34.0
+pnpm add --save-exact @data-insights-ai/ui@latest
 ```
 
-Pin the exact version; [`CHANGELOG.md`](../../CHANGELOG.md) says what a later one changes.
+`--save-exact` pins the version, because in 0.x a new minor may break; [`CHANGELOG.md`](../../CHANGELOG.md) says what a later one changes.
 
 ## 2. Load the styles once
 

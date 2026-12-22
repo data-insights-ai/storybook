@@ -43,3 +43,23 @@ body,
   outline: revert;
   outline-offset: revert;
 }
+
+/* `onPanel`: the panel's column would stretch a lone button, badge or link over its width. */
+.story-on-panel > .di-panel-content {
+  display: block;
+}
+
+/* A lone pill or mark starts at the line's top, not on the baseline of the panel's larger type. */
+.story-on-panel > .di-panel-content > :only-child {
+  vertical-align: top;
+}
+
+/* A lone link or badge is its own line there, not a word on a line of the panel's larger type. */
+.story-on-panel > .di-panel-content > :is(.di-textlink, .di-badge):only-child {
+  display: block;
+  width: fit-content;
+}
+
+.story-on-panel > .di-panel-content > .di-badge:only-child {
+  display: flex;
+}

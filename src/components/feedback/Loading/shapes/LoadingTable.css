@@ -44,7 +44,7 @@
   }
 
   .di-loading-table.is-indexed .di-loading-table-row {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
 
   /* The index column keeps its width and nothing else: the table draws no rule or ground there. */
@@ -55,6 +55,6 @@
 
   .di-loading-bar.is-trailing {
     width: var(--di-skeleton-trailing-w);
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 }

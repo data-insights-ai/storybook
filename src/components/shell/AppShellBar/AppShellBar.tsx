@@ -73,14 +73,17 @@ export function AppShellBarEnd({ moreLabel, children }: { moreLabel: string; chi
         kept -
         parseFloat(style.getPropertyValue("--di-shell-bar-start-min"));
       if (inline.current) needed.current = inline.current.scrollWidth;
-      setFolded(needed.current > room);
+      const folds = needed.current > room;
+      setFolded(folds);
+      if (!folds) setOpen(false);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
+    observer.observe(end);
     if (inline.current) observer.observe(inline.current);
     return () => observer.disconnect();
-  }, [folded]);
+  }, [folded, foldable]);
 
   const fold = !foldable ? null : !folded ? (
     <div ref={inline} className="di-top-fold">

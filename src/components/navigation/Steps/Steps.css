@@ -28,8 +28,8 @@
     position: absolute;
     z-index: 0;
     top: var(--di-step-radius);
-    right: calc(50% + var(--di-step-radius) + var(--di-step-gap));
-    left: calc(-50% + var(--di-step-radius) + var(--di-step-gap));
+    inset-inline-end: calc(50% + var(--di-step-radius) + var(--di-step-gap));
+    inset-inline-start: calc(-50% + var(--di-step-radius) + var(--di-step-gap));
     height: 1px;
     background: var(--di-border);
   }
@@ -162,7 +162,7 @@
     gap: var(--di-gap-8);
     max-width: none;
     padding: 0;
-    text-align: left;
+    text-align: start;
   }
 
   .di-steps[data-layout="inline"] .di-step-label {
@@ -319,7 +319,7 @@
   }
 
   .di-step-card-index {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   .di-step-card-title {
@@ -453,6 +453,20 @@
 
   .di-steps[data-tone="ruled"] .di-step-row:last-child {
     padding-bottom: 0;
+  }
+
+  /* Forced colours take the fill: the current step keeps one in the system's own. */
+  @media (forced-colors: active) {
+    .di-step-bullet.is-current {
+      border-color: Highlight;
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+
+    :is(.di-step-card, .di-step-row).is-current {
+      border: 2px solid Highlight;
+    }
   }
 
   /* Separate ruled lists in a row read as one run: the rule and the gap carry across. */

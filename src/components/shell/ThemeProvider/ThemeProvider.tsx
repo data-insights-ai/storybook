@@ -38,12 +38,13 @@ export function ThemeProvider({ value = "auto", children }: { value?: ThemeChoic
   useLayoutEffect(() => {
     const root = document.documentElement;
     const before = root.getAttribute("data-theme");
-    root.setAttribute("data-theme", resolved);
+    // While a page from the server hydrates, `resolved` does not know the device yet; the root never shows the guess.
+    root.setAttribute("data-theme", value === "auto" && prefersDark() ? "dark" : resolved);
     return () => {
       if (before === null) root.removeAttribute("data-theme");
       else root.setAttribute("data-theme", before);
     };
-  }, [resolved]);
+  }, [value, resolved]);
 
   return <ThemeContext.Provider value={{ choice: value, resolved }}>{children}</ThemeContext.Provider>;
 }

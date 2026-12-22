@@ -37,7 +37,7 @@ import { Tooltip } from "./Tooltip";
 const meta = {
   title: "Overlays/Tooltip",
   component: Tooltip,
-  tags: ["layer:block", "autodocs"],
+  tags: ["layer:primitive", "autodocs"],
   args: { label: "Export as CSV", side: "top", children: <span /> },
   argTypes: {
     side: { control: "radio", options: ["top", "right", "bottom", "left"] },

@@ -1,9 +1,14 @@
 import { userEvent } from "vitest/browser";
+import { shown } from "../../../src/checks/surfaces";
+import { describe } from "../surfaces/paint";
 import { ringFindings, type RingFinding } from "./findings";
 
 const COMPOSITE =
   "[role=menu], [role=menubar], [role=listbox], [role=tablist], [role=radiogroup], [role=grid], [role=tree]";
-const MAX_TABS = 60;
+/* The walk ends where the page does; this only stops a page that keeps adding stops, and says so. */
+const MAX_TABS = 500;
+const TABBABLE =
+  "a[href], button:enabled, input:enabled:not([type=hidden]), select:enabled, textarea:enabled, summary, [tabindex='0']";
 const MAX_ARROWS = 5;
 
 const settled = async () => {
@@ -95,6 +100,7 @@ export async function walkFocus(): Promise<RingFinding[]> {
       if ((await visit()) !== "new") return;
       await arrows();
     }
+    found.set("limit", { control: "the page", check: "unwalked", detail: `more than ${MAX_TABS} tab stops` });
   };
 
   if (document.activeElement && document.activeElement !== document.body) {
@@ -114,6 +120,15 @@ export async function walkFocus(): Promise<RingFinding[]> {
     await tabs();
   }
   stop.remove();
+  const missed =
+    seen.size === 0
+      ? [...document.querySelectorAll(TABBABLE)].find(
+          (el) =>
+            scope().contains(el) && shown(el) && !el.matches("[tabindex='-1'], [aria-disabled=true], [data-disabled]"),
+        )
+      : undefined;
+  if (missed)
+    found.set("missed", { control: describe(missed), check: "unwalked", detail: "Tab never reached a control" });
   return [...found.values()];
 }
 

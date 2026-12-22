@@ -4,6 +4,16 @@ import type { Box, Ring } from "./ring";
 export const INTERACTIVE =
   "a[href], button, input:not([type=hidden]), select, textarea, summary, [tabindex]:not([tabindex='-1']), [role=button], [role=link], [role=tab], [role=option], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=radio], [role=checkbox], [role=switch], [role=slider], [role=gridcell], [role=treeitem], label:has(input)";
 
+/**
+ * A region that takes a tab stop only so the keyboard can scroll it. It is no
+ * control: a neighbour's ring may lie on its empty edge, and its own ring
+ * frames the region, across the unpainted hit area of a control beside it.
+ */
+const isScroller = (el: Element) =>
+  el.matches("[role=group][tabindex='0'], [role=region][tabindex='0']") &&
+  /auto|scroll/.test(getComputedStyle(el).overflowY) &&
+  el.scrollHeight > el.clientHeight;
+
 const STEP = 6;
 
 /** Points on the middle line of the ring's band, every few pixels round all four sides. */
@@ -114,6 +124,7 @@ export function collisions(ring: Ring, focused: Element) {
           return;
         }
         if (floating && !floating.contains(el)) return;
+        if ((isScroller(el) || isScroller(focused)) && !hasFill(el)) return;
         if (el.matches(INTERACTIVE) || hasFill(el)) {
           const control = el.closest(INTERACTIVE);
           const item = control && !related(control) ? control : el;

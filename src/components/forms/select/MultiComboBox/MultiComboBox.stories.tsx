@@ -57,8 +57,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Nobody chosen yet: the placeholder says what to type. */
-export const Empty: Story = {};
+/** Nobody chosen yet: the placeholder says what to type. Under a finger the text is 16px, or a phone zooms into the field. */
+export const Empty: Story = {
+  play: async ({ canvasElement }) => {
+    if (!matchMedia("(pointer: coarse)").matches) return;
+    const input = within(canvasElement).getByRole("combobox", { name: "Members" });
+    await expect(getComputedStyle(input).fontSize).toBe("16px");
+  },
+};
 
 /** Chosen members stand in the field; each leaves with its own button. */
 export const Chosen: Story = { args: { values: ["u-nora", "u-lea", "u-tomas"] } };

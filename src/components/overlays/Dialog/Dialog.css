@@ -15,9 +15,6 @@
     border: 0;
     background: var(--di-bg-surface);
     color: var(--di-text);
-    /* Opened from a table cell or a toolbar, it still reads from the start. */
-    text-align: start;
-    white-space: normal;
     box-shadow: var(--di-shadow-plane);
   }
 
@@ -98,6 +95,9 @@
   /* In the middle: a decision. It fades and settles down one step. */
   .di-dialog[data-placement="center"] {
     --di-dialog-width: var(--di-dialog-width-md);
+    /* In the middle of what the reader sees: an on-screen keyboard covers none of it. */
+    inset-block: var(--di-visible-top, 0)
+      max(0px, calc(100% - var(--di-visible-top, 0px) - var(--di-visible-height, 100%)));
     width: min(var(--di-dialog-width), calc(100vw - var(--di-space-32)));
     max-height: calc(var(--di-visible-height, 100dvh) - var(--di-space-64));
     border-radius: var(--di-radius-surface);
@@ -292,6 +292,12 @@
     line-height: var(--di-leading-body);
   }
 
+  /* A body that scrolls with nothing in it to focus is a tab stop; its ring stays inside, where the plane cannot clip it. */
+  .di-dialog-body:focus-visible {
+    outline: var(--di-focus-ring-width) solid var(--di-focus-ring-color);
+    outline-offset: var(--di-focus-ring-inset);
+  }
+
   .di-dialog-body:has(+ .di-dialog-footer) {
     padding-bottom: var(--di-gap-16);
   }
@@ -315,7 +321,8 @@
   }
 
   .di-dialog-footer-note {
-    margin: 0 auto 0 0;
+    margin: 0;
+    margin-inline-end: auto;
     color: var(--di-text-muted);
     font-size: var(--di-font-size-300);
   }
@@ -350,6 +357,13 @@
     }
   }
 
+  /* Stacked on a touch screen, the actions stand a target apart, so no two hit areas overlap. */
+  @media (max-width: 600px) and (pointer: coarse) {
+    .di-dialog-footer {
+      row-gap: max(var(--di-gap-8), calc(var(--di-target) - var(--di-control-h-md)));
+    }
+  }
+
   /*
    * Docked in a page's side column: a panel beside the content, on the one
    * surface a Panel is on (tone, the surface shadow, the panel's inset), no
@@ -364,6 +378,16 @@
     color: var(--di-text);
     opacity: 1;
     transition: opacity var(--di-duration-slow) var(--di-ease);
+  }
+
+  /* The page became too narrow for its side column while it was open: over the page's end edge, with what was typed. */
+  .di-page:not([data-frame="side"]) > .di-page-side > .di-dialog-docked {
+    position: fixed;
+    inset: calc(var(--di-sticky-top) + var(--di-space-16)) var(--di-space-16) auto auto;
+    z-index: var(--di-layer-foot-bar);
+    width: min(var(--di-rail-width), calc(100vw - var(--di-space-32)));
+    max-height: calc(100dvh - var(--di-sticky-top) - var(--di-space-32));
+    box-shadow: var(--di-shadow-plane);
   }
 
   @starting-style {

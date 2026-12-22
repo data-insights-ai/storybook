@@ -4,7 +4,8 @@ import path from "node:path";
 /**
  * .design-sync/conventions.md is what the design agent reads instead of the code, so it
  * must not name a component the package does not export, a sidebar group that does not
- * exist or a story title that is gone, and it must list every group the sidebar has.
+ * exist or a story title that is gone, and it must name every group the sidebar has and
+ * every component with a story of its own: the agent improvises what it is not told of.
  */
 const text = readFileSync(".design-sync/conventions.md", "utf8");
 const exported = new Set(JSON.parse(readFileSync("scripts/public-api.json", "utf8")).exports);
@@ -37,6 +38,14 @@ for (const [, ref] of text.matchAll(/`([A-Z][A-Za-z]+\/[A-Za-z/*]*)`/g)) {
 }
 for (const section of sections) {
   if (!unlisted.has(section) && !groups.has(section)) findings.push(`does not list the sidebar group \`${section}/\``);
+}
+
+/* A component's story title ends in its name (lint-layers.mjs, "title-path"); a hook's is named by the title. */
+const named = new Set([...text.matchAll(/`([^`\s]+)/g)].map((m) => m[1]));
+for (const file of storyFiles(path.join("src", "components"))) {
+  const name = path.basename(file, ".stories.tsx");
+  const title = readFileSync(file, "utf8").match(/title:\s*"([^"]+)"/)?.[1];
+  if (!named.has(name) && !named.has(title)) findings.push(`does not name \`${name}\``);
 }
 
 for (const f of [...new Set(findings)]) console.error(`conventions.md ${f}`);

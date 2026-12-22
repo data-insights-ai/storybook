@@ -20,3 +20,4 @@ ds-bundle/
 __screenshots__/
 .vitest-attachments/
 .worktrees/
+.claude/

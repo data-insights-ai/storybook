@@ -44,9 +44,6 @@ export function TabNav({
   /** `TabNavLink`s; vertical, optionally in `TabNavGroup`s. */
   children: ReactNode;
 }) {
-  const strip = useRef<HTMLElement>(null);
-  useActiveInView(strip);
-  const [, edges] = useScrollEdges(strip);
   if (orientation === "vertical") {
     return (
       <nav aria-label={label} className={cx("di-tabnav-column", className)}>
@@ -54,6 +51,18 @@ export function TabNav({
       </nav>
     );
   }
+  return (
+    <Strip label={label} className={className}>
+      {children}
+    </Strip>
+  );
+}
+
+/** The horizontal `TabNav`: apart, so what follows its scrolling starts with the strip, not with the column before it. */
+function Strip({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  const strip = useRef<HTMLElement>(null);
+  useActiveInView(strip);
+  const [, edges] = useScrollEdges(strip);
   return (
     <nav
       ref={strip}

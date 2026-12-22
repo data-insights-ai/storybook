@@ -25,6 +25,7 @@ const FULL_BLEED: [selector: string, reason: string][] = [
   [".di-command-field", "the palette's input is its head, edge to edge"],
   [".di-token-field", "a token field is one control; its chips sit at the field's own inset"],
   [".di-choice-segments", "a row of segments is one control; wrapped, its segments keep the control's own inset"],
+  [".di-diff-mark", "the wash behind a changed passage is a text highlight, not a surface, however many lines it runs"],
   [".di-chart-tip", "a chart tooltip is a label, padded at the label scale"],
   [".di-icon-catalog", "an icon specimen grid: each cell is sized to its icon and longest name"],
 ];
@@ -50,6 +51,21 @@ function surfaceOf(el: Element): Element | null {
     if (node !== el && isSurface(node)) return node;
   }
   return null;
+}
+
+/** Placed out of the flow between itself and its surface: a mark on a corner, a popup, what a script measures. */
+function placed(el: Element, surface: Element): boolean {
+  for (let node: Element | null = el; node && node !== surface; node = node.parentElement)
+    if (/absolute|fixed/.test(getComputedStyle(node).position)) return true;
+  return false;
+}
+
+/** How far content in the flow runs past the side of a surface that does not cut it. */
+function pastSide(inner: DOMRect, surface: Element): string | null {
+  if (getComputedStyle(surface).overflowX !== "visible") return null;
+  const box = surface.getBoundingClientRect();
+  const over = Math.max(box.left - inner.left, inner.right - box.right);
+  return over > 1.5 ? `runs ${over.toFixed(0)}px past the side` : null;
 }
 
 function tooClose(inner: DOMRect, surface: Element, min: number): string | null {
@@ -95,16 +111,22 @@ export function clearanceFindings(root: Element): string[] {
       const rect = box.width < 1 ? null : visiblePart(box, host, surface);
       if (!rect) continue;
       const close = tooClose(rect, surface, MIN_TEXT);
-      if (close)
-        findings.add(`"${node.textContent!.trim().slice(0, 30)}" is ${close} from the edge of ${describe(surface)}`);
+      const text = `"${node.textContent!.trim().slice(0, 30)}"`;
+      if (close) findings.add(`${text} is ${close} from the edge of ${describe(surface)}`);
+      const past = placed(host, surface) ? null : pastSide(rect, surface);
+      if (past) findings.add(`${text} ${past} of ${describe(surface)}`);
     }
   }
   for (const control of root.querySelectorAll("input, select, textarea, button, a[href]")) {
     if (!shown(control) || control.matches(BLEED_CONTROLS) || control.parentElement?.closest(BLEED)) continue;
     const surface = surfaceOf(control);
     if (!surface) continue;
-    const close = tooClose(control.getBoundingClientRect(), surface, MIN_CONTROL);
+    const box = visiblePart(control.getBoundingClientRect(), control, surface);
+    if (!box) continue;
+    const close = tooClose(box, surface, MIN_CONTROL);
     if (close) findings.add(`${describe(control)} is ${close} from the edge of ${describe(surface)}`);
+    const past = placed(control, surface) ? null : pastSide(box, surface);
+    if (past) findings.add(`${describe(control)} ${past} of ${describe(surface)}`);
   }
   return [...findings];
 }

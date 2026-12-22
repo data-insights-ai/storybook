@@ -8,7 +8,7 @@ The package ships the token lint the library itself is held to. Run it over the 
 pnpm exec di-lint-tokens src
 ```
 
-It applies the rules `space`, `radius`, `type`, `colour`, `layer` and `focus-ring` from [Checks](../reference/checks.md), and one more, `token`: a product sets no `--di-*` property except the slots `component.css` declares (sizes a page may tune, such as `--di-page-title-size` and `--di-disclosure-gap`, and the per-component slots). A token a product needs belongs in the design system.
+It takes files and folders, and fails when it is given none or finds no stylesheet. It applies the rules `space`, `radius`, `type`, `colour`, `layer`, `focus-ring` and `negative-var` from [Checks](../reference/checks.md), and one more, `token`: a product sets no `--di-*` property except the slots `component.css` declares (sizes a page may tune, such as `--di-page-title-size` and `--di-disclosure-gap`, and the per-component slots). A token a product needs belongs in the design system.
 
 An exception says why, in a comment the lint reads:
 
@@ -17,7 +17,7 @@ An exception says why, in a comment the lint reads:
  * because the colour itself is what it shows. */
 ```
 
-`di-lint-allow <rule>: <reason>` covers the block it sits above; `di-lint-allow-file <rule>: <reason>` at the top of the file covers the file.
+`di-lint-allow <rule>: <reason>` covers the block it sits above, or, inside a block, the declarations after it; `di-lint-allow-file <rule>: <reason>` at the top of the file covers the file.
 
 ## Check that every page stands on a surface
 

@@ -180,7 +180,7 @@
     }
   }
 
-  /* Focus is navy-700, like selection: 8:1 on the chrome; its light step after dark, 10.6:1 on the night chrome. */
+  /* Focus is navy-700, like selection: 7.3:1 on the chrome; its light step after dark, 9.7:1 on the night chrome. */
   :focus-visible {
     outline: var(--di-focus-ring-width) solid var(--di-focus-ring-color);
     outline-offset: var(--di-focus-ring-offset);
@@ -235,7 +235,8 @@
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
-    *::after {
+    *::after,
+    *::backdrop {
       transition: none !important;
       animation: none !important;
     }

@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
@@ -77,5 +77,17 @@ for (const file of readdirSync("src/components", { recursive: true })) {
   mkdirSync(dirname(join(componentDir, file)), { recursive: true });
   writeFileSync(join(componentDir, file), `${layerOrder}\n${sheet}`);
   sheets += 1;
+}
+/* The library build leaves every stylesheet import as written, so a sheet from outside src/components would be missing in a product. */
+const missing = readdirSync(outDir, { recursive: true })
+  .filter((file) => file.endsWith(".js"))
+  .flatMap((file) =>
+    [...readFileSync(join(outDir, file), "utf8").matchAll(/["'](\.[^"']*\.css)["']/g)]
+      .filter(([, sheet]) => !existsSync(join(outDir, dirname(file), sheet)))
+      .map(([, sheet]) => `${join(outDir, file)} imports ${sheet}, which is not in the package`),
+  );
+if (missing.length > 0) {
+  for (const line of missing) console.error(line);
+  process.exit(1);
 }
 console.log(`styles.css ${css.length} bytes, ${seen.size} woff2 files, ${sheets} component stylesheets`);

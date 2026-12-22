@@ -117,7 +117,9 @@ export const UnderATable: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const nav = canvas.getByRole("navigation", { name: "Register pages" });
-    await expect(nav.querySelectorAll(".di-page-num, .di-page-gap")).toHaveLength(7);
+    await expect(nav.querySelectorAll(".di-page-num, .di-page-gap")).toHaveLength(
+      window.matchMedia("(max-width: 600px)").matches ? 4 : 7,
+    );
     await expect(canvas.getByRole("button", { name: "Page 40" })).toHaveAttribute("aria-current", "page");
     const edges = textEdges(canvas.getByRole<HTMLTableElement>("table", { name: "Register entries" }));
     const count = document.createRange();
@@ -178,7 +180,7 @@ export const InATableFooter: Story = {
 export const FirstPage: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Previous page" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Previous page" })).toHaveAttribute("aria-disabled", "true");
   },
 };
 
@@ -191,7 +193,7 @@ export const LastPage: Story = {
   args: { page: 5 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Next page" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Next page" })).toHaveAttribute("aria-disabled", "true");
   },
 };
 
@@ -204,7 +206,7 @@ export const Turning: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Next page" }));
     await expect(args.onPageChange).toHaveBeenCalledWith(2);
-    await expect(canvas.getByRole("button", { name: "Previous page" })).toBeEnabled();
+    await expect(canvas.getByRole("button", { name: "Previous page" })).not.toHaveAttribute("aria-disabled");
   },
 };
 

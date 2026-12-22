@@ -7,9 +7,18 @@ export type LevelBands = { warn: number; danger: number };
 
 const DEFAULT_BANDS: LevelBands = { warn: 50, danger: 75 };
 
-const share = (value: number, max: number) => Math.min(Math.max(value, 0), max) / max;
+/** The value on its scale; 0 where there is no scale (0 of 0) or no number. */
+const onScale = (value: number, max: number) =>
+  max > 0 && !Number.isNaN(value) ? Math.min(Math.max(value, 0), max) : 0;
 
-const lit = (value: number, max: number, segments: number) => Math.round(share(value, max) * segments);
+const share = (value: number, max: number) => onScale(value, max) / Math.max(max, Number.MIN_VALUE);
+
+/** The segments lit: a little lights one, and only the whole lights all. */
+const lit = (value: number, max: number, segments: number) => {
+  const part = share(value, max);
+  if (part === 0 || part === 1) return part * segments;
+  return Math.max(1, Math.min(segments - 1, Math.round(part * segments)));
+};
 
 const meter = (label: string, value: number, max: number, valueText?: string) => ({
   role: "meter",
@@ -17,7 +26,7 @@ const meter = (label: string, value: number, max: number, valueText?: string) =>
   "aria-label": label,
   "aria-valuemin": 0,
   "aria-valuemax": max,
-  "aria-valuenow": value,
+  "aria-valuenow": onScale(value, max),
 });
 
 /** The tone of the whole fill, when the reading is itself a state rather than a level on bands. */
@@ -39,12 +48,12 @@ export type LevelTone = "neutral" | "warn" | "danger";
  * the reading is counted against the scale; `"continuous"` draws one thin
  * bar, for a row of a list or a rule under a field.
  *
- * Tone: with `bands`, a segment takes the tone of the zone it starts in, so
- * a reading that reaches the danger band ends in danger and a low one never
- * leaves the series colour. `tone` instead colours the whole fill, for a
- * reading that is itself a state (findings that block, a confidence to
- * review). The words beside it name the state, so colour is never the only
- * channel.
+ * Tone: with `bands`, a segment takes the tone of the zone it starts in and
+ * the last one lit that of the reading, so a reading that reaches the danger
+ * band ends in danger and a low one never leaves the series colour. `tone`
+ * instead colours the whole fill, for a reading that is itself a state
+ * (findings that block, a confidence to review). The words beside it name
+ * the state, so colour is never the only channel.
  *
  * `compare` adds a thin track beneath: the same scale at another point, in
  * the comparison colour (`--di-chart-compare`, a lighter navy), so the eye
@@ -98,6 +107,7 @@ export function LevelMeter({
         : from >= bands.warn
           ? "is-warn"
           : undefined;
+  const on = lit(value, max, count);
   const reading = continuous ? (
     <span
       className={cx("di-level-fill", zoneOf(tone === undefined ? value : 0))}
@@ -107,11 +117,7 @@ export function LevelMeter({
     Array.from({ length: count }, (_, i) => (
       <span
         key={i}
-        className={cx(
-          "di-level-seg",
-          i < lit(value, max, count) && "is-on",
-          i < lit(value, max, count) && zoneOf((i / count) * max),
-        )}
+        className={cx("di-level-seg", i < on && "is-on", i < on && zoneOf(i === on - 1 ? value : (i / count) * max))}
       />
     ))
   );

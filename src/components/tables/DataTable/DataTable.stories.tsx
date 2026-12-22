@@ -449,7 +449,8 @@ export const FillColumnProse: Story = {
   ),
   play: async ({ canvasElement }) => {
     const scroll = canvasElement.querySelector(".di-table-scroll") as HTMLElement;
-    await expect(scroll.scrollWidth).toBeLessThanOrEqual(scroll.clientWidth + 1);
+    // Down to a phone it fits; at 320px the prose keeps its least readable width and the grid scrolls.
+    if (window.innerWidth >= 360) await expect(scroll.scrollWidth).toBeLessThanOrEqual(scroll.clientWidth + 1);
     const prose = within(canvasElement).getByText(/payroll share/);
     await expect(getComputedStyle(prose).whiteSpace).toBe("normal");
   },

@@ -68,6 +68,19 @@ export const sources: Source[] = [
     entries: "388",
     state: "ok",
   },
+  // The rest of the 24 the page counts, so that the filters and the pages have rows to show: three more are paused.
+  ...Array.from({ length: 18 }, (_, i): Source => {
+    const n = i + 7;
+    return {
+      ordinal: String(n).padStart(2, "0"),
+      host: `mirror-${n}.example.net`,
+      kind: "mirror",
+      hash: (0x7f3a99e0 + n * 0x01010101).toString(16),
+      seen: `09:${String(27 - n).padStart(2, "0")}:16Z`,
+      entries: String(380 - 11 * n),
+      state: n % 8 === 0 ? "warn" : "ok",
+    };
+  }),
 ];
 
 const en = {
@@ -89,7 +102,7 @@ const en = {
   caption: "Sources on record",
   filterLabel: "Filter the register",
   search: "Search the register",
-  placeholder: "Host, hash or operator",
+  placeholder: "Host or hash",
   filters: "Filters",
   filtersSet: "set",
   closeFilters: "Close",
@@ -121,7 +134,9 @@ const en = {
   sealed: "Sealed",
   notRecorded: "Not recorded",
   none: "none",
-  range: "1–6 of 24 sources",
+  range: (from: number, to: number, total: number) => `${from}–${to} of ${total} sources`,
+  noMatch: "No source matches. Try another host or hash, or show every state and workspace.",
+  clear: "Clear filters",
   pages: "Register pages",
   previous: "Previous page",
   next: "Next page",
@@ -166,7 +181,7 @@ const de: typeof en = {
   caption: "Erfasste Datenquellen",
   filterLabel: "Register filtern",
   search: "Register durchsuchen",
-  placeholder: "Host, Hashwert oder Bearbeiter",
+  placeholder: "Host oder Hashwert",
   filters: "Filter",
   filtersSet: "gesetzt",
   closeFilters: "Schließen",
@@ -198,7 +213,10 @@ const de: typeof en = {
   sealed: "Versiegelt",
   notRecorded: "Nicht erfasst",
   none: "keins",
-  range: "1–6 von 24 Datenquellen",
+  range: (from: number, to: number, total: number) => `${from}–${to} von ${total} Datenquellen`,
+  noMatch:
+    "Keine Datenquelle passt. Versuchen Sie einen anderen Host oder Hashwert oder zeigen Sie alle Zustände und Arbeitsbereiche.",
+  clear: "Filter zurücksetzen",
   pages: "Seiten des Registers",
   previous: "Vorherige Seite",
   next: "Nächste Seite",

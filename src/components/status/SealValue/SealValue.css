@@ -32,4 +32,10 @@
     font-size: var(--di-font-size-300);
     font-variant-numeric: tabular-nums;
   }
+
+  @media (forced-colors: active) {
+    .di-seal-mark-sealed {
+      background: CanvasText;
+    }
+  }
 }

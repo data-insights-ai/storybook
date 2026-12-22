@@ -14,6 +14,7 @@ const meta = {
     toggleLabel: "Show technical details",
     copyLabel: (label: string) => `Copy ${label}`,
     copiedLabel: "Copied",
+    failedLabel: "Not copied. Copy it yourself.",
     values: [
       { key: "actor", label: "Actor", value: "user:2f9c0e" },
       { key: "action", label: "Action", value: "key.created" },

@@ -11,7 +11,7 @@ import "./FileField.css";
 
 /**
  * A field that takes one file: label above, a dashed drop area, one line
- * under it. The area holds two things that stand alone: a line saying a
+ * under it. A file dropped on the row of a chosen one replaces it. The area holds two things that stand alone: a line saying a
  * file can be dropped there, and a button that opens the picker, which is
  * also the way in from the keyboard. The native input stays hidden, also
  * from assistive technology. A chosen file shows as a row with its name,
@@ -49,7 +49,10 @@ export function FileField({
   label: string;
   file: File | undefined;
   onFileChange: (file: File | undefined) => void;
-  /** Same as the input's `accept`: extensions or media types. Also checked for a dropped file. */
+  /**
+   * Same as the input's `accept`: extensions or media types. Also checked for a dropped file. Give the extensions
+   * too: a system may name a file's type differently, or not at all.
+   */
   accept?: string;
   /** The largest file taken, in bytes. */
   maxBytes?: number;
@@ -73,12 +76,19 @@ export function FileField({
   hintTone?: HintTone;
   labelTrack?: LabelTrack;
   disabled?: boolean;
+  /** Marks the label and blocks a native submit. The button cannot announce it, so say it in the `hint`. */
   required?: boolean;
   className?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [refused, setRefused] = useState("");
+  // A refusal is about the file and the line it stood beside; it leaves with them.
+  const [beside, setBeside] = useState({ file, hint });
+  if (file !== beside.file || hint !== beside.hint) {
+    setBeside({ file, hint });
+    setRefused("");
+  }
   const labelId = useId();
   const chooseId = useId();
   const dropId = useId();
@@ -105,28 +115,49 @@ export function FileField({
       return;
     }
     setRefused("");
-    // Focus is taken only from this field, or from nowhere: some browsers hand it back only after the picker's change.
-    const active = document.activeElement;
-    refocus.current = !active || active === document.body || (field.current?.contains(active) ?? false);
+    refocus.current = true;
     onFileChange(next);
   };
 
   // The button that had focus is unmounted with the swap; its counterpart takes it, a frame
-  // later, after the browser has handed focus back from the file picker.
+  // later, after the browser has handed focus back from the file picker. Focus is taken only
+  // from this field, or from nowhere.
   useEffect(() => {
     if (!refocus.current) return;
     refocus.current = false;
-    const frame = requestAnimationFrame(() => (file ? clearButton : chooseButton).current?.focus());
+    const frame = requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (active && active !== document.body && !field.current?.contains(active)) return;
+      (file ? clearButton : chooseButton).current?.focus();
+    });
     return () => cancelAnimationFrame(frame);
   }, [file]);
 
   const drop = (event: DragEvent) => {
     event.preventDefault();
     setDragging(false);
-    if (!disabled) {
-      choose(event.dataTransfer.files[0]);
-    }
+    const dropped = event.dataTransfer.files[0];
+    if (!disabled && dropped) choose(dropped);
   };
+  // The empty area and the row of a chosen file take a drop alike; unhandled, the browser would open the file.
+  const zone = {
+    role: "group",
+    "aria-labelledby": labelId,
+    "data-invalid": invalid || undefined,
+    onDragOver: (event: DragEvent) => {
+      event.preventDefault();
+      setDragging(!disabled);
+    },
+    onDragLeave: (event: DragEvent) => {
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+    },
+    onDrop: drop,
+  };
+  const hintLine = (
+    <FieldHint id={`${id}-hint`} tone={tone}>
+      {line}
+    </FieldHint>
+  );
 
   return (
     <div ref={field} className={cx("di-field", className)}>
@@ -144,7 +175,7 @@ export function FileField({
         onChange={(event) => choose(event.target.files?.[0])}
       />
       {file ? (
-        <div className={cx("di-file-row", disabled && "is-disabled")} data-invalid={invalid || undefined}>
+        <div {...zone} className={cx("di-file-row", dragging && "is-dragging", disabled && "is-disabled")}>
           <Icon size={16}>
             <FileText />
           </Icon>
@@ -169,17 +200,9 @@ export function FileField({
         </div>
       ) : (
         <div
-          role="group"
-          aria-labelledby={labelId}
+          {...zone}
           aria-describedby={dropId}
           className={cx("di-file-drop", dragging && "is-dragging", disabled && "is-disabled")}
-          data-invalid={invalid || undefined}
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDragging(!disabled);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={drop}
         >
           <Icon size={24}>
             <Upload />
@@ -205,9 +228,7 @@ export function FileField({
           </span>
         </div>
       )}
-      <FieldHint id={`${id}-hint`} tone={tone}>
-        {line}
-      </FieldHint>
+      {refused ? <div role="alert">{hintLine}</div> : hintLine}
     </div>
   );
 }
@@ -222,7 +243,13 @@ function accepts(accept: string | undefined, file: File): boolean {
     .map((a) => a.trim().toLowerCase())
     .filter(Boolean)
     .some((a) =>
-      a.startsWith(".") ? name.endsWith(a) : a.endsWith("/*") ? type.startsWith(a.slice(0, -1)) : type === a,
+      a === "*/*"
+        ? true
+        : a.startsWith(".")
+          ? name.endsWith(a)
+          : a.endsWith("/*")
+            ? type.startsWith(a.slice(0, -1))
+            : type === a,
     );
 }
 

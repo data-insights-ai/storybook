@@ -2,6 +2,7 @@
   /* The list opens under the text, over what follows, as wide as the field. */
   .di-completing {
     position: relative;
+    display: flex;
   }
 
   .di-completing-popover {

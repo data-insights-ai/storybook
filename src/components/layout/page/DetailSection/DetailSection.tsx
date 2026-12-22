@@ -1,4 +1,13 @@
-import { Children, isValidElement, useEffect, useId, useRef, type FormEvent, type ReactNode } from "react";
+import {
+  Children,
+  isValidElement,
+  useEffect,
+  useId,
+  useRef,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { Pencil } from "lucide-react";
 import { Button } from "../../../actions/Button";
 import { focusFirstField, useShortcutKeys } from "../../../../internal/shortcutKeys";
@@ -15,7 +24,7 @@ import "./DetailSection.css";
  *
  * Focus follows the switch: into the form's first field on Edit, back to
  * the Edit button on Save or Cancel, so a keyboard user does not lose
- * their place. A change too large for a section opens a side `Dialog` from
+ * their place; a reader who has moved on while the save ran stays there. A change too large for a section opens a side `Dialog` from
  * `DetailSectionActions` instead.
  */
 export function DetailSection({
@@ -42,13 +51,14 @@ export function DetailSection({
   const titleId = useId();
   const Title = `h${heading}` as const;
   const editButton = useRef<HTMLButtonElement>(null);
+  const section = useRef<HTMLElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const wasEditing = useRef(editing);
 
   const actions: ReactNode[] = [];
   const form: ReactNode[] = [];
   const view: ReactNode[] = [];
-  Children.forEach(children, (child) => {
+  Children.toArray(children).forEach((child) => {
     if (isValidElement(child) && child.type === DetailSectionActions) actions.push(child);
     else if (isValidElement(child) && child.type === DetailSectionForm) form.push(child);
     else view.push(child);
@@ -59,17 +69,23 @@ export function DetailSection({
       if (!focusFirstField(body.current)) body.current?.querySelector<HTMLElement>("button")?.focus();
     }
     if (!editing && wasEditing.current) {
-      editButton.current?.focus();
+      // The form's focused field left with it, so its focus has fallen to the body.
+      const at = document.activeElement;
+      if (at === null || at === document.body || section.current?.contains(at)) editButton.current?.focus();
     }
     wasEditing.current = editing;
   }, [editing]);
 
-  const canEdit = editLabel !== "" && onEdit !== undefined && form.length > 0;
+  const canEdit = editLabel !== "" && onEdit !== undefined;
   // `e` presses the first section's Edit on the page; the key is not drawn
   // on every section, the shortcut help names it.
   useShortcutKeys(canEdit);
   return (
-    <section className={cx(surfaceClass({ padded: false }), "di-detail-section")} aria-labelledby={titleId}>
+    <section
+      ref={section}
+      className={cx(surfaceClass({ padded: false }), "di-detail-section")}
+      aria-labelledby={titleId}
+    >
       <header className="di-detail-section-head">
         <div className="di-detail-section-heading">
           <Title className="di-detail-section-title" id={titleId}>
@@ -108,9 +124,22 @@ export function DetailSectionActions({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
+/* A key meant for something else: one already answered, one that ends a composition, one for a list or menu open in the form or a dialog over it. */
+function answeredElsewhere(event: KeyboardEvent<HTMLFormElement>) {
+  const target = event.target as Element;
+  return (
+    event.defaultPrevented ||
+    event.nativeEvent.isComposing ||
+    !event.currentTarget.contains(target) ||
+    target.closest('[aria-expanded="true"]:is([role="combobox"], [aria-haspopup]), [role="menu"], [role="listbox"]') !==
+      null
+  );
+}
+
 /**
  * The section's edit view: its fields, then Cancel and Save. Enter saves;
- * Escape cancels. `error` is the reason the last save failed.
+ * Escape cancels the edit alone: an open list or menu in the form closes
+ * first, and a `Dialog` around the section stays open. `error` is the reason the last save failed.
  */
 export function DetailSectionForm({
   saveLabel,
@@ -140,10 +169,10 @@ export function DetailSectionForm({
       className="di-detail-section-form"
       onSubmit={submit}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !saving) {
-          event.stopPropagation();
-          onCancel();
-        }
+        if (event.key !== "Escape" || saving || answeredElsewhere(event)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onCancel();
       }}
     >
       <div className="di-field-stack">{children}</div>

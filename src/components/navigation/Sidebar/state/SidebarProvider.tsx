@@ -1,7 +1,7 @@
 import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { Tooltip } from "@base-ui/react/tooltip";
 import { SidebarContext } from "./SidebarContext";
-import { readStoredExpanded, usePersistExpanded } from "./sidebarStorage";
+import { storeExpanded, useStoredExpanded } from "./sidebarStorage";
 import { useNarrowViewport } from "./useNarrowViewport";
 import { useToggleShortcut } from "./useToggleShortcut";
 import { SkipLink } from "../../../shell/SkipLink";
@@ -11,9 +11,10 @@ import "../Sidebar.css";
  * Holds whether the sidebar is expanded, for `Sidebar`, `SidebarTrigger` and
  * `useSidebar`. Uncontrolled by default, starting at `defaultExpanded`; pass
  * `expanded` and `onExpandedChange` to own the state, or `storageKey` to keep
- * the person's choice. `shortcut` toggles it from the keyboard (`b` unless set
- * to `false`), and `skipLabel` renders the skip link that jumps past the
- * sidebar.
+ * the person's choice in the browser: another key shows its own choice, and a
+ * default is never stored. `shortcut` toggles it from the keyboard with Cmd or
+ * Ctrl (`b` unless set to `false`), and `skipLabel` renders the skip link that
+ * jumps past the sidebar.
  */
 export function SidebarProvider({
   defaultExpanded = true,
@@ -33,21 +34,24 @@ export function SidebarProvider({
   skipLabel?: string;
   children: ReactNode;
 }) {
-  const [ownExpanded, setOwnExpanded] = useState(() => readStoredExpanded(storageKey) ?? defaultExpanded);
+  const stored = useStoredExpanded(storageKey);
+  // What the person chose on this page, under the key it was chosen for.
+  const [chosen, setChosen] = useState<{ key: string | undefined; expanded: boolean }>();
+  const ownExpanded = chosen && chosen.key === storageKey ? chosen.expanded : (stored ?? defaultExpanded);
   const expanded = controlledExpanded ?? ownExpanded;
   const mobile = useNarrowViewport();
   const [mobileOpen, setMobileOpen] = useState(false);
   const sidebarId = useId();
 
-  usePersistExpanded(storageKey, expanded);
   if (!mobile && mobileOpen) setMobileOpen(false);
 
   const setExpanded = useCallback(
     (next: boolean) => {
-      if (controlledExpanded === undefined) setOwnExpanded(next);
+      setChosen({ key: storageKey, expanded: next });
+      storeExpanded(storageKey, next);
       onExpandedChange?.(next);
     },
-    [controlledExpanded, onExpandedChange],
+    [storageKey, onExpandedChange],
   );
 
   const toggle = useCallback(() => {

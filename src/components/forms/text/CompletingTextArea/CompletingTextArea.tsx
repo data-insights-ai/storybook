@@ -37,7 +37,7 @@ export function CompletingTextArea({
   required = false,
   disabled = false,
   readOnly = false,
-  rows = 2,
+  rows = 3,
   className,
 }: {
   id: string;
@@ -78,6 +78,11 @@ export function CompletingTextArea({
   const listId = `${id}-suggestions`;
   const shown = open && open.text === value && open.completion.items.length > 0 ? open.completion : undefined;
 
+  // Focus stays in the text, so the browser does not scroll the list to the highlight.
+  useLayoutEffect(() => {
+    ref.current?.ownerDocument.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: "nearest" });
+  }, [listId, active]);
+
   const take = (choice: string) => {
     if (!shown) return;
     const next = shown.apply(choice);
@@ -87,7 +92,8 @@ export function CompletingTextArea({
     else caret.current = next.caret;
   };
   const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (!shown) return;
+    // A key with a modifier (Shift+Tab back, a save) or of a composition is not the list's.
+    if (!shown || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || e.nativeEvent.isComposing) return;
     const count = shown.items.length;
     const handled = new Map<string, () => void>([
       ["ArrowDown", () => setActive((a) => (a + 1) % count)],
@@ -104,60 +110,62 @@ export function CompletingTextArea({
   };
 
   return (
-    <div className={cx("di-field", "di-completing", className)}>
+    <div className={cx("di-field", className)}>
       <FieldLabel htmlFor={id} label={label} labelTrack={labelTrack} hideLabel={hideLabel} required={required} />
-      <textarea
-        ref={ref}
-        id={id}
-        className={cx("di-control", mono && "di-control-mono")}
-        rows={rows}
-        required={required}
-        disabled={disabled}
-        readOnly={readOnly}
-        spellCheck={false}
-        autoCapitalize="off"
-        autoComplete="off"
-        value={value}
-        aria-controls={shown ? listId : undefined}
-        aria-autocomplete="list"
-        aria-activedescendant={shown ? `${listId}-${active}` : undefined}
-        aria-invalid={(hint !== "" && hintTone === "error") || undefined}
-        aria-describedby={hint === "" ? undefined : `${id}-hint`}
-        onChange={(e) => {
-          onValueChange(e.target.value);
-          const completion = suggest(e.target.value, e.target.selectionStart);
-          setOpen(completion && { completion, text: e.target.value, caret: e.target.selectionStart });
-          setActive(0);
-        }}
-        onKeyDown={onKeyDown}
-        onSelect={(e) => {
-          if (open && e.currentTarget.selectionStart !== open.caret) setOpen(undefined);
-        }}
-        onBlur={() => setOpen(undefined)}
-      />
-      {shown ? (
-        <div className="di-completing-popover">
-          <ul id={listId} role="listbox" aria-label={suggestionsLabel} className="di-completing-list">
-            {shown.items.map((item, i) => (
-              <li
-                key={`${item.value} ${item.meta ?? ""}`}
-                id={`${listId}-${i}`}
-                role="option"
-                aria-selected={i === active}
-                data-highlighted={i === active || undefined}
-                className="di-option di-completing-option"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  take(item.value);
-                }}
-              >
-                <span className="di-option-label">{item.label}</span>
-                {item.meta ? <span className="di-option-meta">{item.meta}</span> : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <div className="di-completing">
+        <textarea
+          ref={ref}
+          id={id}
+          className={cx("di-control", mono && "di-control-mono")}
+          rows={rows}
+          required={required}
+          disabled={disabled}
+          readOnly={readOnly}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoComplete="off"
+          value={value}
+          aria-controls={shown ? listId : undefined}
+          aria-autocomplete="list"
+          aria-activedescendant={shown ? `${listId}-${active}` : undefined}
+          aria-invalid={(hint !== "" && hintTone === "error") || undefined}
+          aria-describedby={hint === "" ? undefined : `${id}-hint`}
+          onChange={(e) => {
+            onValueChange(e.target.value);
+            const completion = suggest(e.target.value, e.target.selectionStart);
+            setOpen(completion && { completion, text: e.target.value, caret: e.target.selectionStart });
+            setActive(0);
+          }}
+          onKeyDown={onKeyDown}
+          onSelect={(e) => {
+            if (open && e.currentTarget.selectionStart !== open.caret) setOpen(undefined);
+          }}
+          onBlur={() => setOpen(undefined)}
+        />
+        {shown ? (
+          <div className="di-completing-popover">
+            <ul id={listId} role="listbox" aria-label={suggestionsLabel} className="di-completing-list">
+              {shown.items.map((item, i) => (
+                <li
+                  key={`${item.value} ${item.meta ?? ""}`}
+                  id={`${listId}-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  data-highlighted={i === active || undefined}
+                  className="di-option di-completing-option"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    if (e.button === 0) take(item.value);
+                  }}
+                >
+                  <span className="di-option-label">{item.label}</span>
+                  {item.meta ? <span className="di-option-meta">{item.meta}</span> : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
+      </div>
       <span className="di-sr" role="status" aria-live="polite">
         {shown ? suggestionsCount(shown.items.length) : ""}
       </span>

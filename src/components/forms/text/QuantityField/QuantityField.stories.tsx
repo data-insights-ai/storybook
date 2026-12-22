@@ -51,7 +51,7 @@ export const Default: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "One fewer" }));
     await userEvent.click(canvas.getByRole("button", { name: "One fewer" }));
     await expect(input).toHaveValue("1");
-    await expect(canvas.getByRole("button", { name: "One fewer" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "One fewer" })).toHaveAttribute("aria-disabled", "true");
     await userEvent.clear(input);
     await userEvent.type(input, "0");
     await userEvent.tab();

@@ -1,6 +1,4 @@
 import {
-  Children,
-  isValidElement,
   useCallback,
   useEffect,
   useId,
@@ -8,6 +6,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  type FocusEvent,
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
@@ -16,7 +15,9 @@ import { flushSync } from "react-dom";
 import type { useRender } from "@base-ui/react/use-render";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { cx } from "../../../internal/cx";
+import { inDialogOver } from "../../../internal/inDialogOver";
 import { renderInto } from "../../../internal/renderInto";
+import { takeSlot } from "../../../internal/slots";
 import { useMedia } from "../../../internal/useMedia";
 import { usePlane } from "../../../internal/usePlane";
 import { Kbd } from "../../text/Kbd";
@@ -35,9 +36,10 @@ function itemsOf(menu: HTMLElement | null): HTMLElement[] {
 /**
  * The roving focus a `role="menu"` owes its user: arrows move, Home and End
  * jump the ends, a letter jumps to the next item that starts with it.
- * Returns whether the key was used.
+ * Returns whether the key was used; one from a submenu open inside is not this menu's.
  */
 function moveFocus(event: KeyboardEvent<HTMLElement>, menu: HTMLElement | null): boolean {
+  if ((event.target as Element).closest('[role="menu"]') !== menu) return false;
   const all = itemsOf(menu);
   const at = all.indexOf(document.activeElement as HTMLElement);
   const go = (item: HTMLElement | undefined) => {
@@ -135,6 +137,8 @@ export function Menu({
     (all.length === 0 ? list : entry.current === "last" ? all[all.length - 1] : all[0])?.focus();
     entry.current = "first";
     const outside = (event: PointerEvent) => {
+      // A press in a dialog opened from the menu is that dialog's.
+      if (inDialogOver(event.target, anchor)) return;
       if (event.target instanceof Node && !anchor?.contains(event.target)) changeOpen.current(false);
     };
     document.addEventListener("pointerdown", outside);
@@ -164,7 +168,11 @@ export function Menu({
     triggerNode?.focus();
   }, [onOpenChange, triggerNode]);
 
+  const overMenu = (event: FocusEvent) =>
+    inDialogOver(event.target, anchor) || inDialogOver(event.relatedTarget, anchor);
+
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (inDialogOver(event.target, anchor)) return;
     if (event.key === "Escape") {
       event.preventDefault();
       close();
@@ -185,7 +193,7 @@ export function Menu({
         pressingTrigger.current = false;
       }}
       onBlur={(event) => {
-        if (pressingTrigger.current) return;
+        if (pressingTrigger.current || overMenu(event)) return;
         if (open && !event.currentTarget.contains(event.relatedTarget)) onOpenChange(false);
       }}
     >
@@ -222,7 +230,8 @@ export function Menu({
           onKeyDown={onKeyDown}
           onBlur={(event) => {
             // Shift+Tab to the trigger leaves the menu too; a press on the trigger closes it with its click.
-            if (!pressingTrigger.current && !event.currentTarget.contains(event.relatedTarget)) onOpenChange(false);
+            if (!pressingTrigger.current && !overMenu(event) && !event.currentTarget.contains(event.relatedTarget))
+              onOpenChange(false);
           }}
         >
           {children}
@@ -388,9 +397,17 @@ export function MenuCheckboxItem({
 /** Where a submenu drills in instead of opening beside its item: a phone's width or a finger. */
 const drillQuery = "(max-width: 720px), (pointer: coarse)";
 
+const isRtl = (el: Element) => getComputedStyle(el).direction === "rtl";
+
 /** The menu a submenu stands in: a `Menu`'s plane, a submenu's, or the `role="menu"` of an action sheet. */
 function menuAround(box: HTMLElement | null): HTMLElement | null {
   return box?.parentElement?.closest<HTMLElement>('[role="menu"]') ?? null;
+}
+
+/** Focuses a submenu's first enabled item; with none, its back row where it drilled in, else the submenu itself. */
+function enter(plane: HTMLElement, drilled: boolean) {
+  const all = itemsOf(plane);
+  (drilled ? (all[1] ?? all[0]) : (all[0] ?? plane))?.focus({ preventScroll: drilled });
 }
 
 /** The muted words after a submenu's label: its current choice, as text or a component ("1 hour", a `StatusPill`). */
@@ -401,7 +418,8 @@ export function MenuSubmenuDetail({ children }: { children: ReactNode }) {
 /**
  * An item that opens a submenu: "Remind" with its times, "Move to" with its
  * places. ArrowRight, Enter, Space or a press open it with the focus on its
- * first item; ArrowLeft or Escape close it and return the focus to the item.
+ * first item; ArrowLeft or Escape close it and return the focus to the item
+ * (right to left, the two arrows change places).
  *
  * At a desk the submenu opens in the top layer after the item, or before it
  * where there is no room, and fits the window as a `Menu` does. On a phone or
@@ -436,16 +454,12 @@ export function MenuSubmenu({
   const heightBefore = useRef(0);
   usePlane({ open: open && !drill, trigger: item, plane, container: box, align: "start", beside: true });
   // The detail is written as a child for the caller, but stands in the item, not in the submenu.
-  const detail: ReactNode[] = [];
-  const items: ReactNode[] = [];
-  Children.forEach(children, (child) =>
-    (isValidElement(child) && child.type === MenuSubmenuDetail ? detail : items).push(child),
-  );
+  const [detail, items] = takeSlot(children, MenuSubmenuDetail);
 
   useLayoutEffect(() => {
     if (!open || !plane) return;
     if (!drill) {
-      itemsOf(plane)[0]?.focus();
+      enter(plane, false);
       return;
     }
     // Drilled in: the menu around shows this submenu alone, from its top, and eases from its height to the submenu's.
@@ -455,7 +469,7 @@ export function MenuSubmenu({
     menu.setAttribute("data-drilled", "");
     menu.scrollTop = 0;
     plane.scrollIntoView({ block: "nearest" });
-    itemsOf(plane)[1]?.focus({ preventScroll: true });
+    enter(plane, true);
     const frame = requestAnimationFrame(() => menu.style.setProperty("min-height", "0px"));
     return () => {
       cancelAnimationFrame(frame);
@@ -479,6 +493,7 @@ export function MenuSubmenu({
       ref={setBox}
       className={cx("di-menu-sub", open && drill && "is-drilled")}
       onBlur={(event) => {
+        if (inDialogOver(event.target, item) || inDialogOver(event.relatedTarget, item)) return;
         if (open && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
     >
@@ -494,10 +509,15 @@ export function MenuSubmenu({
         className="di-option di-menu-item"
         onClick={() => (open ? setOpen(false) : openSubmenu())}
         onKeyDown={(event) => {
-          if (event.key !== "ArrowRight" && event.key !== "Enter" && event.key !== " ") return;
+          if (
+            event.key !== (isRtl(event.currentTarget) ? "ArrowLeft" : "ArrowRight") &&
+            event.key !== "Enter" &&
+            event.key !== " "
+          )
+            return;
           event.preventDefault();
           event.stopPropagation();
-          if (open && plane) itemsOf(plane)[drill ? 1 : 0]?.focus();
+          if (open && plane) enter(plane, drill);
           else openSubmenu();
         }}
       >
@@ -515,7 +535,7 @@ export function MenuSubmenu({
           aria-label={label}
           className={drill ? "di-menu-drill" : "di-menu is-right"}
           onKeyDown={(event) => {
-            if (event.key === "Escape" || event.key === "ArrowLeft") {
+            if (event.key === "Escape" || event.key === (isRtl(event.currentTarget) ? "ArrowRight" : "ArrowLeft")) {
               event.preventDefault();
               event.stopPropagation();
               back();

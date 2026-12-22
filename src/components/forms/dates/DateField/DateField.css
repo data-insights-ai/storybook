@@ -4,13 +4,23 @@
     display: flex;
     align-items: center;
     gap: var(--di-gap-4);
-    padding-right: var(--di-gap-4);
+    padding-inline-end: var(--di-gap-4);
   }
 
+  /* As tall as the control: it clips, and a segment's hit area reaches the control's edges. */
   .di-date-control .di-date-input {
     flex: 1;
+    align-self: stretch;
     min-width: 0;
     overflow: hidden;
+  }
+
+  /* On a touch screen it takes in the control's edges too, so a segment is a finger's whole target. */
+  @media (pointer: coarse) {
+    .di-date-control .di-date-input {
+      /* di-lint-allow space: the control's 1px edge, no step of the ramp. */
+      margin-block: -1px;
+    }
   }
 
   .di-date-control:has(.di-date-segment:focus) {
@@ -75,7 +85,7 @@
 
   .di-time-field-icon {
     flex: none;
-    margin-right: var(--di-gap-4);
+    margin-inline-end: var(--di-gap-4);
     color: var(--di-text-muted);
   }
 

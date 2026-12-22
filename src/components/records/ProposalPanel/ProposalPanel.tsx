@@ -2,7 +2,7 @@ import { isValidElement, useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { cx } from "../../../internal/cx";
 import { surfaceClass } from "../../../internal/surface";
-import { takeSlot } from "../../../internal/slots";
+import { takeSlot, unwrapped } from "../../../internal/slots";
 import { Disclosure } from "../../layout/arrange/Disclosure";
 import { Figure } from "../../figures/Figure";
 import "./ProposalPanel.css";
@@ -31,7 +31,7 @@ export function ProposalPanel({
   label: string;
   /** The heading level of the question, to fit the page's outline. */
   heading?: 2 | 3 | 4;
-  /** Names the folded explanation when the panel asks: "Why was this proposed?" */
+  /** Names the folded explanation when the panel asks: "Why was this proposed?" Without it the fold takes `label`. */
   whyLabel?: string;
   /** The explanation starts open, for a reader who arrived asking why (a link from a notification). */
   defaultWhyOpen?: boolean;
@@ -45,7 +45,7 @@ export function ProposalPanel({
 }) {
   const labelId = useId();
   const questionId = useId();
-  const [question, afterQuestion] = takeSlot(children, ProposalQuestion);
+  const [question, afterQuestion] = takeSlot(unwrapped(children), ProposalQuestion);
   const [answer, afterAnswer] = takeSlot(afterQuestion, ProposalAnswer);
   const [figure, afterFigure] = takeSlot(afterAnswer, Figure);
   const [ignored, afterIgnored] = takeSlot(afterFigure, ProposalIgnored);
@@ -71,7 +71,11 @@ export function ProposalPanel({
         <>
           {facts}
           {explanation.length || ignored.length || note.length ? (
-            <ProposalWhy label={whyLabel} defaultOpen={defaultWhyOpen}>
+            <ProposalWhy
+              label={whyLabel || label}
+              level={asked ? ((heading + 1) as 3 | 4 | 5) : heading}
+              defaultOpen={defaultWhyOpen}
+            >
               {explanation}
               {ignored}
               {note}
@@ -91,11 +95,29 @@ export function ProposalPanel({
   );
 }
 
-function ProposalWhy({ label, defaultOpen, children }: { label: string; defaultOpen: boolean; children: ReactNode }) {
+function ProposalWhy({
+  label,
+  level,
+  defaultOpen,
+  children,
+}: {
+  label: string;
+  level: 2 | 3 | 4 | 5;
+  defaultOpen: boolean;
+  children: ReactNode;
+}) {
   const id = useId();
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <Disclosure id={id} open={open} onOpenChange={setOpen} toggle="head" title={label} className="di-proposal-why">
+    <Disclosure
+      id={id}
+      open={open}
+      onOpenChange={setOpen}
+      toggle="head"
+      title={label}
+      headingLevel={level}
+      className="di-proposal-why"
+    >
       <div className="di-proposal-why-body">{children}</div>
     </Disclosure>
   );
@@ -123,8 +145,8 @@ export function ProposalIgnored({ summary, items }: { summary: string; items: st
         <ChevronDown aria-hidden />
       </summary>
       <ul>
-        {items.map((item) => (
-          <li key={item}>{item}</li>
+        {items.map((item, i) => (
+          <li key={`${i}:${item}`}>{item}</li>
         ))}
       </ul>
     </details>

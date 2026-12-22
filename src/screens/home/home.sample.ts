@@ -8,23 +8,24 @@ import type { Role } from "../shell/shell.sample";
 const day = (i: number) =>
   new Date(Date.UTC(2026, 8, 13 + i)).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
-export const credits = [
-  220, 214, 208, 202, 196, 190, 184, 178, 172, 166, 160, 154, 148, 142, 136, 130, 124, 118, 112, 106, 100, 94, 88, 82,
-  76, 70, 300, 194.5, 188.5, 182.5,
-].map((balance, i) => ({ at: day(i), balance }));
+/* 2 credits a day, topped up by 100 on 8 Oct (the 26th day). */
+export const credits = Array.from({ length: 30 }, (_, i) => ({
+  at: day(i),
+  balance: 140.5 - 2 * i + (i >= 25 ? 100 : 0),
+}));
 
 export const audit = [
-  { when: "10 Oct, 08:56", what: "3 members were notified about case 4" },
-  { when: "2 Oct, 09:56", what: "Sam Analyst joined as member" },
-  { when: "18 Sep, 09:56", what: "Robin Billing became billing administrator" },
-  { when: "17 Sep, 14:10", what: "Robin Billing joined as member" },
+  { id: "a4", when: "10 Oct, 08:56", what: "3 members were notified about case 4" },
+  { id: "a3", when: "2 Oct, 09:56", what: "Sam Analyst joined as member" },
+  { id: "a2", when: "18 Sep, 09:56", what: "Robin Billing became billing administrator" },
+  { id: "a1", when: "17 Sep, 14:10", what: "Robin Billing joined as member" },
 ];
 
-export const team = [
-  { name: "Nora Feld", role: "Owner" },
-  { name: "Kim Ops", role: "Administrator" },
-  { name: "Robin Billing", role: "Billing administrator" },
-  { name: "Sam Analyst", role: "Member" },
+export const team: Array<{ id: Role; name: string; role: string }> = [
+  { id: "owner", name: "Nora Feld", role: "Owner" },
+  { id: "admin", name: "Kim Ops", role: "Administrator" },
+  { id: "billing", name: "Robin Billing", role: "Billing administrator" },
+  { id: "member", name: "Sam Analyst", role: "Member" },
 ];
 
 export const products = [

@@ -1,5 +1,6 @@
 @layer components {
   .di-seismograph {
+    container-type: inline-size;
     display: flex;
     flex-direction: column;
     gap: var(--di-gap-8);
@@ -30,14 +31,14 @@
     font-size: var(--di-font-size-200);
   }
   .di-seismograph-scrubber {
-    /* di-lint-allow density: the scrubber starts under the plot, past the axis the chart draws at a fixed width. */
+    /* di-lint-allow density: the scrubber lies under the plot, between the axis and the margin the chart draws at a fixed width. */
     position: relative;
     height: var(--di-space-16);
     margin-left: var(--di-space-48);
-    margin-right: var(--di-gap-24);
+    margin-right: var(--di-space-24);
     border-top: 1px solid var(--di-rule);
     cursor: pointer;
-    touch-action: none;
+    touch-action: pan-y;
   }
 
   .di-seismograph-scrubber:focus-visible {
@@ -54,6 +55,13 @@
     background: var(--di-chart-highlight);
     transform: translateX(-50%);
     transition: left var(--di-duration) ease-out;
+  }
+
+  /* The thumb is a background alone: forced colours would paint it over. */
+  @media (forced-colors: active) {
+    .di-seismograph-thumb {
+      forced-color-adjust: none;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

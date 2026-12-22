@@ -21,7 +21,8 @@ import "./PlanGrid.css";
 export function PlanGrid({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="di-plan-frame">
-      <ul className="di-plan-grid" aria-label={label}>
+      {/* role="list": Safari drops the list role from a <ul> whose markers are styled away. */}
+      <ul className="di-plan-grid" role="list" aria-label={label}>
         {children}
       </ul>
     </div>
@@ -110,7 +111,7 @@ export function PlanCard({
       {details.length === 0 ? (
         <div className="di-plan-details" />
       ) : (
-        <ul className="di-plan-details">
+        <ul className="di-plan-details" role="list">
           {details.map((detail, i) => (
             // A detail may repeat another's words; its place keeps the key apart.
             <li key={`${i}:${detail}`}>{detail}</li>
@@ -121,7 +122,9 @@ export function PlanCard({
         {slot.features.length === 0 ? null : (
           <>
             {featuresLabel === undefined ? null : <p className="di-plan-features-label">{featuresLabel}</p>}
-            <ul className="di-plan-feature-list">{slot.features}</ul>
+            <ul className="di-plan-feature-list" role="list">
+              {slot.features}
+            </ul>
           </>
         )}
       </div>

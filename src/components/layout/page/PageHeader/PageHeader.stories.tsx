@@ -179,9 +179,10 @@ export const Narrow: Story = {
     const status = canvas.getByText("Monitoring active").getBoundingClientRect();
     const meta = canvas.getByText("214 identities").getBoundingClientRect();
     const action = canvas.getByRole("button", { name: "Add identity" }).getBoundingClientRect();
+    const head = canvasElement.querySelector(".di-page-head")!.getBoundingClientRect();
     await expect(status.top).toBeGreaterThan(title.bottom - 1);
     await expect(meta.top).toBeGreaterThan(status.bottom - 1);
-    await expect(action.width).toBeGreaterThan(300);
+    await expect(action.width).toBeGreaterThan(head.width - 40);
   },
 };
 

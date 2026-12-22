@@ -3,7 +3,9 @@ import {
   bucketEnd,
   countTicks,
   peaks,
+  periodAt,
   pulses,
+  shareOf,
   stepSelection,
   tickStride,
   type SeismographPoint,
@@ -40,6 +42,13 @@ describe("seismograph", () => {
     expect(peaks([day(1, 0)], 3)).toEqual([]);
   });
 
+  it("finds a period where it stands in time, also between uneven ones", () => {
+    const points = [day(1, 1), { ...day(2, 1), until: "2026-10-03T00:00:00Z" }, day(9, 1)];
+    for (const index of [0, 1, 2]) expect(periodAt(points, shareOf(points, index))).toBe(index);
+    expect(shareOf(points, 1)).toBeCloseTo(1.5 / 15);
+    expect([periodAt(points, -1), periodAt(points, 0.4), periodAt(points, 2)]).toEqual([0, 1, 2]);
+  });
+
   it("labels the time axis about every 150 px", () => {
     expect(tickStride(30, 1500)).toBe(3);
     expect(tickStride(5, 1500)).toBe(1);
@@ -65,6 +74,9 @@ describe("count ticks", () => {
     expect(countTicks(174, "linear")).toEqual([0, 100, 200]);
     expect(countTicks(120, "linear")).toEqual([0, 50, 100, 150]);
     expect(countTicks(7, "sqrt")).toEqual([0, 5, 10]);
+  });
+  it("never splits a count", () => {
+    expect(countTicks(1.45, "linear")).toEqual([0, 1, 2]);
   });
   it("takes powers of ten on a logarithmic scale", () => {
     expect(countTicks(174, "log")).toEqual([0, 1, 10, 100]);

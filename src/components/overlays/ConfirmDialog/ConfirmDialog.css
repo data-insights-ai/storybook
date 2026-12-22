@@ -5,7 +5,7 @@
     flex-direction: column;
     gap: var(--di-gap-4);
     margin: calc(var(--di-gap-8) - var(--di-rhythm-field)) 0 0;
-    padding-left: var(--di-gap-16);
+    padding-inline-start: var(--di-gap-16);
     list-style: disc;
     color: var(--di-text-muted);
   }

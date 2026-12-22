@@ -48,6 +48,27 @@ export function bucketMiddle(points: SeismographPoint[], index: number): number 
   return at + (bucketEnd(points, index) - at) / 2;
 }
 
+/** From the start of the first period to the end of the last, as the time axis runs. */
+function span(points: SeismographPoint[]) {
+  const from = Date.parse(points[0].at);
+  return { from, length: bucketEnd(points, points.length - 1) - from || 1 };
+}
+
+/** Where a period's middle stands along the time axis, from 0 to 1. */
+export function shareOf(points: SeismographPoint[], index: number): number {
+  const { from, length } = span(points);
+  return (bucketMiddle(points, index) - from) / length;
+}
+
+/** The period at a share of the time axis: the last one that has started there. */
+export function periodAt(points: SeismographPoint[], share: number): number {
+  const { from, length } = span(points);
+  return Math.max(
+    0,
+    points.findLastIndex((point) => Date.parse(point.at) <= from + share * length),
+  );
+}
+
 /**
  * The periods worth a label: the highest `above` counts, at most `count`,
  * at least a quarter of the periods apart so the labels do not collide.
@@ -93,7 +114,7 @@ export function stepSelection(index: number, count: number, key: string): number
 
 /*
  * The count ticks above the line at round steps (1, 2 or 5 times a power of
- * ten), about three of them, from 0 to the first step past `top`. A
+ * ten, never less than one whole), about three of them, from 0 to the first step past `top`. A
  * logarithmic scale takes powers of ten instead.
  */
 export function countTicks(top: number, scale: "linear" | "sqrt" | "log"): number[] {
@@ -103,7 +124,7 @@ export function countTicks(top: number, scale: "linear" | "sqrt" | "log"): numbe
     for (let t = 1; t <= top; t *= 10) ticks.push(t);
     return ticks;
   }
-  const rough = top / 3;
+  const rough = Math.max(1, top / 3);
   const power = 10 ** Math.floor(Math.log10(rough));
   const step = [1, 2, 5, 10].map((m) => m * power).find((s) => s >= rough) ?? 10 * power;
   const ticks = [];

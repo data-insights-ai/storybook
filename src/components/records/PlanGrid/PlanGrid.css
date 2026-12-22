@@ -9,8 +9,8 @@
     --di-plan-half: 2;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--di-gap-16);
-    margin: 0;
+    column-gap: var(--di-gap-16);
+    margin: 0 0 calc(-1 * var(--di-gap-16));
     padding: 0;
     list-style: none;
   }
@@ -43,14 +43,16 @@
   /*
    * Eight rows shared with the cards beside it (subgrid): the tallest
    * card's content sets each row, so prices, billing lines and actions sit
-   * on one line across the row of cards. An empty slot takes no room.
+   * on one line across the row of cards. An empty slot takes no room: the
+   * grid has no gap between its rows, so the distance to the next row of
+   * cards is the card's own margin.
    */
   .di-plan-card {
     display: grid;
     grid-row: span 8;
     grid-template-rows: subgrid;
-    row-gap: 0;
     min-width: 0;
+    margin-bottom: var(--di-gap-16);
   }
 
   .di-plan-card > * {

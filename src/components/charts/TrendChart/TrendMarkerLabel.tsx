@@ -77,12 +77,15 @@ export function TrendMarkerLabels({
   const plot = usePlotArea();
   const scale = useXAxisScale();
   if (!plot || !scale) return null;
-  const positions = markers.map((m) => ({ x: Number(scale(m.at) ?? NaN), text: m.label }));
-  if (positions.some((p) => Number.isNaN(p.x))) return null;
-  const placed = placeLabels(positions, width);
+  // On the rule, which stands in the middle of a bar's band; a day the axis does not hold has neither.
+  const shown = markers.flatMap((m) => {
+    const x = scale(m.at, { position: "middle" });
+    return x === undefined ? [] : [{ ...m, x, text: m.label }];
+  });
+  const placed = placeLabels(shown, width);
   return (
     <g className="di-trend-markers">
-      {markers.map((m, i) => (
+      {shown.map((m, i) => (
         <text
           key={`${m.at}-${m.label}`}
           x={placed[i].x}

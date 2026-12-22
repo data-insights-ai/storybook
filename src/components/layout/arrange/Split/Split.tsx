@@ -21,8 +21,8 @@ import "./Split.css";
  *   full-height pane, the open record in `SplitMain` on the right. Narrower
  *   than about 900px the two take turns: `showing` says which one is on
  *   screen and the record carries a `SplitBack`. When they swap, focus
- *   follows: to the record when it opens, back to the selected item when
- *   the list returns. Browser history (a back gesture, a URL per record) is
+ *   follows: to the record when it opens, back to the selected item, or
+ *   the first, when the list returns. Browser history (a back gesture, a URL per record) is
  *   the product's job.
  */
 export function Split({
@@ -53,7 +53,10 @@ export function Split({
     /* Only when the halves take turns: side by side, focus stays where the reader put it. */
     if (!list || !pane || (list.offsetParent !== null && pane.offsetParent !== null)) return;
     if (showing === "detail") pane.focus();
-    else list.querySelector<HTMLElement>('[aria-current="true"]')?.focus();
+    else
+      (
+        list.querySelector<HTMLElement>('[aria-current="true"]') ?? list.querySelector<HTMLElement>(".di-split-item")
+      )?.focus();
   }, [variant, showing]);
 
   if (variant === "list")

@@ -42,3 +42,14 @@ test("a mark folded away is not measured", () => {
   const host = fixture(`<div style="height: 0; overflow: hidden">${lane("#f0e0e0")}</div>`);
   expect(markContrast(host)).toEqual([]);
 });
+
+test("a mark that paints nothing, its token missing, fails at 1:1", () => {
+  expect(markContrast(fixture(lane("transparent")))[0]).toMatchObject({ ratio: 1 });
+  expect(
+    markContrast(
+      fixture(
+        `<div class="di-period-track"><div class="di-period-bar" style="height: 8px; background: var(--di-gone)"></div></div>`,
+      ),
+    ),
+  ).toHaveLength(1);
+});

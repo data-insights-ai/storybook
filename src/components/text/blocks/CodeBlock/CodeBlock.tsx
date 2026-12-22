@@ -50,6 +50,7 @@ export function CodeBlock({
         ref={scroll}
         className={cx("di-codeblock-scroll", edges.start && "is-more-start", edges.end && "is-more-end")}
         tabIndex={0}
+        dir="ltr"
         role="region"
         aria-label={label}
       >
@@ -59,10 +60,15 @@ export function CodeBlock({
   );
 }
 
+/** `tab-size` in the CSS. */
+const TAB = 2;
 const breakAfter = /([\\/,:;=&?]+)/;
 
 function line(text: string, index: number) {
-  const indent = text.length - text.trimStart().length;
+  // In characters, as it is drawn: a tab runs to the next multiple of `tab-size`.
+  let indent = 0;
+  for (const space of text.slice(0, text.length - text.trimStart().length))
+    indent += space === "\t" ? TAB - (indent % TAB) : 1;
   return (
     <span key={index} className="di-codeblock-line" style={{ "--di-codeblock-indent": indent } as CSSProperties}>
       {text.split(breakAfter).map((part, i) => (

@@ -13,7 +13,7 @@
     cursor: text;
   }
 
-  .di-token-field:hover:not(.is-disabled) {
+  .di-token-field:hover:not(.is-disabled, .is-invalid) {
     border-color: var(--di-field-border-hover);
   }
 
@@ -100,12 +100,6 @@
     color: var(--di-text-subtle);
   }
 
-  @media (pointer: coarse) {
-    .di-token-input {
-      font-size: var(--di-font-size-500);
-    }
-  }
-
   .di-token-input {
     flex: 1 1 12rem;
     min-width: 8rem;
@@ -117,6 +111,12 @@
     font-size: var(--di-font-size-400);
     color: var(--di-text);
     outline: none;
+  }
+
+  @media (pointer: coarse) {
+    .di-token-input {
+      font-size: var(--di-font-size-500);
+    }
   }
 
   .di-multicombo-control {

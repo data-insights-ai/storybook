@@ -161,7 +161,7 @@
     border: 0;
     border-radius: var(--di-radius-inset);
     color: var(--di-text);
-    text-align: left;
+    text-align: start;
   }
 
   /* Zero specificity, so the row's hover tint and the current row (`.di-row-current`) paint over it. */

@@ -69,6 +69,11 @@ export const GraphNode = memo(function GraphNode({
       {selected ? <circle className="di-netgraph-selection" r={r + 6} /> : null}
       {node.hub ? <circle className="di-netgraph-hub" r={r + 3.5} /> : null}
       <NodeShape kind={node.kind} r={r} />
+      {active ? (
+        <foreignObject className="di-netgraph-focus" x={-r} y={-r} width={2 * r} height={2 * r} aria-hidden>
+          <div />
+        </foreignObject>
+      ) : null}
     </g>
   );
 });

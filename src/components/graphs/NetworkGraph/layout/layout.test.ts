@@ -86,8 +86,11 @@ test("the seeded source repeats and stays in [0, 1)", () => {
   expect(draws.every((v) => v >= 0 && v < 1)).toBe(true);
 });
 
-test("the layout key ignores what does not move a node", () => {
-  const relabelled = nodes.map((node) => ({ ...node, label: node.label + "!", marked: true }));
-  expect(layoutKey(relabelled, edges)).toBe(layoutKey(nodes, edges));
+test("neither the key nor the places follow a weight, a name or the order", () => {
+  const relabelled = nodes.map((node) => ({ ...node, label: node.label + "!", marked: true, weight: 7 })).reverse();
+  const reversed = [...edges].reverse();
+  expect(layoutKey(relabelled, reversed)).toBe(layoutKey(nodes, edges));
+  const placed = layoutGraph(nodes, edges);
+  for (const [id, { x, y }] of layoutGraph(relabelled, reversed)) expect(placed.get(id)).toMatchObject({ x, y });
   expect(layoutKey(nodes, edges.slice(1))).not.toBe(layoutKey(nodes, edges));
 });

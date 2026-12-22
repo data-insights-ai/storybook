@@ -151,6 +151,11 @@
     color: var(--di-text-muted);
   }
 
+  .di-option > svg.di-menu-sub-arrow:dir(rtl),
+  .di-menu-back > svg:dir(rtl) {
+    scale: -1 1;
+  }
+
   .di-menu-sub {
     display: flex;
   }

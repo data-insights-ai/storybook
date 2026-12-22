@@ -144,7 +144,7 @@ export function OrganizationHome({ role = "owner", state = allRunning }: { role?
               ) : null}
               <FactList layout="pairs">
                 {team.map((member) => (
-                  <Fact key={member.name} label={member.name === user ? `${member.name} (you)` : member.name}>
+                  <Fact key={member.id} label={member.id === role ? `${member.name} (you)` : member.name}>
                     {member.role}
                   </Fact>
                 ))}
@@ -161,7 +161,7 @@ export function OrganizationHome({ role = "owner", state = allRunning }: { role?
               </PanelMeta>
               <FactList layout="pairs">
                 {audit.map((change) => (
-                  <Fact key={change.when} label={change.when}>
+                  <Fact key={change.id} label={change.when}>
                     {change.what}
                   </Fact>
                 ))}

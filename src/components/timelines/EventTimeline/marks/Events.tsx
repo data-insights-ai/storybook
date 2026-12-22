@@ -53,12 +53,23 @@ export const Events = memo(function Events({
   );
 });
 
+/** The event nearest to `px`, one in `lane` before one in another. */
 export function nearestEvent(
   events: TimelineEvent[],
   scale: Scale,
   px: number,
   within: number,
+  lane?: string,
 ): TimelineEvent | undefined {
+  const own =
+    lane !== undefined &&
+    nearestEvent(
+      events.filter((e) => e.lane === lane),
+      scale,
+      px,
+      within,
+    );
+  if (own) return own;
   let best: TimelineEvent | undefined;
   let distance = within;
   for (const e of events) {

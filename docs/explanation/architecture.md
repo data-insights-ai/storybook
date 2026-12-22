@@ -1,6 +1,6 @@
 # How the package is put together
 
-One package, `@data-insights-ai/ui`: Storybook 10, React 19, Vite. The repository is public; the package on GitHub Packages is private, the one on npmjs (once `NPMJS_PUBLISH` is set, [release](../how-to/release.md)) public.
+One package, `@data-insights-ai/ui`: Storybook 10, React 19, Vite. The repository and the package are public: any GitHub account installs it from GitHub Packages with a token that has `read:packages`, and once `NPMJS_PUBLISH` is set ([release](../how-to/release.md)) npmjs serves it without one.
 
 ## Tokens in three layers
 

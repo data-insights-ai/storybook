@@ -24,15 +24,23 @@
     height: auto;
   }
 
+  /* The sheet of the nearest themed region, as the tokens resolve: the variables are set where the theme is. */
+  :root,
+  [data-theme="light"] {
+    --di-brand-logo-day: block;
+    --di-brand-logo-night: none;
+  }
+
+  [data-theme="dark"] {
+    --di-brand-logo-day: none;
+    --di-brand-logo-night: block;
+  }
+
+  .di-brand-logo .di-brand-logo-day {
+    display: var(--di-brand-logo-day);
+  }
+
   .di-brand-logo .di-brand-logo-night {
-    display: none;
-  }
-
-  [data-theme="dark"] .di-brand-logo .di-brand-logo-day {
-    display: none;
-  }
-
-  [data-theme="dark"] .di-brand-logo .di-brand-logo-night {
-    display: block;
+    display: var(--di-brand-logo-night);
   }
 }

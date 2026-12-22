@@ -27,7 +27,9 @@ import "./Chart.css";
 
 /**
  * One entry per series key. `color` becomes `--color-<key>` on this chart,
- * so a Recharts mark can use `var(--color-value)`. Pass a semantic chart token
+ * so a Recharts mark can use `var(--color-value)`. A character a custom
+ * property's name cannot hold is written as its code point: the colour of
+ * `p95 ms` is `var(--color-p95_20_ms)`. Pass a semantic chart token
  * (`var(--di-chart-series)` and the rest) so light and dark stay in sync.
  */
 export type ChartConfig = Record<
@@ -56,6 +58,10 @@ function useChart() {
 function seriesKey(dataKey: unknown): string {
   return typeof dataKey === "string" || typeof dataKey === "number" ? String(dataKey) : "";
 }
+
+/** The custom property that carries a series' colour. */
+export const seriesColor = (key: string) =>
+  `--color-${key.replace(/[^\w\-\u0080-\uffff]/g, (letter) => `_${letter.charCodeAt(0).toString(16)}_`)}`;
 
 function cssColor(value: string): string | null {
   return /[;{}<>]/.test(value) ? null : value;
@@ -91,9 +97,8 @@ export function Chart({
   // strict Content-Security-Policy (no inline style elements) shows them.
   const colors = Object.fromEntries(
     Object.entries(config).flatMap(([key, item]) => {
-      if (!item.color || !/^[\w-]+$/.test(key)) return [];
-      const color = cssColor(item.color);
-      return color ? [[`--color-${key}`, color]] : [];
+      const color = item.color && cssColor(item.color);
+      return color ? [[seriesColor(key), color]] : [];
     }),
   ) as CSSProperties;
 
@@ -127,7 +132,8 @@ export function Chart({
 /*
  * A pointer that leaves the chart takes the tooltip with it. A finger never
  * leaves: after a tap the tooltip would stay over the page until the next
- * tap on the chart. So a touch anywhere else puts it away.
+ * tap on the chart. So a touch anywhere else puts it away, until a pointer
+ * or the focus is back on the chart.
  */
 function useTipDismissal(frame: RefObject<HTMLDivElement | null>) {
   const [dismissed, setDismissed] = useState(false);
@@ -136,8 +142,16 @@ function useTipDismissal(frame: RefObject<HTMLDivElement | null>) {
       const inside = frame.current?.contains(event.target as Node) ?? false;
       setDismissed(!inside && event.pointerType !== "mouse");
     };
+    const onReturn = () => setDismissed(false);
+    const chart = frame.current;
     document.addEventListener("pointerdown", onPointerDown, true);
-    return () => document.removeEventListener("pointerdown", onPointerDown, true);
+    chart?.addEventListener("pointerenter", onReturn);
+    chart?.addEventListener("focusin", onReturn);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown, true);
+      chart?.removeEventListener("pointerenter", onReturn);
+      chart?.removeEventListener("focusin", onReturn);
+    };
   }, [frame]);
   return dismissed;
 }
@@ -207,7 +221,7 @@ export function ChartTooltipContent({
       : formatValue && typeof item.value === "number"
         ? formatValue(item.value, key)
         : String(item.value);
-    return [{ key, label: entry.label, value, color: item.color ?? `var(--color-${key})` }];
+    return [{ key, label: entry.label, value, color: item.color ?? `var(${seriesColor(key)})` }];
   });
   rows.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
   if (!rows.length) return null;
@@ -282,7 +296,7 @@ export function ChartLegendContent({
         key,
         label: entry.label,
         swatch: entry.dashed ? "dash" : "box",
-        color: item.color ?? `var(--color-${key})`,
+        color: item.color ?? `var(${seriesColor(key)})`,
         icon: entry.icon,
       }))}
     />

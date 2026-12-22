@@ -15,6 +15,7 @@ export function TechnicalDetails({
   toggleLabel,
   copyLabel,
   copiedLabel,
+  failedLabel,
   values,
 }: {
   id: string;
@@ -23,6 +24,8 @@ export function TechnicalDetails({
   /** The copy button's name for one value: "Copy request id". */
   copyLabel: (label: string) => string;
   copiedLabel: string;
+  /** Shown and said when a value could not be copied; as `CopyValue`'s `failedLabel`. */
+  failedLabel?: string;
   values: readonly TechnicalValue[];
 }) {
   const [open, setOpen] = useState(false);
@@ -34,7 +37,13 @@ export function TechnicalDetails({
       <FactList layout="columns">
         {shown.map((v) => (
           <Fact key={v.key} label={v.label}>
-            <CopyValue value={v.value} mono copyLabel={copyLabel(v.label)} copiedLabel={copiedLabel} />
+            <CopyValue
+              value={v.value}
+              mono
+              copyLabel={copyLabel(v.label)}
+              copiedLabel={copiedLabel}
+              failedLabel={failedLabel}
+            />
           </Fact>
         ))}
       </FactList>
