@@ -190,20 +190,15 @@
   }
 
   /*
-   * Forced colours take the tints and shadows away: the current row is drawn
-   * in the system's selection, and an option the arrow keys stand on while
-   * focus stays in a field is framed.
+   * Forced colours take the tints and shadows away. The current row keeps its
+   * leading edge, drawn as a border (a table's row has a frame,
+   * DataTable.css); no fill, since the browser lays a plate in the page's
+   * colour behind the text. An option the arrow keys stand on while focus
+   * stays in a field is framed.
    */
   @media (forced-colors: active) {
-    .di-row-current:not(tr),
-    .di-row-current:not(tr):hover,
-    tr.di-row-current > :is(td, th) {
-      background-color: Highlight;
-      color: HighlightText;
-    }
-
-    .di-row-current:focus-visible {
-      --di-focus-ring-color: HighlightText;
+    .di-row-current:not(tr) {
+      border-inline-start: var(--di-select-edge) solid Highlight;
     }
 
     .di-option:is([data-highlighted], .is-highlighted) {

@@ -1,13 +1,16 @@
 import { afterEach, expect, test } from "vitest";
+import { userEvent } from "vitest/browser";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import "../../../../styles/styles.css";
 import { Split, SplitAside, SplitLead, SplitMain } from "./Split";
+import { SplitBack, SplitList, SplitListItem, SplitListItems } from "./SplitList";
 
 let root: Root | undefined;
 
 afterEach(() => {
   root?.unmount();
+  root = undefined;
   document.body.replaceChildren();
 });
 
@@ -85,4 +88,43 @@ test("a split too narrow for 40rem beside the rail puts the rail first, above th
   const { main, aside } = renderRail("900px");
   expect(aside.bottom).toBeLessThanOrEqual(main.top);
   expect(main.width).toBe(900);
+});
+
+function renderList(showing: "list" | "detail") {
+  const host = document.querySelector("div") ?? document.body.appendChild(document.createElement("div"));
+  host.style.width = "390px";
+  root ??= createRoot(host);
+  flushSync(() =>
+    root!.render(
+      <Split variant="list" showing={showing}>
+        <SplitList label="Cases">
+          <SplitListItems>
+            <SplitListItem title="First" />
+            <SplitListItem title="Second" />
+          </SplitListItems>
+        </SplitList>
+        <SplitMain label="Case">
+          <SplitBack label="All cases" onBack={() => {}} />
+        </SplitMain>
+      </Split>,
+    ),
+  );
+}
+
+test("back at a list with nothing selected, focus goes to its first item", () => {
+  renderList("detail");
+  document.querySelector<HTMLElement>(".di-split-back")!.focus();
+  renderList("list");
+  expect(document.activeElement?.textContent).toBe("First");
+});
+
+test("only the bare arrow keys move between the items", async () => {
+  renderList("list");
+  const [first, second] = document.querySelectorAll<HTMLElement>(".di-split-item");
+  first.focus();
+  await userEvent.keyboard("{Shift>}{End}{/Shift}");
+  expect(document.activeElement).toBe(first);
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.activeElement).toBe(second);
+  expect(document.querySelector(".di-split-items")!.getAttribute("role")).toBe("list");
 });

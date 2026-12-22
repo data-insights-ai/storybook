@@ -55,7 +55,7 @@ export function Page({
    */
   const aside: ReactNode[] = [];
   const content: ReactNode[] = [];
-  Children.forEach(children, (child) => {
+  Children.toArray(children).forEach((child) => {
     if (isValidElement(child) && child.type === PageAside) aside.push(child);
     else content.push(child);
   });

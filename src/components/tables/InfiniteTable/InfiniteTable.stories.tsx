@@ -87,7 +87,7 @@ export const GrowsAsYouScroll: StoryObj = {
   play: async ({ canvasElement }) => {
     const table = within(canvasElement).getByRole("table", { name: "Collector runs" });
     await waitFor(() => expect(within(table).getAllByRole("row").length).toBeGreaterThan(1));
-    await expect(Number(table.getAttribute("aria-rowcount"))).toBeGreaterThanOrEqual(41);
+    await expect(table).toHaveAttribute("aria-rowcount", "-1");
   },
 };
 
@@ -102,8 +102,8 @@ export const APageFails: StoryObj = {
     const canvas = within(canvasElement);
     const retry = await canvas.findByRole("button", { name: "Try again" }, { timeout: 3000 });
     await userEvent.click(retry);
-    const table = canvas.getByRole("table", { name: "Collector runs" });
-    await waitFor(() => expect(Number(table.getAttribute("aria-rowcount"))).toBeGreaterThanOrEqual(49));
+    await waitFor(() => expect(canvas.queryByText("8 loaded, more follow as you scroll")).toBeNull());
+    await waitFor(() => expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull());
   },
 };
 
@@ -377,7 +377,7 @@ export const Grouped: StoryObj = {
     await waitFor(() => expect(table.querySelectorAll("tr.di-table-group").length).toBeGreaterThan(1));
     const labels = [...table.querySelectorAll("tr.di-table-group")].map((row) => row.textContent);
     await expect(labels.slice(0, 2)).toEqual(["Last 24 hours", "Last 30 days"]);
-    await expect(table).toHaveAttribute("aria-rowcount", String(40 + 2 + 1));
+    await expect(table).toHaveAttribute("aria-rowcount", "-1");
     await expect(within(canvasElement).getByText("40 loaded, more follow as you scroll")).toBeInTheDocument();
   },
 };

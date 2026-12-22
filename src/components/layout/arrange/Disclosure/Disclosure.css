@@ -41,7 +41,7 @@
     background: transparent;
     color: var(--di-text);
     font: inherit;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
   }
 
@@ -232,11 +232,11 @@
     padding-top: var(--di-disclosure-gap);
   }
 
-  /* A table in a group sits on the group's tone, its first column on the body's edge. */
+  /* A table in a group sits on the group's tone, its text at the cell inset inside the bands. */
   .di-disclosure-body {
     --di-table-bg: transparent;
     --di-table-shadow: none;
-    --di-table-edge: 0px;
+    --di-table-edge: var(--di-gap-12);
   }
 
   /* Groups in a list: a step apart, no rule between them. */

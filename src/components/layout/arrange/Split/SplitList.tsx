@@ -24,6 +24,7 @@ export function SplitListHead({ children }: { children: ReactNode }) {
 export function SplitListItems({ children }: { children: ReactNode }) {
   const list = useRef<HTMLUListElement>(null);
   const move = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
     const buttons = Array.from(list.current?.querySelectorAll<HTMLButtonElement>(".di-split-item") ?? []);
     const at = buttons.indexOf(document.activeElement as HTMLButtonElement);
@@ -35,8 +36,9 @@ export function SplitListItems({ children }: { children: ReactNode }) {
     buttons[next]?.focus();
   };
   return (
+    // role="list": Safari drops the list role from a <ul> whose markers are styled away.
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move focus between the row buttons inside
-    <ul ref={list} className="di-split-items" onKeyDown={move}>
+    <ul ref={list} role="list" className="di-split-items" onKeyDown={move}>
       {children}
     </ul>
   );

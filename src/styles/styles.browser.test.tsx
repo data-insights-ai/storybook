@@ -1,4 +1,7 @@
+// Types what `cdp()` returns.
+import type {} from "@vitest/browser-playwright";
 import { afterEach, expect, test } from "vitest";
+import { cdp } from "vitest/browser";
 import "./styles.css";
 
 afterEach(() => document.body.replaceChildren());
@@ -32,4 +35,24 @@ test("the current row's edge stands at the start of the line in both directions"
     region(`<div dir="${dir}"><p id="at" class="di-row di-row-current"></p></div>`).boxShadow;
   expect(edge("ltr")).toMatch(/ 3px 0px 0px 0px inset/);
   expect(edge("rtl")).toMatch(/ -3px 0px 0px 0px inset/);
+});
+
+test("in forced colours the current row keeps its edge and no fill of its own", async () => {
+  const media = (value: string) =>
+    cdp().send("Emulation.setEmulatedMedia", { features: [{ name: "forced-colors", value }] });
+  await media("active");
+  const row = (dir: string) => {
+    const { borderLeft, borderRight, backgroundColor } = region(
+      `<div dir="${dir}"><p>Plain</p><p id="at" class="di-row di-row-current">Current</p></div>`,
+    );
+    return { left: borderLeft, right: borderRight, fill: backgroundColor };
+  };
+  const ltr = row("ltr");
+  const rtl = row("rtl");
+  const highlight = region('<p id="at" style="background-color: Highlight"></p>').backgroundColor;
+  await media("none");
+  expect(ltr.left).toBe(`3px solid ${highlight}`);
+  expect(ltr.right).toMatch(/^0px/);
+  expect(rtl.right).toBe(`3px solid ${highlight}`);
+  expect(ltr.fill).not.toBe(highlight);
 });

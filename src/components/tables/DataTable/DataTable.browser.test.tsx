@@ -1,8 +1,11 @@
 import { afterEach, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import { createRoot, type Root } from "react-dom/client";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
+import { useState } from "react";
 import "../../../styles/styles.css";
+import { Menu } from "../../actions/Menu";
+import { Toolbar } from "../../actions/Toolbar";
 import { Checkbox } from "../../forms/choice/Checkbox";
 import { StatusPill } from "../../status/StatusPill";
 import { Tag, TagList } from "../../status/Tag";
@@ -14,7 +17,9 @@ import {
   TableBody,
   TableCell,
   TableColumn,
+  TableGroupRow,
   TableHead,
+  TableIndex,
   TableRow,
 } from "./DataTable";
 
@@ -784,4 +789,336 @@ test("a measured grid laid out in a hidden panel measures once the panel shows",
   await frames();
   await frames();
   expect(host.querySelector("thead th")!.getBoundingClientRect().width).toBeGreaterThanOrEqual(160);
+});
+
+function mount(node: React.ReactNode, width = "800px") {
+  const host = document.querySelector<HTMLElement>("[data-host]") ?? document.createElement("div");
+  if (!host.isConnected) {
+    host.dataset.host = "";
+    host.style.width = width;
+    document.body.append(host);
+    root = createRoot(host);
+  }
+  flushSync(() => root!.render(node));
+  return host;
+}
+
+const wideHeads = ["Owner", "Business unit", "Operating system", "Network"];
+const wideCells = wideHeads.map((head) => <TableCell key={head}>{`${head}, written out at some length`}</TableCell>);
+
+test("a filter bar that comes and goes leaves the rows as they are", () => {
+  const show = (bar: boolean) =>
+    mount(
+      <DataTable caption="Hosts" indexed={false}>
+        {bar ? <Toolbar label="Selected">2 selected</Toolbar> : null}
+        <TableHead>
+          <TableColumn>Host</TableColumn>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell>edge-gw-01</TableCell>
+          </TableRow>
+        </TableBody>
+      </DataTable>,
+    );
+  const row = show(false).querySelector("tbody tr");
+  expect(show(true).querySelector("tbody tr")).toBe(row);
+});
+
+test("a column left out does not shift the pinned, filling and naming column", async () => {
+  const select = false as boolean;
+  const host = mount(
+    <DataTable caption="Hosts" indexed={false}>
+      <TableHead>
+        {select && <TableColumn>Select</TableColumn>}
+        <TableColumn width="fill" rowHeader>
+          Host
+        </TableColumn>
+        {wideHeads.map((head) => (
+          <TableColumn key={head}>{head}</TableColumn>
+        ))}
+      </TableHead>
+      <TableBody>
+        <TableRow>
+          {select && <TableCell>box</TableCell>}
+          <TableCell>edge-gw-01</TableCell>
+          {wideCells}
+        </TableRow>
+      </TableBody>
+    </DataTable>,
+    "400px",
+  );
+  await frames();
+  const name = host.querySelector("tbody tr")!.children[0];
+  expect(host.querySelector("thead th")!.classList).toContain("is-pin-last");
+  expect(name.tagName).toBe("TH");
+  expect([...name.classList]).toEqual(expect.arrayContaining(["is-pinned", "is-fill"]));
+});
+
+test("the cells after a spanning one stand in their own column, and a span past the pinned column is not pinned", async () => {
+  const host = mount(
+    <DataTable caption="Hosts" indexed={false}>
+      <TableHead>
+        <TableColumn>Host</TableColumn>
+        <TableColumn>Kind</TableColumn>
+        <TableColumn width="fill">Role</TableColumn>
+        {wideHeads.map((head) => (
+          <TableColumn key={head}>{head}</TableColumn>
+        ))}
+      </TableHead>
+      <TableBody>
+        <TableRow>
+          <TableCell colSpan={2}>Not seen</TableCell>
+          <TableCell>Gateway</TableCell>
+          {wideCells}
+        </TableRow>
+        <TableRow>
+          <TableCell colSpan="all">{"Not seen for 30 days or more ".repeat(12)}</TableCell>
+        </TableRow>
+      </TableBody>
+    </DataTable>,
+    "400px",
+  );
+  await frames();
+  const [two, role] = host.querySelectorAll("tbody td");
+  expect(host.querySelector(".di-table-wrap")!.classList).toContain("is-overflowing");
+  expect(two.classList).not.toContain("is-pinned");
+  expect(role.classList).toContain("is-fill");
+  const all = host.querySelector('td[colspan="1000"]')!;
+  expect(all.classList).not.toContain("is-pinned");
+  expect(getComputedStyle(all).whiteSpace).toBe("normal");
+});
+
+test("scrolled sideways, a group's label stays clear of the ordinals and its band has one ground", async () => {
+  const host = mount(
+    <DataTable caption="Hosts">
+      <TableHead>
+        <TableColumn index>No.</TableColumn>
+        <TableColumn>Host</TableColumn>
+        {wideHeads.map((head) => (
+          <TableColumn key={head}>{head}</TableColumn>
+        ))}
+      </TableHead>
+      <TableBody>
+        <TableGroupRow label="Last 24 hours" />
+        <TableRow>
+          <TableIndex>01</TableIndex>
+          <TableCell>edge-gw-01</TableCell>
+          {wideCells}
+        </TableRow>
+      </TableBody>
+    </DataTable>,
+    "400px",
+  );
+  await frames();
+  host.querySelector(".di-table-scroll")!.scrollLeft = 200;
+  await frames();
+  const [index, band] = host.querySelector(".di-table-group")!.children;
+  const label = host.querySelector(".di-table-group-label")!;
+  expect(label.getBoundingClientRect().left).toBeGreaterThanOrEqual(index.getBoundingClientRect().right);
+  expect(getComputedStyle(index).backgroundColor).toBe(getComputedStyle(band).backgroundColor);
+});
+
+const rowsOfLinks = Array.from({ length: 30 }, (_, i) => (
+  <TableRow key={i}>
+    <TableCell>
+      <a href={`#row-${i}`}>row-{i}</a>
+    </TableCell>
+  </TableRow>
+));
+
+test("in a frame, the row the arrow keys reach stands clear of the head", async () => {
+  const host = mount(
+    <DataTable caption="Hosts" indexed={false} maxRows={6}>
+      <TableHead>
+        <TableColumn>Host</TableColumn>
+      </TableHead>
+      <TableBody>{rowsOfLinks}</TableBody>
+    </DataTable>,
+  );
+  await frames();
+  link("row-15").focus();
+  const head = host.querySelector("thead")!.getBoundingClientRect().bottom;
+  for (let i = 14; i > 3; i--) {
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(link(`row-${i}`));
+    expect(link(`row-${i}`).getBoundingClientRect().top).toBeGreaterThanOrEqual(head);
+  }
+});
+
+test("where only part of the rows is drawn, Home and End are the frame's own", async () => {
+  mount(
+    <DataTable caption="Hosts" indexed={false} rowCount={900} maxRows={6}>
+      <TableHead>
+        <TableColumn>Host</TableColumn>
+      </TableHead>
+      <TableBody>{rowsOfLinks}</TableBody>
+    </DataTable>,
+  );
+  link("row-3").focus();
+  await userEvent.keyboard("{End}");
+  expect(document.activeElement).toBe(link("row-3"));
+});
+
+function Selectable({ onSelect }: { onSelect: () => void }) {
+  const [menu, setMenu] = useState(false);
+  return (
+    <DataTable caption="Hosts" indexed={false}>
+      <TableHead>
+        <TableColumn>Host</TableColumn>
+        <TableColumn>Actions</TableColumn>
+      </TableHead>
+      <TableBody>
+        {["one", "two"].map((name) => (
+          <TableRow key={name} onSelect={onSelect}>
+            <TableCell>host-{name}</TableCell>
+            <TableCell>
+              {name === "one" ? (
+                <Menu
+                  open={menu}
+                  onOpenChange={setMenu}
+                  label="Actions"
+                  trigger={(props) => <button {...props}>Actions</button>}
+                >
+                  <p id="menu-words">Retire</p>
+                </Menu>
+              ) : (
+                <button type="button">Other</button>
+              )}
+              {name === "one" ? createPortal(<p id="over">Over the page</p>, document.body) : null}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </DataTable>
+  );
+}
+
+test("a row is selected by a plain click on it, not from a dialog or a menu of its own, nor by marking its text", async () => {
+  let selected = 0;
+  const host = mount(<Selectable onSelect={() => selected++} />);
+  document.querySelector<HTMLElement>("#over")!.click();
+  expect(selected).toBe(0);
+  host.querySelector("button")!.click();
+  await frames();
+  document.querySelector<HTMLElement>("#menu-words")!.click();
+  expect(selected).toBe(0);
+  const cell = host.querySelector("td")!;
+  getSelection()!.selectAllChildren(cell);
+  cell.click();
+  expect(selected).toBe(0);
+  getSelection()!.removeAllRanges();
+  cell.click();
+  expect(selected).toBe(1);
+});
+
+test("Down on a row's menu button opens the menu and leaves the other rows alone", async () => {
+  const host = mount(<Selectable onSelect={() => {}} />);
+  const [first, other] = host.querySelectorAll("button");
+  let reached = 0;
+  other.addEventListener("focus", () => reached++);
+  first.focus();
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.querySelector('[role="menu"]')).not.toBeNull();
+  expect(reached).toBe(0);
+});
+
+test("the tooltip of a cut value follows the value", async () => {
+  const show = (value: string) =>
+    mount(
+      <DataTable caption="Hosts" indexed={false} layout="measured">
+        <TableHead>
+          <TableColumn width="6rem">Host</TableColumn>
+          <TableColumn width="fill">Role</TableColumn>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell>{value}</TableCell>
+            <TableCell>Gateway</TableCell>
+          </TableRow>
+        </TableBody>
+      </DataTable>,
+      "300px",
+    );
+  const cell = show("first value").querySelector("td")!;
+  await frames();
+  Object.defineProperty(cell, "scrollWidth", { get: () => cell.clientWidth + 50 });
+  const enter = () => cell.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+  enter();
+  expect(cell.title).toBe("first value");
+  show("second value");
+  enter();
+  expect(cell.title).toBe("second value");
+});
+
+test("another column marked pinned is the pinned one at once", async () => {
+  const show = (pinned: string) =>
+    mount(
+      <DataTable caption="Hosts" indexed={false}>
+        <TableHead>
+          {["Host", ...wideHeads].map((head) => (
+            <TableColumn key={head} pinned={head === pinned}>
+              {head}
+            </TableColumn>
+          ))}
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell>edge-gw-01</TableCell>
+            {wideCells}
+          </TableRow>
+        </TableBody>
+      </DataTable>,
+      "400px",
+    );
+  const host = show("Host");
+  await frames();
+  show("Owner");
+  await frames();
+  expect(host.querySelectorAll("tbody td")[1].classList).toContain("is-pin-last");
+});
+
+test("a grid that scrolled sideways fits again once its frame has the room", async () => {
+  const host = mount(
+    <DataTable caption="Hosts" indexed={false}>
+      <TableHead>
+        <TableColumn>Host</TableColumn>
+        <TableColumn>Role</TableColumn>
+      </TableHead>
+      <TableBody>
+        <TableRow>
+          <TableCell>edge-gw-01</TableCell>
+          <TableCell>{"keeps the line between the offices ".repeat(5)}</TableCell>
+        </TableRow>
+      </TableBody>
+    </DataTable>,
+    "150px",
+  );
+  await frames();
+  expect(host.querySelector(".di-table-wrap")!.classList).toContain("is-overflowing");
+  host.style.width = "700px";
+  await frames();
+  await frames();
+  expect(host.querySelector(".di-table-wrap")!.classList).not.toContain("is-overflowing");
+});
+
+test("a stacked group row sticks to the frame's top, where no head is shown", async () => {
+  const host = mount(
+    <DataTable caption="Hosts" indexed={false} narrow="stack" maxRows={4}>
+      <TableHead>
+        <TableColumn pinned>Host</TableColumn>
+      </TableHead>
+      <TableBody>
+        <TableGroupRow label="Last 24 hours" />
+        {rowsOfLinks}
+      </TableBody>
+    </DataTable>,
+    "390px",
+  );
+  await frames();
+  const frame = host.querySelector(".di-table-scroll")!;
+  frame.scrollTop = 300;
+  await frames();
+  const top = host.querySelector(".di-table-group")!.getBoundingClientRect().top;
+  expect(Math.abs(top - frame.getBoundingClientRect().top)).toBeLessThanOrEqual(2);
 });

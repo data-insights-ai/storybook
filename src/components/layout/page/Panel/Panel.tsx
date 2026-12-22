@@ -85,7 +85,8 @@ export function Panel({
   /*
    * The slots are picked out of `children` by type: the head sits above the
    * content and the footer below it, so a slot cannot be placed by writing
-   * it in source order.
+   * it in source order. toArray keys each child by its place, so the body
+   * stays as it is when a slot before it comes or goes.
    */
   const slot = {
     status: [],
@@ -98,7 +99,7 @@ export function Panel({
     footer: [],
   } as Record<string, ReactNode[]>;
   const body: ReactNode[] = [];
-  Children.forEach(children, (child) => {
+  Children.toArray(children).forEach((child) => {
     if (!isValidElement(child)) body.push(child);
     else if (child.type === PanelStatus) slot.status.push(child);
     else if (child.type === PanelMeta) slot.meta.push(child);

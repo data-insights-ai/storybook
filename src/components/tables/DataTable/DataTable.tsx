@@ -8,6 +8,7 @@ import {
   useState,
   type CSSProperties,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type Ref,
 } from "react";
@@ -16,6 +17,7 @@ import { FilterBar } from "../../actions/FilterBar";
 import { Toolbar } from "../../actions/Toolbar";
 import { SortBar } from "./columns/SortBar";
 import { cutColumns, neededWidths, type Given } from "./columns/drawnColumns";
+import { byColumn } from "./columns/byColumn";
 import { wholeColumns } from "./columns/wholeColumns";
 import { widened, type Columns } from "./columns/widened";
 import { useFrame } from "./frame";
@@ -108,9 +110,10 @@ export function DataTable({
    */
   layout?: "auto" | "measured";
   /**
-   * How many rows the whole list has, when only some of them are rendered.
-   * `InfiniteTable` sets it; a screen reader then hears the full size, and
-   * each `TableRow` states its place with `rowIndex`.
+   * How many rows the whole list has, when only some of them are rendered; -1
+   * when nobody knows yet. `InfiniteTable` sets it; a screen reader then hears
+   * the full size, and each `TableRow` states its place with `rowIndex`. Home
+   * and End then scroll the list instead of going to the first and last row drawn.
    */
   rowCount?: number;
   /**
@@ -128,11 +131,13 @@ export function DataTable({
    * The one slot that cannot be placed by CSS: a `<div>` is not allowed
    * inside a `<table>`, so the frame has to pull the toolbar and the
    * footer out of the children and render them around the grid itself.
+   * toArray keys each child by its place, so the rows stay as they are when
+   * the toolbar comes or goes.
    */
   const toolbar: ReactNode[] = [];
   const grid: ReactNode[] = [];
   const foot: ReactNode[] = [];
-  Children.forEach(children, (child) => {
+  Children.toArray(children).forEach((child) => {
     if (!isValidElement(child)) return void grid.push(child);
     if (child.type === FilterBar || child.type === Toolbar) return void toolbar.push(child);
     if (child.type === TableFooter) return void foot.push(child);
@@ -147,12 +152,13 @@ export function DataTable({
   const framed = maxRows !== undefined;
   const stack = narrow === "stack";
   const scroll = useRef<HTMLDivElement>(null);
-  const { overflowing, moreStart, moreEnd, through, offsets, pinEnd } = useFrame(scroll, stack);
+  const columns = columnSet(grid);
+  const { overflowing, moreStart, moreEnd, through, offsets, pinEnd } = useFrame(scroll, stack, columns);
   const widths = useMeasuredColumns(scroll, layout === "measured", {
     empty,
     overflowing,
     fill,
-    columns: columnSet(grid),
+    columns,
   });
   return (
     <div
@@ -176,7 +182,7 @@ export function DataTable({
         then: a frame that fits would be a stop that does nothing. A framed
         register always scrolls, so it is always a stop.
       */}
-      <div className="di-table-view">
+      <div className="di-table-view" style={{ "--di-table-pin-end": `${pinEnd}px` } as CSSProperties}>
         {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the frame takes the arrow keys for the rows inside it */}
         <div
           ref={scroll}
@@ -184,13 +190,13 @@ export function DataTable({
           tabIndex={overflowing || framed ? 0 : undefined}
           role="region"
           aria-label={caption}
-          onKeyDown={moveBetweenRows}
+          onKeyDown={(event) => moveBetweenRows(event, rowCount !== undefined)}
         >
           {/* A stacked row is no longer laid out as a table, so it says what it is. */}
           <table
             className={cx("di-table", indexed && "is-indexed", widths && "is-measured")}
             role={stack ? "table" : undefined}
-            aria-rowcount={rowCount === undefined ? undefined : rowCount + 1}
+            aria-rowcount={rowCount === undefined || rowCount < 0 ? rowCount : rowCount + 1}
           >
             <caption className="di-sr">{caption}</caption>
             {widths ? (
@@ -215,13 +221,7 @@ export function DataTable({
             </SortBarContext.Provider>
           </table>
         </div>
-        {moreStart ? (
-          <span
-            className="di-table-start-shade"
-            aria-hidden="true"
-            style={{ "--di-table-pin-end": `${pinEnd}px` } as CSSProperties}
-          />
-        ) : null}
+        {moreStart ? <span className="di-table-start-shade" aria-hidden="true" /> : null}
       </div>
       {empty ? null : foot}
     </div>
@@ -231,12 +231,14 @@ export function DataTable({
 /**
  * Up and Down move between rows, Home and End to the first and the last,
  * keeping the column: focus goes to the control in the same place in the
- * next row (its identifier link, its menu), so a register reads with the
- * arrows and Enter opens the row. Fields and open menus keep their keys.
+ * next row (its identifier link, its button), so a register reads with the
+ * arrows and Enter opens the row. A key a control answered itself (Down opens
+ * a menu button's menu), fields and open menus keep their keys, and where
+ * only part of the rows is drawn Home and End scroll the list.
  */
-function moveBetweenRows(event: KeyboardEvent<HTMLDivElement>) {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+function moveBetweenRows(event: KeyboardEvent<HTMLDivElement>, partial: boolean) {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (!(partial ? ["ArrowDown", "ArrowUp"] : ["ArrowDown", "ArrowUp", "Home", "End"]).includes(event.key)) return;
   const target = event.target as HTMLElement;
   if (target.closest("input, textarea, select, [contenteditable], [role=menu], [role=listbox]")) return;
   const row = target.closest("tbody tr");
@@ -276,12 +278,16 @@ const IndexColumnContext = createContext(false);
 /* The last column that stays at the inline start while the grid scrolls, and where each column up to it sticks. */
 const PinContext = createContext<{ through: number; offsets?: number[] }>({ through: -1 });
 
-/** A cell's pinned classes and its sticking point: every column up to the pinned one stays, the last of them draws the edge. */
-function usePin(pinned: boolean) {
+/**
+ * A cell's pinned classes and its sticking point: every column up to the pinned one stays, the last of them draws
+ * the edge. A cell across columns stays only where all of them do: pinned, it would lie over the ones that scroll.
+ */
+function usePin(pinned: boolean, span = 1) {
   const column = useContext(ColumnContext);
   const { through, offsets } = useContext(PinContext);
-  const pins = pinned || (column !== -1 && column <= through);
-  const last = column === through || (pinned && through === -1);
+  const end = column + span - 1;
+  const pins = (pinned && span === 1) || (column !== -1 && end <= through);
+  const last = end === through || (pinned && through === -1);
   const at = pins ? offsets?.[column] : undefined;
   return {
     className: cx(pins && "is-pinned", pins && last && "is-pin-last"),
@@ -325,8 +331,8 @@ function fillColumn(grid: ReactNode[]) {
 function columnSet(grid: ReactNode[]) {
   return headColumns(grid)
     .map((column) =>
-      isValidElement<{ width?: string; index?: boolean }>(column)
-        ? `${String(column.key)}:${column.props.width ?? "auto"}:${column.props.index === true ? "index" : ""}`
+      isValidElement<{ width?: string; index?: boolean; pinned?: boolean }>(column)
+        ? `${String(column.key)}:${column.props.width ?? "auto"}:${column.props.index === true ? "index" : ""}:${column.props.pinned === true ? "pinned" : ""}`
         : "",
     )
     .join(",");
@@ -425,8 +431,10 @@ export function TableHead({
   return (
     <thead role={group}>
       <tr role={row}>
-        {Children.map(children, (column, i) => (
-          <ColumnContext.Provider value={i}>{column}</ColumnContext.Provider>
+        {byColumn(children).map(({ cell, column }) => (
+          <ColumnContext.Provider key={cell.key} value={column}>
+            {cell}
+          </ColumnContext.Provider>
         ))}
       </tr>
     </thead>
@@ -541,7 +549,7 @@ export function TableBody({ children }: { children: ReactNode }) {
  * `TextLink plain` on its identifier — that selects it too; the row only
  * widens where a pointer can press. Up and Down move between the rows'
  * controls, so Enter opens the next row without tabbing through every cell. A click on any control inside the row is left
- * to that control.
+ * to that control, one in a dialog or menu of the row to that, and a drag that marks text only marks it.
  */
 export function TableRow({
   children,
@@ -573,17 +581,31 @@ export function TableRow({
       onClick={
         onSelect
           ? (event) => {
-              if ((event.target as Element).closest("a, button, input, select, textarea, label")) return;
-              onSelect();
+              if (pressesRow(event)) onSelect();
             }
           : undefined
       }
     >
-      {Children.map(children, (cell, i) => (
-        <ColumnContext.Provider value={i}>{cell}</ColumnContext.Provider>
+      {byColumn(children).map(({ cell, column }) => (
+        <ColumnContext.Provider key={cell.key} value={column}>
+          {cell}
+        </ColumnContext.Provider>
       ))}
     </tr>
   );
+}
+
+const ownPress =
+  "a, button, input, select, textarea, label, summary, dialog, [role=menu], [role=listbox], [role=dialog]";
+
+/* React hands the row the clicks of a dialog opened from it too, wherever that dialog stands in the page. */
+function pressesRow(event: MouseEvent<HTMLTableRowElement>) {
+  const row = event.currentTarget;
+  const target = event.target as Element;
+  const own = target.closest(ownPress);
+  if (!row.contains(target) || (own !== null && row.contains(own))) return false;
+  const marked = getSelection();
+  return marked === null || marked.toString() === "" || !marked.containsNode(row, true);
 }
 
 /* Larger than any column count; a browser clamps a span to the columns there are. */
@@ -661,7 +683,8 @@ export function TableIndex({ children }: { children: ReactNode }) {
  *
  * **Accessibility:** the message is a `status`, as an `EmptyState` is, so a
  * filter that empties the list is announced. The role sits on the message
- * inside the cell; the row and the cell keep the table's own roles.
+ * inside the cell; the row and the cell keep the table's own roles. With an
+ * empty `message` the children take the row and say it themselves.
  */
 export function TableEmpty({ message, children }: { message: string; children?: ReactNode }) {
   const indexColumn = useContext(IndexColumnContext);
@@ -671,9 +694,11 @@ export function TableEmpty({ message, children }: { message: string; children?: 
       {indexColumn ? <td role={cell} className="di-table-index" /> : null}
       <td role={cell} colSpan={allColumns}>
         <span className="di-table-empty-body">
-          <span className="di-table-empty-message" role="status">
-            {message}
-          </span>
+          {message === "" ? null : (
+            <span className="di-table-empty-message" role="status">
+              {message}
+            </span>
+          )}
           {children}
         </span>
       </td>
@@ -716,7 +741,7 @@ export function TableCell({
   const column = useContext(ColumnContext);
   const rowHeader = useContext(RowHeaderColumnContext);
   const fills = fill !== -1 && fill === column;
-  const pin = usePin(pinned);
+  const pin = usePin(pinned, colSpan === "all" ? allColumns : colSpan);
   const heads = rowHeader !== -1 && rowHeader === column;
   const Cell = heads ? "th" : "td";
   const role = useRole(heads ? "rowheader" : "cell");
@@ -735,7 +760,7 @@ export function TableCell({
         fills && "is-fill",
       )}
       style={pin.style}
-      /* A value cut by a measured column shows whole in its tooltip. */
+      /* A value cut by a measured column shows whole in its tooltip, as it reads now. */
       onMouseEnter={measured ? revealCut : undefined}
     >
       {children}
@@ -745,9 +770,8 @@ export function TableCell({
 
 function revealCut(event: { currentTarget: HTMLTableCellElement }) {
   const el = event.currentTarget;
-  const cut = el.scrollWidth > el.clientWidth + 1;
-  if (cut && !el.title) el.title = el.textContent?.trim() ?? "";
-  else if (!cut && el.title) el.removeAttribute("title");
+  if (el.scrollWidth > el.clientWidth + 1) el.title = el.innerText.trim();
+  else el.removeAttribute("title");
 }
 
 /**

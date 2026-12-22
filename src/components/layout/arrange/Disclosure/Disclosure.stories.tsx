@@ -132,8 +132,9 @@ function Phases({ open = "TA0008", titles }: { open?: string; titles?: Record<st
 /**
  * Signals grouped by attack phase: the whole head is the toggle, one phase
  * open at a time. The open phase is one object: the head and its signals
- * share the group's tone, its inset and the title's left edge, and the
- * signals sit one inset under the head. The signals are one table, so the
+ * share the group's tone, its inset and the title's left edge, where the
+ * table's bands start with their text inside them, and the signals sit one
+ * inset under the head. The signals are one table, so the
  * technique, the device and the time line up in one set of columns under
  * one label style.
  */
@@ -147,7 +148,8 @@ export const AttackPhases: Story = {
     const tile = getComputedStyle(open);
     const firstCell = open.querySelector<HTMLElement>("th, td")!;
     const textEdge = firstCell.getBoundingClientRect().left + parseFloat(getComputedStyle(firstCell).paddingLeft);
-    await expect(Math.abs(textEdge - title.left)).toBeLessThanOrEqual(1);
+    await expect(Math.abs(table.left - title.left)).toBeLessThanOrEqual(1);
+    await expect(textEdge - table.left).toBeGreaterThanOrEqual(8);
     await expect(Math.abs(table.top - head.bottom - parseFloat(tile.paddingTop))).toBeLessThanOrEqual(1);
     const word = within(open).getByText("Critical");
     await expect(Number(getComputedStyle(word).fontWeight)).toBeLessThan(600);

@@ -4,6 +4,20 @@
     scroll-margin-top: calc(var(--di-sticky-top) + var(--di-list-toolbar-h, 0px));
   }
 
+  /* In a frame the held entries are announced over that frame, under its head, not at the window's top. */
+  .di-infinite.is-framed {
+    position: relative;
+  }
+
+  .di-infinite.is-framed > .di-new-entries {
+    position: absolute;
+    top: calc(var(--di-table-row-height) + var(--di-gap-8));
+  }
+
+  .di-infinite.is-framed:has(.di-table-toolbar) > .di-new-entries {
+    top: calc(var(--di-table-row-height) + var(--di-control-h-md) + var(--di-gap-32));
+  }
+
   /*
    * The head stays in view under the app bar and a sticky toolbar. A sticky
    * cell sticks to its nearest scroll container, so on a wide frame the
@@ -16,6 +30,11 @@
    * dividers behind.
    */
   @media (min-width: 768px) {
+    /* A control the keyboard reaches stops clear of the toolbar, the held head and a group row under it (the page's scroll padding covers the app bar). */
+    .di-infinite:not(.is-framed) .di-table tbody :is(a, button, input, select, textarea, summary, [tabindex]) {
+      scroll-margin-top: calc(var(--di-list-toolbar-h, 0px) + 2 * var(--di-table-head-h) + var(--di-focus-ring-reach));
+    }
+
     .di-infinite:not(.is-framed) .di-table-wrap:not(.is-overflowing),
     .di-infinite:not(.is-framed) .di-table-wrap:not(.is-overflowing) .di-table-scroll {
       overflow: clip;

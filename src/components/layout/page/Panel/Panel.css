@@ -184,7 +184,7 @@
   }
 
   .di-panel-foot > .di-panel-actions {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   /* The lead belongs to what follows it, a step apart rather than run into it. */

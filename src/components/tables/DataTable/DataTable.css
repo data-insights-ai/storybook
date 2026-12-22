@@ -53,6 +53,8 @@
   .di-table-scroll {
     position: relative;
     overflow-x: auto;
+    /* A control the keyboard reaches stops clear of the pinned columns. */
+    scroll-padding-inline-start: var(--di-table-pin-end, 0);
   }
 
   /*
@@ -263,6 +265,10 @@
     gap: var(--di-gap-8) var(--di-gap-16);
   }
 
+  .di-table-empty-body > :only-child:not(.di-table-empty-message) {
+    flex: 1 1 100%;
+  }
+
   .di-table-empty-message {
     color: var(--di-text-muted);
   }
@@ -286,6 +292,15 @@
   .di-table-group-label {
     position: sticky;
     inset-inline-start: var(--di-table-edge);
+  }
+
+  /* The index column stays too: its ground is the band's, and the label stops where the first data column starts. */
+  .di-table-group .di-table-index + th > .di-table-group-label {
+    inset-inline-start: calc(var(--di-index-col) + var(--di-gap-12));
+  }
+
+  .di-table-wrap.is-overflowing .di-table tbody tr.di-table-group > .di-table-index {
+    background: var(--di-table-head-bg);
   }
 
   .di-table tbody tr.is-selectable {
@@ -341,6 +356,31 @@
     box-shadow:
       inset var(--di-select-edge) 0 0 var(--di-select),
       inset 0 0 0 100vmax var(--di-row-current-bg);
+  }
+
+  .di-table-wrap.is-overflowing
+    .di-table
+    tbody
+    tr.di-row-current
+    > :first-child:is(.is-pinned, .di-table-index):dir(rtl) {
+    box-shadow:
+      inset calc(-1 * var(--di-select-edge)) 0 0 var(--di-select),
+      inset 0 0 0 100vmax var(--di-row-current-bg);
+  }
+
+  /* Forced colours drop the tint, the edge and the grounds: the current row and the pinned edge are drawn as lines. */
+  @media (forced-colors: active) {
+    /* A pinned cell lies over the row's outline, so it draws its own. */
+    .di-table tbody tr.di-row-current,
+    .di-table-wrap.is-overflowing .di-table tbody tr.di-row-current > :is(.is-pinned, .di-table-index) {
+      --di-focus-ring-color: Highlight;
+      outline: var(--di-focus-ring-width) solid var(--di-focus-ring-color);
+      outline-offset: var(--di-focus-ring-inset);
+    }
+
+    .di-table-wrap.is-overflowing .di-table .is-pin-last::after {
+      background: CanvasText;
+    }
   }
 
   /* The pinned edge: a rule while the grid scrolls. */
@@ -430,6 +470,13 @@
     max-height: calc(var(--di-table-row-height) + var(--di-table-frame-rows) * var(--di-table-row-height));
     overflow: auto;
     overscroll-behavior: contain;
+    /* A control the keyboard reaches stops clear of the held head. */
+    scroll-padding-top: calc(var(--di-table-head-h) + var(--di-focus-ring-reach));
+  }
+
+  /* ... and of the group row held under it. */
+  .di-table-wrap.is-framed .di-table-scroll:has(tr.di-table-group) {
+    scroll-padding-top: calc(2 * var(--di-table-head-h) + var(--di-focus-ring-reach));
   }
 
   .di-table-wrap.is-framed .di-table thead {
@@ -817,6 +864,12 @@
 
     .di-table-wrap.is-stackable thead th.di-table-index {
       padding-top: 0 !important;
+    }
+
+    /* A head that is read, not shown (below) takes no room over a group row that stays in view. */
+    .di-table-wrap.is-stackable.has-sortbar .di-table:not(:has(thead input)),
+    .di-table-wrap.is-stackable .di-table:not(:has(thead :is(.di-table-sort-btn, input))) {
+      --di-table-head-h: 0px;
     }
 
     .di-table-sortbar {

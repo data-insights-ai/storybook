@@ -3,7 +3,7 @@ import {
   useVirtualizer,
   useWindowVirtualizer,
   type Range,
-  type VirtualItem,
+  type Virtualizer,
 } from "@tanstack/react-virtual";
 import {
   Children,
@@ -12,6 +12,7 @@ import {
   useEffect,
   useInsertionEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -50,9 +51,10 @@ export type InfiniteRowPlace = { key: string; rowIndex: number; ref: (row: HTMLT
  * nothing matches (a `TableEmpty` child: the body under the head, without
  * the footer, once no row is loaded and none is left to load).
  *
- * **Accessibility:** `aria-rowcount` gives the whole size and each row
- * its `aria-rowindex`, so a screen reader hears where it is although
- * only some rows exist in the page.
+ * **Accessibility:** `aria-rowcount` gives the whole size once every row is
+ * loaded (-1, not known, until then) and each row its `aria-rowindex`, so a
+ * screen reader hears where it is although only some rows exist in the page.
+ * The row that holds the focus stays, however far it is scrolled away.
  *
  * A register that grows as the reader scrolls: only the rows near the
  * viewport are rendered, the next page is asked for while the end is still
@@ -126,7 +128,10 @@ export function InfiniteTable({
   loadingLabel: string;
   /** The footer's button after a page did not arrive, e.g. "Try again"; it asks for the page once more. */
   retryLabel: string;
-  /** Names the register, so its measured rows are kept when it is shown again (back from a detail page). */
+  /**
+   * Names the register and its query, so its measured rows are kept when it is shown again (back from a detail page),
+   * and so a new query is a new list: nothing in it is held back as new, and a page the old one waited for is forgotten.
+   */
   memoryKey?: string;
   /** The height of a row not yet rendered, until the first rows are measured; after that, their mean. */
   estimateRowHeight?: number;
@@ -155,21 +160,28 @@ export function InfiniteTable({
   const framed = maxRows !== undefined;
   const frame = useFrame(host, framed);
   const start = useListStart(top, frame);
-  const keys = Array.from({ length: count }, (_, i) => rowKey(i));
-  const held = useHeld(keys, order === "newest-first", top, start, frame);
+  const keys = useMemo(() => Array.from({ length: count }, (_, i) => rowKey(i)), [count, rowKey]);
+  const held = useHeld(keys, order === "newest-first", host, frame, memoryKey);
   const shown = count - held.count;
-  const entries = entriesOf(held.count, count, keys, groupOf);
+  const entries = useMemo(() => entriesOf(held.count, count, keys, groupOf), [held.count, count, keys, groupOf]);
+  const [focused, setFocused] = useState<string>();
+  const focusedAt = useMemo(
+    () => (focused === undefined ? -1 : entries.findIndex((entry) => entry.key === focused)),
+    [entries, focused],
+  );
 
-  const sized = useRef<Map<unknown, number>>(undefined);
+  const [remembered] = useState(() => (memoryKey === undefined ? undefined : measured.get(memoryKey)));
+  const [seed] = useState(() => Array.from(remembered ?? [], ([key, size]) => ({ ...unplaced, key, size, end: size })));
+  const sized = useRef(remembered);
   const mean = useRef<Mean>({ of: 0, size: 0 });
   const common = {
     count: entries.length,
     estimateSize: () => meanSize(sized.current, mean.current) ?? estimateRowHeight ?? fallbackRowHeight,
     overscan: 12,
     scrollMargin: start,
-    getItemKey: (index: number) => entries[index].key,
-    rangeExtractor: groupOf ? (range: Range) => withOpenGroup(range, entries) : defaultRangeExtractor,
-    initialMeasurementsCache: memoryKey ? measured.get(memoryKey) : undefined,
+    getItemKey: useCallback((index: number) => entries[index].key, [entries]),
+    rangeExtractor: (range: Range) => drawnIndexes(range, entries, groupOf !== undefined, focusedAt),
+    initialMeasurementsCache: seed,
   };
   // Both hooks run every render, as hooks must; the one that does not fit the register stays disabled.
   const onPage = useWindowVirtualizer<HTMLTableRowElement>({ ...common, enabled: !framed });
@@ -183,36 +195,59 @@ export function InfiniteTable({
   useLayoutEffect(() => {
     sized.current = virtualizer.itemSizeCache;
   }, [virtualizer]);
+  // Still the old list's while the cleanup below runs for a changed `memoryKey`.
+  const placed = useRef(entries);
   useEffect(
     () => () => {
-      if (memoryKey) remember(memoryKey, virtualizer.measurementsCache);
+      if (memoryKey) remember(memoryKey, virtualizer.itemSizeCache, placed.current);
     },
     [memoryKey, virtualizer],
   );
+  useEffect(() => {
+    placed.current = entries;
+  }, [entries]);
   const items = virtualizer.getVirtualItems();
   const nearInFrame =
     maxRows !== undefined && frame !== null && rowsPastView(virtualizer.range, entries.length) <= maxRows;
-  const end = useNearEnd({ hasMore, loadingMore, loaded: count, onLoadMore, framed, nearInFrame, memoryKey });
+  const end = useNearEnd({ hasMore, loadingMore, keys, onLoadMore, framed, nearInFrame, memoryKey });
+  // The button leaves with the page it asked for: its focus goes on to the table instead of falling to the page's top.
+  const handOn = useCallback((button: HTMLButtonElement | null) => {
+    if (!button) return;
+    return () => {
+      if (button === document.activeElement) focusTable(host.current);
+    };
+  }, []);
   useHeldHead(host, !framed);
 
   const toolbar: ReactNode[] = [];
   const head: ReactNode[] = [];
   const empty: ReactNode[] = [];
-  Children.forEach(children, (child) => {
+  // Keyed by their place (toArray), so the rows stay as they are when the toolbar comes or goes.
+  Children.toArray(children).forEach((child) => {
     if (isValidElement(child) && (child.type === FilterBar || child.type === Toolbar)) toolbar.push(child);
     else if (isValidElement(child) && child.type === TableEmpty) empty.push(child);
     else head.push(child);
   });
-  const pinned = detached(items);
-  const { before, after } = gaps(pinned ? items.slice(1) : items, virtualizer.getTotalSize(), start);
+  const last = items.at(-1);
+  const after = last ? virtualizer.getTotalSize() - (last.end - start) : 0;
   const nothing = empty.length > 0 && count === 0 && !hasMore && !loadingMore;
 
   return (
-    <div ref={host} className={framed ? "di-infinite is-framed" : "di-infinite"}>
-      {held.count > 0 ? <NewEntries label={newEntriesLabel(held.count)} onShow={held.show} /> : null}
+    <div
+      ref={host}
+      className={framed ? "di-infinite is-framed" : "di-infinite"}
+      onFocus={(event) => setFocused(rowKeyOf(event.target, entries))}
+      onBlur={(event) => {
+        // The window losing the focus is no reason to let the row go: it gets the focus back with the window.
+        if (document.activeElement !== event.target) setFocused(undefined);
+      }}
+    >
+      {order === "newest-first" ? (
+        <NewEntries label={held.count > 0 ? newEntriesLabel(held.count) : ""} onShow={held.show} />
+      ) : null}
       <DataTable
         caption={caption}
-        rowCount={entries.length}
+        rowCount={hasMore ? -1 : entries.length}
         indexed={indexed}
         narrow={narrow}
         layout={layout}
@@ -222,16 +257,19 @@ export function InfiniteTable({
         {head}
         <TableBody>
           {nothing ? empty : null}
-          {/* The open group's row, far above the rendered ones, takes its height from the space before them. */}
-          <TableSpacer ref={top} height={before - (pinned?.size ?? 0)} />
-          {items.map((r) => {
+          <TableSpacer ref={top} height={items.length === 0 ? 0 : items[0].start - start} />
+          {items.flatMap((r, at) => {
             const entry = entries[r.index];
             const place = { key: String(r.key), rowIndex: r.index, ref: virtualizer.measureElement };
-            return entry.group === undefined ? (
-              renderRow(entry.row, place)
-            ) : (
-              <TableGroupRow key={place.key} label={entry.group} rowIndex={place.rowIndex} ref={place.ref} />
-            );
+            const row =
+              entry.group === undefined ? (
+                renderRow(entry.row, place)
+              ) : (
+                <TableGroupRow key={place.key} label={entry.group} rowIndex={place.rowIndex} ref={place.ref} />
+              );
+            // The open group's row and the focused one are drawn at their place, however far from the rows in view.
+            const apart = at > 0 && r.index > items[at - 1].index + 1;
+            return apart ? [<TableSpacer key={`before:${r.key}`} height={r.start - items[at - 1].end} />, row] : [row];
           })}
           <TableSpacer height={after} />
         </TableBody>
@@ -240,8 +278,8 @@ export function InfiniteTable({
             <span ref={end.target}>
               {loadingMore ? <Loading shape="inline" label={loadingLabel} delay={0} /> : footerLabel(shown, hasMore)}
             </span>
-            {end.stalled && !loadingMore ? (
-              <Button variant="secondary" size="sm" onClick={end.retry}>
+            {end.stalled ? (
+              <Button ref={handOn} variant="secondary" size="sm" loading={loadingMore} onClick={end.retry}>
                 {retryLabel}
               </Button>
             ) : null}
@@ -294,33 +332,47 @@ function entriesOf(
 }
 
 /*
- * The group row of the group the view starts in is rendered with the rows on screen, however far above them it is,
- * so it can stay under the head while the reader is in its group.
+ * The rows drawn: those in and near the view; the group row of the group the view starts in, so it can stay under the
+ * head while the reader is in its group; and the row that holds the focus with its neighbours, so a scroll does not
+ * drop the focus and the arrow keys go on from it.
  */
-function withOpenGroup(range: Range, entries: Entry[]) {
-  const indexes = defaultRangeExtractor(range);
-  let open = Math.min(range.startIndex, entries.length - 1);
-  while (open >= 0 && entries[open].group === undefined) open--;
-  return open < 0 || indexes.includes(open) ? indexes : [open, ...indexes];
+function drawnIndexes(range: Range, entries: Entry[], grouped: boolean, focused: number) {
+  const indexes = new Set(defaultRangeExtractor(range));
+  if (grouped) {
+    let open = Math.min(range.startIndex, entries.length - 1);
+    while (open >= 0 && entries[open].group === undefined) open--;
+    if (open >= 0) indexes.add(open);
+  }
+  // Two either way: the next entry can be a group row, which takes no focus.
+  if (focused >= 0) for (let at = focused - 2; at <= focused + 2; at++) if (entries[at]) indexes.add(at);
+  return [...indexes].sort((a, b) => a - b);
 }
 
-/* The open group's row when it is rendered apart from the rows after it. */
-function detached(items: VirtualItem[]) {
-  return items.length > 1 && items[1].index > items[0].index + 1 ? items[0] : undefined;
+/* The key of the entry whose row holds the element. */
+function rowKeyOf(el: Element, entries: Entry[]) {
+  const index = el.closest<HTMLElement>("tr[data-index]")?.dataset.index;
+  return index === undefined ? undefined : entries[Number(index)]?.key;
 }
 
-function gaps(rows: VirtualItem[], total: number, start: number) {
-  if (rows.length === 0) return { before: 0, after: 0 };
-  return { before: rows[0].start - start, after: total - (rows[rows.length - 1].end - start) };
+/* The table's scroll region, for a focus whose control has gone. */
+function focusTable(host: HTMLElement | null) {
+  const region = host?.querySelector<HTMLElement>(".di-table-scroll");
+  if (!region) return;
+  if (!region.hasAttribute("tabindex")) region.tabIndex = -1;
+  region.focus({ preventScroll: true });
 }
 
-/* Measured heights per register: shown again, it has its real height at once, so a restored scroll position fits. */
-const measured = new Map<string, VirtualItem[]>();
-function remember(key: string, items: VirtualItem[]) {
+/* Measured heights per register, by row: shown again, it has its real height at once, so a restored scroll position fits. */
+type Sizes = Virtualizer<Element, Element>["itemSizeCache"];
+const measured = new Map<string, Sizes>();
+function remember(key: string, sizes: Sizes, entries: Entry[]) {
+  const own = new Set<unknown>(entries.map((entry) => entry.key));
   measured.delete(key);
-  measured.set(key, items);
+  measured.set(key, new Map([...sizes].filter(([row]) => own.has(row))));
   if (measured.size > 20) measured.delete(measured.keys().next().value as string);
 }
+/* The virtualizer takes remembered heights as placed items and reads only their key and size. */
+const unplaced = { index: 0, start: 0, lane: 0 };
 
 /* The frame a framed register scrolls in: the table's own scroll region. */
 function useFrame(host: RefObject<HTMLElement | null>, framed: boolean) {
@@ -371,7 +423,7 @@ function rowsPastView(range: { endIndex: number } | null, entries: number) {
 function useNearEnd({
   hasMore,
   loadingMore,
-  loaded,
+  keys,
   onLoadMore,
   framed,
   nearInFrame,
@@ -379,7 +431,7 @@ function useNearEnd({
 }: {
   hasMore: boolean;
   loadingMore: boolean;
-  loaded: number;
+  keys: string[];
   onLoadMore: () => void;
   framed: boolean;
   /** A framed register's view is near its end (`rowsPastView`); on the page the footer is watched instead. */
@@ -395,12 +447,15 @@ function useNearEnd({
   });
   useEffect(() => {
     if (!target || framed) return;
-    const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: ahead });
+    const observer = new IntersectionObserver((seen) => setNear(seen.at(-1)?.isIntersecting ?? false), {
+      rootMargin: ahead,
+    });
     observer.observe(target);
     return () => observer.disconnect();
   }, [target, framed]);
+  const loaded = keys.length;
   /* The register as it was when a page was asked for, and when one did not arrive: a stall holds while nothing changed. */
-  const asked = useRef<number | null>(null);
+  const asked = useRef<Asked | null>(null);
   const [stall, setStall] = useState<Stall | null>(null);
   const stalled =
     stall !== null && stall.loaded === loaded && stall.hasMore === hasMore && stall.memoryKey === memoryKey;
@@ -408,32 +463,36 @@ function useNearEnd({
   useEffect(() => {
     if (loadingMore) return;
     if (asked.current !== null) {
-      const arrived = loaded > asked.current;
+      // Another query, or rows that do not hold the old first one, is another list: the page was not for it.
+      const { loaded: had, first, memoryKey: list } = asked.current;
+      const same = list === memoryKey && (first === undefined || keys.includes(first));
       asked.current = null;
-      if (!arrived && hasMore) {
+      if (same && loaded <= had && hasMore) {
         setStall({ loaded, hasMore, memoryKey });
         return;
       }
     }
     if (near && hasMore && !stalled) {
-      asked.current = loaded;
+      asked.current = { loaded, first: keys[0], memoryKey };
       load.current();
     }
+    // The keys are a new array with every render of the caller; what they change here is their number and the list.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a page is judged when the load ends or the list changes, not at each render
   }, [near, hasMore, loadingMore, loaded, stalled, memoryKey]);
   const retry = () => {
-    asked.current = loaded;
-    setStall(null);
+    // The stall holds until a page arrives, so the button stays where the reader pressed it.
+    asked.current = { loaded, first: keys[0], memoryKey };
     load.current();
   };
   return { target: setTarget, stalled, retry };
 }
 
+type Asked = { loaded: number; first: string | undefined; memoryKey: string | undefined };
 type Stall = { loaded: number; hasMore: boolean; memoryKey: string | undefined };
 
-/* The sticky app bar's room, from `--di-sticky-top`: the register's top counts as seen below it. */
-function stickyTop(el: Element | null) {
-  const value = el ? parseFloat(getComputedStyle(el).getPropertyValue("--di-sticky-top")) : NaN;
-  return Number.isFinite(value) ? value : 64;
+/* The line under the app bar and a sticky toolbar: the register's scroll margin, resolved to pixels (InfiniteTable.css). */
+function heldLine(host: HTMLElement) {
+  return parseFloat(getComputedStyle(host).scrollMarginTop) || 0;
 }
 
 /** How many of `keys` arrived above the row the reader's view is anchored to. */
@@ -443,12 +502,17 @@ export function heldCount(keys: string[], anchor: string | undefined) {
   return at < 0 ? 0 : at;
 }
 
+/*
+ * Entries that arrive above while the reader is further down are held back: the view is anchored to the row that was
+ * first when the reader left the top. A changed list is a new list: once its rows are there, its own first row is the
+ * anchor, and so it is when the anchor's row is gone.
+ */
 function useHeld(
   keys: string[],
   enabled: boolean,
-  top: RefObject<Element | null>,
-  start: number,
+  host: RefObject<HTMLElement | null>,
   frame: HTMLElement | null,
+  memoryKey: string | undefined,
 ) {
   const [anchor, setAnchor] = useState<string>();
   const [atTop, setAtTop] = useState(true);
@@ -457,23 +521,37 @@ function useHeld(
     if (!enabled) return;
     const check = () => {
       if (frame) return setAtTop(frame.scrollTop <= 0);
-      const edge = stickyTop(top.current);
-      setAtTop((top.current?.getBoundingClientRect().top ?? edge) >= edge);
+      const el = host.current;
+      const table = el?.querySelector("table");
+      // Past the line the head is held, and the first row passes under it.
+      setAtTop(!el || !table || table.getBoundingClientRect().top >= heldLine(el) - 1);
     };
     check();
     const scroller = frame ?? window;
     scroller.addEventListener("scroll", check, { passive: true });
     return () => scroller.removeEventListener("scroll", check);
-  }, [enabled, top, frame]);
-  const [seen, setSeen] = useState({ atTop, first });
-  if (seen.atTop !== atTop || seen.first !== first) {
-    setSeen({ atTop, first });
-    setAnchor((a) => (atTop ? undefined : (a ?? first)));
+  }, [enabled, host, frame]);
+  /* `changing`: another list was named, and the rows are still the old one's. */
+  const [seen, setSeen] = useState({ atTop, first, memoryKey, changing: false });
+  if (seen.atTop !== atTop || seen.first !== first || seen.memoryKey !== memoryKey) {
+    const changed = seen.changing || seen.memoryKey !== memoryKey;
+    const arrived = seen.first !== first;
+    setSeen({ atTop, first, memoryKey, changing: changed && !arrived });
+    setAnchor((a) => {
+      if (atTop) return undefined;
+      return a === undefined || (changed && arrived) || !keys.includes(a) ? first : a;
+    });
   }
   const show = useCallback(() => {
     setAnchor(undefined);
+    const el = host.current;
+    if (!el) return;
+    focusTable(el);
     if (frame) frame.scrollTo({ top: 0, behavior: "smooth" });
-    else window.scrollTo({ top: Math.max(0, start - stickyTop(top.current) - 24), behavior: "smooth" });
-  }, [start, top, frame]);
+    else {
+      const top = el.getBoundingClientRect().top + window.scrollY - heldLine(el);
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    }
+  }, [host, frame]);
   return { count: enabled ? heldCount(keys, anchor) : 0, show };
 }

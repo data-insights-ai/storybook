@@ -1,4 +1,6 @@
-import { Children, isValidElement, type ReactNode } from "react";
+import { Children, isValidElement, useEffect, useRef, type ReactNode } from "react";
+import { FilterBar } from "../../actions/FilterBar";
+import { Toolbar } from "../../actions/Toolbar";
 import { Loading } from "../../feedback/Loading";
 import { Panel } from "../../layout/page/Panel";
 import { TableEmpty } from "../DataTable";
@@ -38,9 +40,12 @@ export function CursorTableFailed({ children }: { children: ReactNode }) {
  * An `InfiniteTable` fed by a cursor list, with the states around it: a
  * skeleton while the first page loads, `CursorTableFailed` in place of a
  * list that could not be read (never the empty state), `CursorTableEmpty` on a
- * surface when the list never held a row. While a filter or a search is
- * set, pass a `TableEmpty` child: a list it empties keeps the table and its
- * head, with that line in its body.
+ * surface when the list never held a row. A page without a row while more
+ * follow is read past, until a row, the end or an error arrives. While a
+ * filter or a search is set, pass a `TableEmpty` child: a list it empties
+ * keeps the table and its head, with that line in its body. A `FilterBar`
+ * stays through all of it: the skeleton and the failure then stand in the
+ * table's body, so a search keeps its words and the focus while it loads.
  *
  * **Anatomy:** children as `InfiniteTable` takes them (`FilterBar`,
  * `TableHead`, a `TableEmpty`), plus `CursorTableEmpty` and
@@ -92,24 +97,27 @@ export function CursorTable<T>({
   const failed = slot(CursorTableFailed);
   const table = parts.filter((child) => child !== empty && child !== failed);
   const entries = (rows: readonly T[]) => (isEntry ? rows.filter(isEntry).length : rows.length);
-  if (list.isError && items.length === 0) {
-    return failed ?? null;
-  }
-  if (list.isPending) {
-    return <Loading shape="table" label={labels.loading} rows={6} />;
-  }
-  if (items.length === 0 && !slot(TableEmpty)) {
+  const failing = list.isError === true && items.length === 0;
+  const blank = !failing && !list.isPending && items.length === 0 && list.hasNextPage;
+  useNextPage(blank && !list.isFetchingNextPage, list.fetchNextPage);
+  const waiting = !failing && (list.isPending || blank);
+  const filtered = Boolean(slot(FilterBar) ?? slot(Toolbar));
+  if (failing && !filtered) return failed ?? null;
+  if (waiting && !filtered) return <Loading shape="table" label={labels.loading} rows={6} />;
+  if (!failing && !waiting && items.length === 0 && !slot(TableEmpty)) {
     return onSurface ? (empty ?? null) : empty ? <Panel>{empty}</Panel> : null;
   }
+  const standIn = failing ? failed : waiting ? <Loading shape="rows" label={labels.loading} rows={6} /> : undefined;
+  const reading = !failing && !waiting;
   return (
     <InfiniteTable
       caption={caption}
-      count={items.length}
+      count={reading ? items.length : 0}
       rowKey={(i) => rowKey(items[i])}
       groupOf={groupOf && ((i) => groupOf(items[i]))}
       renderRow={(i, place) => row(items[i], place)}
-      hasMore={list.hasNextPage}
-      loadingMore={list.isFetchingNextPage}
+      hasMore={reading && list.hasNextPage}
+      loadingMore={reading && list.isFetchingNextPage}
       onLoadMore={list.fetchNextPage}
       order={order}
       memoryKey={memoryKey}
@@ -122,7 +130,19 @@ export function CursorTable<T>({
       loadingLabel={labels.loadingMore}
       retryLabel={labels.retry}
     >
-      {table}
+      {reading ? table : table.filter((child) => child !== slot(TableEmpty))}
+      {reading ? null : <TableEmpty message="">{standIn}</TableEmpty>}
     </InfiniteTable>
   );
+}
+
+/* Asks for the page once each time `wanted` turns true: a list that answers with an error, or not at all, is not asked again. */
+function useNextPage(wanted: boolean, fetchNextPage: () => void) {
+  const fetch = useRef(fetchNextPage);
+  useEffect(() => {
+    fetch.current = fetchNextPage;
+  });
+  useEffect(() => {
+    if (wanted) fetch.current();
+  }, [wanted]);
 }

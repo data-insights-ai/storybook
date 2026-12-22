@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { useState } from "react";
@@ -11,6 +11,7 @@ let root: Root | undefined;
 
 afterEach(() => {
   root?.unmount();
+  document.documentElement.style.removeProperty("--di-sticky-top");
   document.body.replaceChildren();
   scrollTo(0, 0);
 });
@@ -235,4 +236,247 @@ test("in a frame, the next page is asked for only once the reader scrolls near t
   await expect.poll(() => asked).toBe(1);
   for (let i = 0; i < 6; i++) await frame();
   expect(asked).toBe(1);
+});
+
+type RegisterProps = Omit<Partial<React.ComponentProps<typeof InfiniteTable>>, "rowKey" | "count"> & { ids: string[] };
+
+function Register({ ids, children, ...rest }: RegisterProps) {
+  return (
+    <InfiniteTable
+      caption="Runs"
+      count={ids.length}
+      rowKey={(i) => ids[i]}
+      renderRow={(i, place) => (
+        <TableRow key={place.key} rowIndex={place.rowIndex} ref={place.ref}>
+          <TableCell>
+            <a href={`#${ids[i]}`}>{ids[i]}</a>
+          </TableCell>
+        </TableRow>
+      )}
+      hasMore={false}
+      loadingMore={false}
+      onLoadMore={() => {}}
+      newEntriesLabel={(n) => `${n} new entries`}
+      footerLabel={(n) => `${n} loaded`}
+      loadingLabel="Loading"
+      retryLabel="Try again"
+      {...rest}
+    >
+      {children}
+      <TableHead>
+        <TableColumn width="fill">Run</TableColumn>
+      </TableHead>
+    </InfiniteTable>
+  );
+}
+
+const names = (prefix: string, from: number, to: number) =>
+  Array.from({ length: to - from }, (_, i) => `${prefix}-${from + i}`);
+const arrived = (host: HTMLElement) => host.querySelector<HTMLElement>(".di-new-entries button");
+const rowLink = (id: string) => document.querySelector<HTMLElement>(`a[href="#${id}"]`);
+
+function page300(node: React.ReactNode) {
+  const host = render(
+    <>
+      <div style={{ height: 300 }} />
+      {node}
+    </>,
+  );
+  const show = (next: React.ReactNode) =>
+    flushSync(() =>
+      root!.render(
+        <>
+          <div style={{ height: 300 }} />
+          {next}
+        </>,
+      ),
+    );
+  return { host, show };
+}
+
+test("a list changed while a page was on its way is no failed page", async () => {
+  await page.viewport(1280, 720);
+  let calls = 0;
+  const more = () => void calls++;
+  const list = (prefix: string, loadingMore: boolean) => (
+    <Register ids={names(prefix, 0, 10)} memoryKey={prefix} hasMore loadingMore={loadingMore} onLoadMore={more} />
+  );
+  const host = render(list("a", false));
+  await expect.poll(() => calls).toBe(1);
+  flushSync(() => root!.render(list("a", true)));
+  flushSync(() => root!.render(list("b", false)));
+  await settle();
+  expect(retry(host)).toBeUndefined();
+  expect(calls).toBe(2);
+});
+
+test("a changed list holds nothing back, and entries that arrive in it later are held", async () => {
+  await page.viewport(1280, 720);
+  const old = names("a", 0, 100);
+  const { host, show } = page300(<Register ids={old} memoryKey="filtered" order="newest-first" />);
+  await frame();
+  scrollTo(0, 1500);
+  await settle();
+  const wider = [...names("b", 0, 60), ...old];
+  show(<Register ids={wider} memoryKey="all" order="newest-first" />);
+  await settle();
+  expect(arrived(host)).toBeNull();
+  show(<Register ids={["c-0", "c-1", ...wider]} memoryKey="all" order="newest-first" />);
+  await settle();
+  expect(arrived(host)?.textContent).toBe("2 new entries");
+});
+
+test("New entries shows the newest row clear of the held head and keeps the focus in the table", async () => {
+  await page.viewport(1280, 720);
+  document.documentElement.style.setProperty("--di-sticky-top", "calc(40px + 22px)");
+  const ids = names("a", 0, 100);
+  const { host, show } = page300(<Register ids={ids} order="newest-first" />);
+  await frame();
+  scrollTo(0, 1500);
+  await settle();
+  const status = host.querySelector(".di-new-entries");
+  show(<Register ids={["n-0", ...ids]} order="newest-first" />);
+  await settle();
+  expect(status?.textContent).toBe("1 new entries");
+  arrived(host)!.focus();
+  arrived(host)!.click();
+  await expect.poll(() => rowLink("n-0")?.getBoundingClientRect().top ?? -1, { timeout: 3000 }).toBeGreaterThan(62);
+  await settle();
+  await settle();
+  expect(rowLink("n-0")!.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    host.querySelector("thead")!.getBoundingClientRect().bottom,
+  );
+  expect(arrived(host)).toBeNull();
+  expect(document.activeElement).toBe(host.querySelector(".di-table-scroll"));
+});
+
+test("in a frame, New entries stands over that frame", async () => {
+  await page.viewport(1280, 720);
+  const ids = names("a", 0, 100);
+  const { host, show } = page300(<Register ids={ids} order="newest-first" maxRows={6} />);
+  await frame();
+  const scroller = host.querySelector(".di-table-scroll")!;
+  scroller.scrollTop = 900;
+  await settle();
+  show(<Register ids={["n-0", ...ids]} order="newest-first" maxRows={6} />);
+  await settle();
+  const box = arrived(host)!.getBoundingClientRect();
+  expect(box.top).toBeGreaterThanOrEqual(host.querySelector("thead")!.getBoundingClientRect().bottom);
+  expect(box.bottom).toBeLessThan(scroller.getBoundingClientRect().bottom);
+});
+
+test("Try again keeps the focus while the page loads, and hands it to the table once the page is there", async () => {
+  await page.viewport(1280, 720);
+  let failing = true;
+  const host = render(<Failing fails={() => failing} onCall={() => {}} />);
+  await settle();
+  failing = false;
+  const button = retry(host)!;
+  button.focus();
+  button.click();
+  await new Promise((done) => setTimeout(done, 2));
+  expect(document.activeElement).toBe(button);
+  await expect.poll(() => button.isConnected).toBe(false);
+  expect(document.activeElement).toBe(host.querySelector(".di-table-scroll"));
+});
+
+test("the size of the whole list is said once it is known", () => {
+  const host = render(<Register ids={names("a", 0, 5)} hasMore loadingMore />);
+  expect(host.querySelector("table")!.getAttribute("aria-rowcount")).toBe("-1");
+  flushSync(() => root!.render(<Register ids={names("a", 0, 5)} />));
+  expect(host.querySelector("table")!.getAttribute("aria-rowcount")).toBe("6");
+});
+
+test("a focused row keeps the focus when it is scrolled out of view, and Down goes on from it", async () => {
+  await page.viewport(1280, 720);
+  const host = render(<Register ids={names("a", 0, 400)} maxRows={8} />);
+  await settle();
+  const scroller = host.querySelector(".di-table-scroll")!;
+  const height = scroller.scrollHeight;
+  rowLink("a-3")!.focus();
+  scroller.scrollTop = 9000;
+  await settle();
+  expect(document.activeElement).toBe(rowLink("a-3"));
+  expect(Math.abs(scroller.scrollHeight - height)).toBeLessThanOrEqual(2);
+  await userEvent.keyboard("{ArrowDown}");
+  await settle();
+  expect(document.activeElement).toBe(rowLink("a-4"));
+  expect(rowLink("a-4")!.getBoundingClientRect().top).toBeGreaterThanOrEqual(scroller.getBoundingClientRect().top);
+});
+
+test("a head held by hand returns to its line when the grid stops scrolling sideways", async () => {
+  await page.viewport(1280, 720);
+  const wide = (
+    <InfiniteTable
+      caption="Assets"
+      count={200}
+      rowKey={(i) => `a-${i}`}
+      renderRow={(i, place) => (
+        <TableRow key={place.key} rowIndex={place.rowIndex} ref={place.ref}>
+          <TableCell>host-{i}</TableCell>
+          <TableCell mono>{"0123456789".repeat(6)}</TableCell>
+        </TableRow>
+      )}
+      hasMore={false}
+      loadingMore={false}
+      onLoadMore={() => {}}
+      newEntriesLabel={() => ""}
+      footerLabel={() => ""}
+      loadingLabel=""
+      retryLabel=""
+    >
+      <TableHead>
+        <TableColumn>Name</TableColumn>
+        <TableColumn>Digest</TableColumn>
+      </TableHead>
+    </InfiniteTable>
+  );
+  const host = render(wide);
+  host.style.width = "400px";
+  await settle();
+  scrollTo(0, 2000);
+  await settle();
+  expect(host.querySelector("thead")!.classList).toContain("is-held");
+  host.style.width = "1200px";
+  await settle();
+  expect(Math.abs(host.querySelector("thead")!.getBoundingClientRect().top)).toBeLessThanOrEqual(1);
+});
+
+test("the heights remembered for a list are its own", async () => {
+  await page.viewport(1280, 720);
+  const tall = (prefix: string, height: number) => (
+    <InfiniteTable
+      caption="Runs"
+      count={100}
+      memoryKey={`heights-${prefix}`}
+      rowKey={(i) => `${prefix}-${i}`}
+      renderRow={(i, place) => (
+        <TableRow key={place.key} rowIndex={place.rowIndex} ref={place.ref}>
+          <TableCell>
+            <div style={{ height }}>{i}</div>
+          </TableCell>
+        </TableRow>
+      )}
+      hasMore={false}
+      loadingMore={false}
+      onLoadMore={() => {}}
+      newEntriesLabel={() => ""}
+      footerLabel={() => ""}
+      loadingLabel=""
+      retryLabel=""
+    >
+      <TableHead>
+        <TableColumn>Run</TableColumn>
+      </TableHead>
+    </InfiniteTable>
+  );
+  const height = (host: HTMLElement) => host.querySelector("tbody")!.getBoundingClientRect().height;
+  let host = render(tall("tall", 100));
+  await settle();
+  const before = height(host);
+  flushSync(() => root!.render(tall("low", 20)));
+  await settle();
+  root!.unmount();
+  host = render(tall("tall", 100));
+  expect(Math.abs(height(host) - before)).toBeLessThanOrEqual(before * 0.02);
 });

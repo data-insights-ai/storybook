@@ -10,15 +10,18 @@ import "./NewEntries.css";
  *
  * `InfiniteTable` renders it with `order="newest-first"`; a product does
  * not place it by hand. Its label counts what is held ("4 new entries");
- * it is a `status`, so the count is announced as it changes.
+ * it is a `status`, so the count is announced as it changes. An empty
+ * label draws nothing and keeps the status in place for the first entries.
  */
 export function NewEntries({ label, onShow }: { label: string; onShow: () => void }) {
   return (
     <div className="di-new-entries" role="status">
-      <Button size="sm" onClick={onShow}>
-        <ArrowUp aria-hidden />
-        {label}
-      </Button>
+      {label === "" ? null : (
+        <Button size="sm" onClick={onShow}>
+          <ArrowUp aria-hidden />
+          {label}
+        </Button>
+      )}
     </div>
   );
 }
