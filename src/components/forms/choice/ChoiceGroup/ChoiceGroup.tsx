@@ -248,7 +248,7 @@ function Options(props: WithOptions & { invalid: boolean; line: ReactNode }) {
   if (appearance === "toggles") {
     return (
       <>
-        <div className="di-choice-toggles">
+        <div className="di-choice-toggles" style={{ "--di-choice-toggles": options.length } as CSSProperties}>
           {options.map((o) => (
             <label key={o.value} className={cx("di-choice-toggle", chosen(o.value) && "is-chosen")} title={o.more}>
               {input(o)}

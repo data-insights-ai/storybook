@@ -47,6 +47,8 @@ type Common = {
    * their place while it works and a screen reader hears it busy.
    */
   loading?: boolean;
+  /** The label may run onto more lines, for one that names a record ("New key for …") and is as long as its name. */
+  wrap?: boolean;
   disabled?: boolean;
   /**
    * The page key that presses it: `n` for the primary create action, `e`
@@ -117,6 +119,10 @@ const unpressed: Partial<ButtonHTMLAttributes<HTMLButtonElement>> = {
  *
  * The icon is the first child. An icon-only button needs `aria-label`.
  *
+ * **Long labels:** a label keeps one line, and is written short. One that
+ * names a record takes `wrap`: it runs onto more lines, inside a long word
+ * where it must, instead of past its card.
+ *
  * **Badge:** `badge={3}` with `badgeUnit="unread"` on an icon-only ghost
  * button named "Notifications" draws the count after the icon, inside the
  * button, which widens for it, so the count never covers the glyph or
@@ -146,6 +152,7 @@ export function Button(props: ButtonProps | LinkProps | RenderProps) {
     size = "md",
     iconOnly = false,
     loading = false,
+    wrap = false,
     disabled = false,
     shortcut,
     badge,
@@ -192,6 +199,7 @@ export function Button(props: ButtonProps | LinkProps | RenderProps) {
         `di-btn-${size}`,
         "di-hit",
         iconOnly && "di-btn-icon",
+        wrap && "is-wrap",
         count !== null && "di-btn-counted",
         loading && "di-btn-loading",
         extra,

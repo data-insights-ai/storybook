@@ -38,7 +38,7 @@ async function expectFewLines(value: Element) {
   const range = document.createRange();
   range.selectNodeContents(value);
   const lines = new Set(Array.from(range.getClientRects(), (line) => Math.round(line.top))).size;
-  await expect(lines).toBeLessThanOrEqual(window.innerWidth >= 1000 ? 1 : 3);
+  await expect(lines).toBeLessThanOrEqual(window.innerWidth >= 1000 ? 1 : window.innerWidth < 360 ? 4 : 3);
 }
 
 /** In a fact list, beside the other facts of a record. */

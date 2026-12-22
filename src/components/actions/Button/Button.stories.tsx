@@ -27,6 +27,7 @@ const meta = {
     type: "button",
     iconOnly: false,
     loading: false,
+    wrap: false,
     disabled: false,
     onClick: fn(),
   },
@@ -562,6 +563,35 @@ export const PressableCard: StoryObj = {
     await userEvent.tab();
     await expect(card).toHaveFocus();
     await expect(getComputedStyle(card).outlineStyle).toBe("solid");
+  },
+};
+
+/**
+ * A label that names a record is as long as the record's name. With `wrap`
+ * it runs onto more lines, inside a word where it must, and the button stays
+ * in its card.
+ */
+export const LongLabel: Story = {
+  args: {
+    wrap: true,
+    variant: "secondary",
+    children: "New key for northern-district-gauge-collector-replication-service-account",
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ maxWidth: "18rem" }}>
+        <Panel title="Keys">
+          <Story />
+        </Panel>
+      </div>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const button = within(canvasElement).getByRole("button");
+    const card = canvasElement.querySelector(".di-panel-content")!.getBoundingClientRect();
+    await expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(card.right + 1);
+    await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+    await expect(button.getBoundingClientRect().height).toBeGreaterThan(40);
   },
 };
 

@@ -643,6 +643,51 @@ export const NarrowInline: Story = {
   },
 };
 
+/**
+ * With a labelled action the title still gives way on one line. An action
+ * that leaves no room for the title's longest word drops under it, and one
+ * that names a record wraps (`Button wrap`) instead of running past the card.
+ */
+export const NarrowInlineLabelled: Story = {
+  name: "Narrow: inline, labelled action",
+  tags: ["pinned-viewport"],
+  globals: { viewport: { value: "phone", isRotated: false } },
+  args: { narrow: "inline", title: "Assistants of the northern district", heading: 2 },
+  render: (args) => (
+    <>
+      <Panel {...args}>
+        <PanelActions>
+          <Button variant="secondary">
+            <Plus aria-hidden />
+            New assistant
+          </Button>
+        </PanelActions>
+        <PanelLead>They answer from the register.</PanelLead>
+      </Panel>
+      <Panel narrow="inline" title="Keys" heading={2}>
+        <PanelActions>
+          <Button variant="secondary" wrap>
+            New key for northern-district-gauge-collector-replication
+          </Button>
+        </PanelActions>
+        <PanelLead>A key signs in one collector.</PanelLead>
+      </Panel>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [first, second] = canvasElement.querySelectorAll<HTMLElement>(".di-panel");
+    const box = (el: Element) => el.getBoundingClientRect();
+    const add = box(canvas.getByRole("button", { name: "New assistant" }));
+    const title = box(first.querySelector(".di-panel-titles")!);
+    await expect(add.left).toBeGreaterThanOrEqual(title.right);
+    await expect(add.right).toBeLessThanOrEqual(box(first).right);
+    const key = box(canvas.getByRole("button", { name: /^New key for/ }));
+    await expect(key.top).toBeGreaterThanOrEqual(box(second.querySelector(".di-panel-titles")!).bottom);
+    await expect(key.right).toBeLessThanOrEqual(box(second).right);
+  },
+};
+
 /** `narrow="bleed"` on a phone: the one collection of a page draws no surface; its rows run to the page's gutter. */
 export const NarrowBleed: Story = {
   name: "Narrow: bleed",

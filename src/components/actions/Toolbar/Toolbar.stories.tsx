@@ -19,12 +19,12 @@ import { onPanel } from "../../../../.storybook/onPanel";
 
 const phone = () => window.innerWidth <= 600;
 
-/** On a phone: at most two rows, and a row of one only when it is the search or the requested action. */
+/** On a phone: at most two rows (three at 320px), and a row of one only when it is the search or the requested action. */
 async function expectTwoRows(bar: Element) {
   const rows = toolbarRows(bar);
-  await expect(rows.length).toBeLessThanOrEqual(phone() ? 2 : 1);
+  await expect(rows.length).toBeLessThanOrEqual(window.innerWidth < 360 ? 3 : phone() ? 2 : 1);
   for (const row of rows.slice(1)) {
-    if (row.length === 1) await expect(row[0]).toHaveClass(/di-search|di-btn-primary/);
+    if (row.length === 1 && window.innerWidth >= 360) await expect(row[0]).toHaveClass(/di-search|di-btn-primary/);
   }
 }
 

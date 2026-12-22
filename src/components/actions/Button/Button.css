@@ -1,10 +1,11 @@
 @layer components {
   .di-btn {
+    --di-btn-h: var(--di-button-height);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: var(--di-gap-6);
-    height: var(--di-button-height);
+    height: var(--di-btn-h);
     padding: 0 var(--di-gap-12);
     border: 1px solid transparent;
     border-radius: var(--di-button-radius);
@@ -29,24 +30,36 @@
   }
 
   .di-btn-sm {
-    height: var(--di-control-h-sm);
+    --di-btn-h: var(--di-control-h-sm);
     padding: 0 var(--di-gap-12);
     font-size: var(--di-font-size-300);
   }
 
   .di-btn-md {
-    height: var(--di-control-h-md);
+    --di-btn-h: var(--di-control-h-md);
   }
 
   .di-btn-lg {
-    height: var(--di-control-h-lg);
+    --di-btn-h: var(--di-control-h-lg);
     padding: 0 var(--di-gap-16);
     font-size: var(--di-font-size-500);
   }
 
   /* As tall as a field, for a button inside a field's frame: the field's own height in every density and on a touch screen. */
   .di-btn-field {
-    height: var(--di-field-height);
+    --di-btn-h: var(--di-field-height);
+  }
+
+  /* A label that names a record can be as long as the name: it wraps, inside a word where it must, and the button grows. */
+  .di-btn.is-wrap {
+    height: auto;
+    min-height: var(--di-btn-h);
+    max-width: 100%;
+    padding-block: var(--di-gap-4);
+    line-height: var(--di-leading-snug);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
   }
 
   .di-btn-icon {
@@ -233,7 +246,7 @@
      * row with a field, a filter bar or a one-line form, it stands as tall as the field, so the row stays one line.
      */
     :is(.di-toolbar, .di-filter-bar):has(input, select, textarea) .di-btn:is(.di-btn-md, .di-btn-lg) {
-      height: var(--di-field-height);
+      --di-btn-h: var(--di-field-height);
     }
 
     :is(.di-toolbar, .di-filter-bar):has(input, select, textarea) .di-btn-icon:is(.di-btn-md, .di-btn-lg) {
