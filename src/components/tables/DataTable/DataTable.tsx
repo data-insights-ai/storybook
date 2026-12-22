@@ -15,7 +15,9 @@ import { cx } from "../../../internal/cx";
 import { FilterBar } from "../../actions/FilterBar";
 import { Toolbar } from "../../actions/Toolbar";
 import { SortBar } from "./columns/SortBar";
+import { cutColumns, neededWidths, type Given } from "./columns/drawnColumns";
 import { wholeColumns } from "./columns/wholeColumns";
+import { widened, type Columns } from "./columns/widened";
 import { useFrame } from "./frame";
 import "./DataTable.css";
 
@@ -101,7 +103,8 @@ export function DataTable({
    * `measured` takes the column widths from the head and the first rows
    * drawn and keeps them, so a register whose rows come and go while it
    * scrolls (a virtualized list) does not shift its columns with every
-   * row rendered. Measured again when the frame changes width.
+   * row rendered. A column only widens, once, for a longer value that
+   * arrives later. Measured again when the frame changes width.
    */
   layout?: "auto" | "measured";
   /**
@@ -145,7 +148,12 @@ export function DataTable({
   const stack = narrow === "stack";
   const scroll = useRef<HTMLDivElement>(null);
   const { overflowing, moreStart, moreEnd, through, offsets, pinEnd } = useFrame(scroll, stack);
-  const widths = useMeasuredColumns(scroll, layout === "measured", overflowing, columnSet(grid));
+  const widths = useMeasuredColumns(scroll, layout === "measured", {
+    empty,
+    overflowing,
+    fill,
+    columns: columnSet(grid),
+  });
   return (
     <div
       className={cx(
@@ -340,29 +348,39 @@ function rowHeaderColumn(grid: ReactNode[]) {
  * beside the name needs the width it wrapped into before. A head whose
  * columns change (one added, taken away or resized) is measured again:
  * widths locked for the old columns would land on the wrong ones. A grid
- * in a hidden panel is measured once it shows.
+ * in a hidden panel is measured once it shows, one that opened on nothing
+ * (`TableEmpty`) once its first rows arrive. A row drawn later with a longer
+ * value widens its column (`widened`), which never narrows again.
  */
 function useMeasuredColumns(
   frame: { current: HTMLDivElement | null },
   enabled: boolean,
-  overflowing: boolean,
-  columns: string,
+  { empty, overflowing, fill, columns }: { empty: boolean; overflowing: boolean; fill: number; columns: string },
 ) {
-  const [measured, setMeasured] = useState<{ widths: number[]; overflowing: boolean; columns: string }>();
-  const widths = measured?.overflowing === overflowing && measured.columns === columns ? measured.widths : undefined;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- measures after every render until the head and a first row exist; once set it stops
+  const [measured, setMeasured] = useState<Columns & { overflowing: boolean; columns: string }>();
+  const given = useRef<Given>(new WeakMap());
+  const locked = measured?.overflowing === overflowing && measured.columns === columns ? measured : undefined;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- measures after every render until the head and a first row exist, then looks for a value the rows drawn cut; with none it stops
   useLayoutEffect(() => {
     const el = frame.current;
     const table = el?.querySelector("table");
-    if (!enabled || !el || !table || widths || el.clientWidth === 0) return;
+    if (!enabled || empty || !el || !table || el.clientWidth === 0) return;
     const heads = table.tHead?.rows[0]?.cells;
     const row = table.tBodies[0]?.querySelector("tr:not(.di-table-spacer)");
     if (!heads || !row || getComputedStyle(table).display !== "table") return;
-    const cells = Array.from(heads);
-    const settled = cells.map((th) => th.getBoundingClientRect().width);
-    const fill = cells.findIndex((th) => th.classList.contains("is-fill"));
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- column widths are read from the laid-out table before paint
-    setMeasured({ widths: wholeColumns(settled, fill, overflowing), overflowing, columns });
+    if (locked) {
+      const cut = cutColumns(table, given.current);
+      if (![...cut].some(([i, width]) => width > locked.widths[i])) return;
+
+      setMeasured({ ...widened(locked, cut, neededWidths(table, fill), fill, overflowing), overflowing, columns });
+      return;
+    }
+    given.current = new WeakMap();
+    const settled = Array.from(heads, (th) => th.getBoundingClientRect().width);
+    const whole = wholeColumns(settled, fill, overflowing);
+    // Columns that widened until the grid began to scroll keep what they had come to need.
+    const needs = overflowing && measured?.columns === columns ? measured.needs : whole.map(() => 0);
+    setMeasured({ widths: whole.map((width, i) => Math.max(width, needs[i])), needs, overflowing, columns });
   });
   useLayoutEffect(() => {
     const el = frame.current;
@@ -377,7 +395,7 @@ function useMeasuredColumns(
     observer.observe(el);
     return () => observer.disconnect();
   }, [frame, enabled]);
-  return enabled ? widths : undefined;
+  return enabled && !empty ? locked?.widths : undefined;
 }
 
 function useRole(role: string) {

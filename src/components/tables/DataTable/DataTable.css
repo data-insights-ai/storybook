@@ -145,7 +145,7 @@
     white-space: nowrap;
   }
 
-  /* Measured columns keep their width; a value longer than its column is cut, not the grid widened. */
+  /* Measured columns keep their width; a longer value that arrives later widens its column (`useMeasuredColumns`). */
   .di-table.is-measured {
     table-layout: fixed;
   }
@@ -159,11 +159,6 @@
   .di-table.is-measured :is(td, :where(th[scope="row"])):is(:has(.di-cell), .is-spanning) {
     overflow: visible;
     text-overflow: clip;
-    white-space: normal;
-  }
-
-  /* A dialog opened from a cell is prose again, whatever the cell's line rule. */
-  .di-table dialog {
     white-space: normal;
   }
 

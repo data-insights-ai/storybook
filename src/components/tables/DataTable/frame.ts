@@ -80,7 +80,9 @@ export function useFrame(frame: { current: HTMLDivElement | null }, stack: boole
       observer.disconnect();
       el.removeEventListener("scroll", measure);
     };
-  }, [frame, stack]);
+    // The pinned column's least width and the one-line rule of a scrolling grid change what was just measured, so it is
+    // measured again before the paint rather than a frame later.
+  }, [frame, stack, state.through, state.overflowing]);
   return state;
 }
 

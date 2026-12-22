@@ -476,6 +476,17 @@ async function expectStartShadeOverHeld(table: HTMLTableElement) {
   await waitFor(() => expect(shade.isConnected).toBe(false));
 }
 
+/* No value of the rows drawn ends in an ellipsis. */
+async function expectNothingCut(table: HTMLElement) {
+  await waitFor(() =>
+    expect(
+      [...table.querySelectorAll<HTMLElement>("tbody td, tbody th")]
+        .filter((cell) => cell.scrollWidth > cell.clientWidth && getComputedStyle(cell).overflowX === "hidden")
+        .map((cell) => cell.textContent),
+    ).toEqual([]),
+  );
+}
+
 /* Scrolls the page until the row of host n is in the middle of the window. */
 async function scrollToHost(table: HTMLTableElement, n: number) {
   const rowOf = () => [...table.querySelectorAll("tr")].find((r) => r.textContent?.startsWith(`host-${n}`));
@@ -502,6 +513,8 @@ export const GroupedHeld: StoryObj = {
     await waitFor(() => expect(table.tBodies[0].rows.length).toBeGreaterThan(2));
     await scrollToHost(table, 160);
     await expectGroupHeld(table, "Last 30 days");
+    // "264 h ago" is longer than any value the columns were first measured on.
+    await expectNothingCut(table);
     window.scrollTo(0, 0);
     await expectAtRest(table, { top: 0, bottom: window.innerHeight });
   },
@@ -607,5 +620,8 @@ export const NothingMatches: StoryObj = {
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
     await waitFor(() => expect(within(table).queryByRole("status")).toBeNull());
     await expect(await canvas.findByText("All 12 entries")).toBeTruthy();
+    // The columns are measured on the rows, not on the empty message they replaced.
+    await waitFor(() => expect(table).toHaveClass("is-measured"));
+    await expectNothingCut(table);
   },
 };
