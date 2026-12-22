@@ -1,5 +1,5 @@
 import { memo, type DragEvent, type KeyboardEvent } from "react";
-import { CircleAlert, Ellipsis } from "lucide-react";
+import { CircleExclamationPoint, Ellipsis } from "lucide-react";
 import { Button } from "../../../actions/Button";
 import { Menu, MenuItem, MenuSubmenu } from "../../../actions/Menu";
 import { Icon } from "../../../text/Icon";
@@ -112,7 +112,7 @@ export const FlowNode = memo(function FlowNode({
         {step.problem ? (
           <span className="di-flow-node-problem">
             <Icon size={16} label={`${labels.problem}: ${step.problem}`}>
-              <CircleAlert />
+              <CircleExclamationPoint />
             </Icon>
           </span>
         ) : null}

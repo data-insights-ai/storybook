@@ -38,6 +38,11 @@
     border-inline-start: 2px solid var(--di-border);
   }
 
+  /* The sources stand under the text they belong to, a paragraph and a half away. */
+  .di-prose + .di-source-list {
+    margin-block-start: var(--di-space-24);
+  }
+
   .di-prose code {
     font-family: var(--di-font-code);
     font-size: var(--di-font-size-400);

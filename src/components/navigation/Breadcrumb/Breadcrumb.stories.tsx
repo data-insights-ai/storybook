@@ -9,15 +9,17 @@ const meta = {
   component: Breadcrumb,
   tags: ["layer:primitive", "autodocs"],
   decorators: [
-    (Story, { args }) => (
-      <Page width="full">
-        <PageHeader>
-          <PageHeaderCrumbs>
-            <Story />
-          </PageHeaderCrumbs>
-          <PageHeaderTitle>{args.items[args.items.length - 1]?.label}</PageHeaderTitle>
-        </PageHeader>
-      </Page>
+    (Story, { args, parameters }) => (
+      <div lang={parameters.lang as string | undefined}>
+        <Page width="full">
+          <PageHeader>
+            <PageHeaderCrumbs>
+              <Story />
+            </PageHeaderCrumbs>
+            <PageHeaderTitle>{args.items[args.items.length - 1]?.label}</PageHeaderTitle>
+          </PageHeader>
+        </Page>
+      </div>
     ),
   ],
   args: {
@@ -111,6 +113,7 @@ export const Static: Story = {
  * first, the page name truncates last.
  */
 export const LongLabels: Story = {
+  parameters: { lang: "de" },
   args: {
     label: "Pfad",
     items: [
@@ -134,6 +137,8 @@ export const LongLabels: Story = {
     const line = coarse ? target : parseFloat(getComputedStyle(list).lineHeight);
     await expect(list.getBoundingClientRect().height).toBeLessThanOrEqual(line + 1);
     await expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth + 1);
+    // The title hyphenates in the language of its words.
+    await expect(canvasElement.querySelector("h1")!.closest("[lang]")).toHaveAttribute("lang", "de");
   },
 };
 
@@ -141,6 +146,7 @@ export const LongLabels: Story = {
 export const OnAPhone: Story = {
   tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
+  parameters: LongLabels.parameters,
   args: LongLabels.args,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement.querySelector("nav")!);

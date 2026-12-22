@@ -14,6 +14,11 @@
     padding-inline: var(--di-pane-inset, var(--di-surface-inner, var(--di-panel-pad)));
   }
 
+  /* The list or table it stands above keeps a row's gap from it. */
+  .di-loading-inline.is-inset:not(:last-child) {
+    margin-bottom: var(--di-gap-12);
+  }
+
   .di-loading-ring {
     width: var(--di-icon-sm);
     height: var(--di-icon-sm);

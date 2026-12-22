@@ -1,0 +1,53 @@
+@layer components {
+  /* The rhythm of a RecordCard row: its two lines of type, the density's row height at least, the list's gap between. */
+  .di-loading-row {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--di-gap-12);
+    min-height: var(--di-row-h);
+  }
+
+  .di-loading-row:not(:first-child) {
+    padding-top: var(--di-gap-8);
+  }
+
+  .di-loading-row:not(:last-child) {
+    padding-bottom: var(--di-gap-8);
+  }
+
+  /* Under a list's filter bar, records that open keep their target's reach from it: the rows start where they will. */
+  :is(.di-filter-bar, .di-toolbar.is-list) + .di-loading > .di-loading-rows {
+    padding-top: var(--di-gap-8);
+  }
+
+  .di-loading-row-name {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--di-gap-2);
+    min-width: 0;
+  }
+
+  /*
+   * The box is the line of type the bar holds the place of, the bar a stripe centred in it: the vertical radius
+   * adds the padding, so the stripe's own corners keep the micro radius.
+   */
+  .di-loading-bar:is(.is-row-title, .is-row-line) {
+    --di-loading-line: calc(var(--di-font-size-400) * var(--di-leading-snug));
+    --di-loading-pad: calc((var(--di-loading-line) - var(--di-skeleton-bar-h)) / 2);
+    box-sizing: border-box;
+    height: var(--di-loading-line);
+    padding-block: var(--di-loading-pad);
+    background-clip: content-box;
+    border-radius: var(--di-radius-micro) / calc(var(--di-radius-micro) + var(--di-loading-pad));
+  }
+
+  .di-loading-row-name > .di-loading-bar.is-row-title {
+    --di-loading-line: calc(var(--di-block-title-size) * var(--di-leading-snug));
+  }
+
+  .di-loading-bar.is-value {
+    width: var(--di-skeleton-trailing-w);
+  }
+}

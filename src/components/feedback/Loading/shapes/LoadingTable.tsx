@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
-import { cx } from "../../../internal/cx";
-import "../../tables/DataTable/DataTable.css";
+import { cx } from "../../../../internal/cx";
+import "../../../tables/DataTable/DataTable.css";
 import "./LoadingTable.css";
 
 const widths = [132, 98, 154, 112, 140, 88, 120];

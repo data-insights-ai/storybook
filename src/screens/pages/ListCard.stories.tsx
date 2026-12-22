@@ -71,6 +71,9 @@ export const Loading: Story = {
   play: async ({ canvasElement }) => {
     const loading = await shownStatus(canvasElement, "Loading cases");
     await expect(panelOf(canvasElement).contains(loading)).toBe(true);
+    // The card already shows its title and its search: the skeleton draws rows and neither of them again.
+    await expect(loading.querySelectorAll(".di-loading-row")).toHaveLength(4);
+    await expect(loading.querySelector(".is-title, .is-search")).toBeNull();
   },
 };
 

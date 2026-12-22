@@ -19,7 +19,7 @@ import { drawnEdges, widthsOf, type NetworkGraphEdge, type NetworkGraphNode } fr
 import { boundsOf, layoutGraph, layoutKey } from "./layout/layout";
 import { EdgeLabel, edgeEnds, GraphEdge } from "./marks/GraphEdge";
 import { GraphNode, NodeLabel } from "./marks/GraphNode";
-import { labelledNodes } from "./marks/labelPlacement";
+import { edgeLabelAt, labelledNodes } from "./marks/labelPlacement";
 import { NodeShape } from "./marks/NodeShape";
 import {
   canZoomIn,
@@ -50,6 +50,13 @@ const KEYS: Record<string, Direction> = {
   ArrowDown: "down",
 };
 
+/** An edge's line between its two nodes as drawn; null where a node is missing or the two overlap. */
+function endsIn(drawn: Map<string, { x: number; y: number; r: number }>, edge: NetworkGraphEdge) {
+  const source = drawn.get(edge.source);
+  const target = drawn.get(edge.target);
+  return source && target ? edgeEnds(source, target) : null;
+}
+
 /**
  * A map of a network: zones, networks, hosts and the gateways between them
  * as nodes, the traffic between them as edges. It draws what it is given
@@ -69,7 +76,8 @@ const KEYS: Record<string, Direction> = {
  * selects it, a double click or Enter opens it (`onOpen`, to drill down).
  * The drawing is one Tab stop and the arrow keys move to the nearest node
  * that way; Escape and a click on the empty ground clear the selection. An
- * edge is selected by a click on it and shows its label while it is. Once
+ * edge is selected by a click on it and shows its label while it is, at the
+ * place along the edge that covers no node and no name. Once
  * any node or edge is `marked`, the others are dimmed, so a path reads on
  * its own.
  *
@@ -200,8 +208,15 @@ export function NetworkGraph({
     }
   }, []);
 
-  const labelled = useMemo(() => labelledNodes(nodes, drawn, selected, focused), [nodes, drawn, selected, focused]);
   const selectedEdge = shown.find((edge) => edge.id === selected);
+  const edgeLabel = useMemo(() => {
+    const at = selectedEdge?.label ? endsIn(drawn, selectedEdge) : null;
+    return at && selectedEdge?.label ? edgeLabelAt(selectedEdge.label, at, nodes, drawn, focused) : undefined;
+  }, [selectedEdge, nodes, drawn, focused]);
+  const labelled = useMemo(
+    () => labelledNodes(nodes, drawn, selected, focused, edgeLabel?.box),
+    [nodes, drawn, selected, focused, edgeLabel],
+  );
   const labelKey = JSON.stringify([
     nodes.filter((node) => labelled.has(node.id)).map((node) => [node.id, node.label, node.detail]),
     selectedEdge?.label,
@@ -225,13 +240,6 @@ export function NetworkGraph({
 
   const order = (node: NetworkGraphNode) => (node.id === selected ? 3 : node.marked ? 2 : anyMarked ? 0 : 1);
   const layered = [...nodes].sort((a, b) => order(a) - order(b));
-  const selectedEnds = selectedEdge && ends(selectedEdge.source, selectedEdge.target);
-
-  function ends(source: string, target: string) {
-    const a = drawn.get(source);
-    const b = drawn.get(target);
-    return a && b ? edgeEnds(a, b) : null;
-  }
 
   return (
     <div ref={frame} className={cx("di-netgraph", className)}>
@@ -289,7 +297,7 @@ export function NetworkGraph({
           <>
             <g className="di-netgraph-edges">
               {shown.map((edge) => {
-                const at = ends(edge.source, edge.target);
+                const at = endsIn(drawn, edge);
                 return at ? (
                   <GraphEdge
                     key={edge.id}
@@ -343,7 +351,7 @@ export function NetworkGraph({
                   ) : null;
                 })}
             </g>
-            {selectedEdge?.label && selectedEnds ? <EdgeLabel ends={selectedEnds} text={selectedEdge.label} /> : null}
+            {selectedEdge?.label && edgeLabel ? <EdgeLabel at={edgeLabel} text={selectedEdge.label} /> : null}
           </>
         ) : null}
       </svg>

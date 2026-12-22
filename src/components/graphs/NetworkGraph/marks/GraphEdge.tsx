@@ -83,14 +83,10 @@ export const GraphEdge = memo(function GraphEdge({
   );
 });
 
-/** The selected edge's label, written at its middle on a ground of its own. */
-export function EdgeLabel({ ends, text }: { ends: EdgeEnds; text: string }) {
+/** The selected edge's label, on a ground of its own, its top middle at `at` (`edgeLabelAt`). */
+export function EdgeLabel({ at, text }: { at: { x: number; y: number }; text: string }) {
   return (
-    <g
-      className="di-netgraph-label is-edge"
-      transform={`translate(${(ends.x1 + ends.x2) / 2} ${(ends.y1 + ends.y2) / 2 - 9})`}
-      aria-hidden
-    >
+    <g className="di-netgraph-label is-edge" transform={`translate(${at.x} ${at.y})`} aria-hidden>
       <rect className="di-netgraph-label-ground" data-measure />
       <text className="di-netgraph-label-name" y={2}>
         {text}

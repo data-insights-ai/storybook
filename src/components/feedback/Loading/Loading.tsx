@@ -1,19 +1,21 @@
 import type { ReactNode } from "react";
 import { cx } from "../../../internal/cx";
 import { useDelayed } from "../../../internal/useDelayed";
-import { LoadingPage } from "./LoadingPage";
-import { LoadingTable } from "./LoadingTable";
+import { LoadingPage } from "./shapes/LoadingPage";
+import { LoadingRows } from "./shapes/LoadingRows";
+import { LoadingTable } from "./shapes/LoadingTable";
 import "../Delayed/Delayed.css";
 import "./Loading.css";
 
-export type LoadingShape = "inline" | "app" | "list" | "detail" | "form" | "table";
+export type LoadingShape = "inline" | "app" | "list" | "detail" | "form" | "table" | "rows";
 
 /**
  * Something is on its way and there is no count to give. One status
  * region in the shape of the wait: a turning ring with its word
- * (`inline`), the mark while the application starts (`app`), or the
- * page or table it will become (`list`, `detail`, `form`, `table`), with
- * bars standing in for the values.
+ * (`inline`), the mark while the application starts (`app`), the page or
+ * table it will become (`list`, `detail`, `form`, `table`), or the rows
+ * alone of a list whose title and search already stand (`rows`), with bars
+ * standing in for the values.
  *
  * A table that loads keeps its `FilterBar`, given as the child: the same search and filters
  * stand in the frame's head from the first frame, so nothing moves when
@@ -43,7 +45,7 @@ export function Loading({
   /** What is being waited for, as a short sentence: "Loading sources". Shown for `inline` and `app`, read out for the others. */
   label: string;
   shape?: LoadingShape;
-  /** Rows of a `list` or `table`. */
+  /** How many rows `list`, `table` and `rows` draw. */
   rows?: number;
   /** `list`, `detail` and `form`: false when the layout around already shows the page header. */
   heading?: boolean;
@@ -83,6 +85,7 @@ export function Loading({
       {shape === "inline" ? <span className="di-loading-ring" aria-hidden /> : null}
       {shape === "app" ? <AppMark /> : null}
       <span className={visible ? "di-loading-label" : "di-sr"}>{label}</span>
+      {shape === "rows" ? <LoadingRows rows={rows ?? 5} /> : null}
       {shape === "list" || shape === "detail" || shape === "form" ? (
         <LoadingPage shape={shape} rows={rows ?? 6} heading={heading} index={index} />
       ) : null}

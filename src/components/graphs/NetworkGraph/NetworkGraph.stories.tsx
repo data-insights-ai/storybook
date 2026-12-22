@@ -127,6 +127,19 @@ export const Zones: Story = {
     await userEvent.click(edge);
     await expect(args.onSelect).toHaveBeenLastCalledWith("edge-out", "edge");
     await waitFor(() => expect(canvas.getByText("64k flows", { selector: "text" })).toBeVisible());
+
+    // The label stands clear of every node and every name, and the gateway it leads from keeps its own.
+    const labelBox = canvasElement.querySelector(".di-netgraph-label.is-edge")!.getBoundingClientRect();
+    await expect(canvas.getByText("fw-edge", { selector: ".di-netgraph-labels text" })).toBeVisible();
+    for (const other of canvasElement.querySelectorAll(".di-netgraph-hit, .di-netgraph-labels > g")) {
+      const box = other.getBoundingClientRect();
+      const over =
+        box.left < labelBox.right &&
+        labelBox.left < box.right &&
+        box.top < labelBox.bottom &&
+        labelBox.top < box.bottom;
+      await expect(over, other.parentElement?.getAttribute("aria-label") ?? other.textContent ?? "").toBe(false);
+    }
   },
 };
 

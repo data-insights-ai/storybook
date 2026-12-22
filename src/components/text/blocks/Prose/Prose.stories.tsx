@@ -63,6 +63,9 @@ export const Default: Story = {
     const mark = canvas.getAllByRole("link", { name: "Source 1: CISA" })[0];
     await expect(mark).toHaveAttribute("href", "#src-1");
     await expect(canvasElement.querySelector("#src-1")).toBeTruthy();
+    const text = canvasElement.querySelector(".di-prose")!.getBoundingClientRect();
+    const sources = canvasElement.querySelector(".di-source-list")!.getBoundingClientRect();
+    await expect(sources.top - text.bottom).toBeCloseTo(24, 0);
     const body = canvasElement.querySelector(".di-prose p:not(.di-prose-lede p)")!;
     await expect(getComputedStyle(body).fontSize).toBe("16px");
     const lede = getComputedStyle(canvasElement.querySelector(".di-prose-lede")!);

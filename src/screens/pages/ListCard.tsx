@@ -88,7 +88,7 @@ export function ListCardScreen({ state = "ready" }: { state?: ListCardState }) {
             <ToolbarAction icon={<Download aria-hidden />} label="Export" />
           </FilterBarEnd>
         </FilterBar>
-        {state === "loading" ? <Loading shape="list" rows={4} label="Loading cases" /> : null}
+        {state === "loading" ? <Loading shape="rows" rows={4} label="Loading cases" /> : null}
         {state !== "loading" && shown.length === 0 ? (
           <EmptyState title="No cases" body="A case opens when a report needs a decision.">
             <EmptyStateIcon>

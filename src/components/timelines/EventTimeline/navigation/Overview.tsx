@@ -5,12 +5,12 @@ import { Waveform } from "../marks/Waveform";
 import { clampSpan, MIN_SPAN, panBy, type BrokenScale, type Span } from "../../scale";
 import { totalOf } from "../../series";
 import type { TimelineBar, TimelineSeries } from "../../types";
+import { brushOf } from "./brush";
 import type { ViewChange } from "./useGestures";
 
 export const OVERVIEW_H = 36;
 const EDGE = 8;
 const HANDLE_INSET = 6;
-const MIN_BRUSH = 6;
 
 type Drag = { mode: "move" | "start" | "end" | "new"; x: number; view: Span; moved: boolean };
 
@@ -36,11 +36,7 @@ export function Overview({
   const drag = useRef<Drag | null>(null);
   const peak = useMemo(() => Math.max(0, ...bars.map(totalOf)), [bars]);
 
-  // A view of a few seconds in a record of days would be a hairline; the brush stays wide enough to grab.
-  const centre = (scale.x(view.start) + scale.x(view.end)) / 2;
-  const width = Math.max(MIN_BRUSH, scale.x(view.end) - scale.x(view.start));
-  const left = Math.min(Math.max(0, centre - width / 2), plotPx - width);
-  const right = left + width;
+  const { left, right, width, centre } = brushOf(scale, view, plotPx);
 
   const xOf = (event: PointerEvent<SVGSVGElement>) => event.clientX - event.currentTarget.getBoundingClientRect().left;
 
