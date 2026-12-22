@@ -91,7 +91,6 @@
     --di-field-border-invalid: var(--di-status-danger-dot);
 
     --di-panel-bg: var(--di-bg-surface);
-    --di-panel-border: transparent;
     --di-panel-radius: var(--di-radius-surface);
     --di-panel-pad: var(--di-inset);
 
@@ -205,7 +204,6 @@
     --di-listbox-max-h: 320px;
     /* The sticky row above a list, the filter bar or the selection bar in its place: one field high with the air it needs. */
     --di-list-bar-h: calc(var(--di-field-height) + 2 * var(--di-gap-8));
-    /* The search in a filter bar gives up width down to this before a filter folds; a phone of 360px in spacious keeps it, the Filters button and an action on one row. */
     /*
      * The inset of a pane the product draws itself (a conversation, a list pane), set on that pane, so a line notice
      * or a wait with `inset="surface"` in it starts where the pane's own head does. Unset, they take the inset of the
@@ -218,6 +216,7 @@
     --di-toast-offset: var(--di-space-16);
     /* What a surface on the window's bottom edge keeps free under its last row: an iPhone's home indicator. */
     --di-safe-bottom: env(safe-area-inset-bottom, 0px);
+    /* The search in a filter bar gives up width down to this before a filter folds; a phone of 360px in spacious keeps it, the Filters button and an action on one row. */
     --di-filter-bar-grow-min: 140px;
     /* A filter's button in the bar cuts a longer choice; its menu shows it whole. */
     --di-filter-select-max: 240px;
@@ -242,20 +241,15 @@
     --di-split-preview-min: 360px;
     --di-flyout-width: 440px;
     --di-flyout-max-height: 640px;
-    --di-modal-width: 480px;
     --di-dialog-width-sm: 400px;
     --di-dialog-width-md: 480px;
     --di-dialog-width-lg: 760px;
     --di-dialog-width-xl: 1120px;
     --di-dialog-bottom-max: 88dvh;
-    --di-shell-rail-width: 248px;
-    --di-shell-drawer-width: 360px;
-    --di-shell-logo-width: 124px;
     /* The narrowest the page's name gets in the bar before its end folds away. */
     --di-shell-bar-start-min: 160px;
     --di-signin-width: 396px;
     --di-signin-logo-width: 128px;
-    --di-confidence-track-height: 3px;
     /* end layout, overlays, shell, inference */
     /* data, text, marks, feedback */
     --di-mark-dot: 6px;
@@ -326,7 +320,6 @@
     --di-chart-tip-max: 320px;
     --di-chart-swatch: 8px;
     --di-chart-dash: 16px;
-    --di-chart-card-min: 360px;
     --di-bars-h: 72px;
     --di-level-min: 160px;
     --di-level-track-h: 16px;
@@ -338,7 +331,6 @@
     --di-sparkline-h: 54px;
     --di-sparkline-min: 120px;
     --di-sparkline-bar: 7px;
-    --di-chain-label-min: 120px;
     --di-chain-label-max: 200px;
     --di-chain-label-narrow: 96px;
     --di-chain-count: 24px;

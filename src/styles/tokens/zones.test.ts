@@ -31,10 +31,14 @@ function resolve(theme: Map<string, string>, token: string): string {
   return reference ? resolve(theme, reference[1]) : value;
 }
 
-function lightness(hex: string) {
+function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
   const linear = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  const y = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+
+function lightness(hex: string) {
+  const y = luminance(hex);
   const f = y > 216 / 24389 ? Math.cbrt(y) : ((24389 / 27) * y + 16) / 116;
   return 116 * f - 16;
 }
@@ -71,4 +75,12 @@ describe.each(Object.entries(pairs))("%s zones", (name, list) => {
     const step = Math.abs(lightness(resolve(theme, upper)) - lightness(resolve(theme, lower)));
     expect(step).toBeGreaterThanOrEqual(MIN_STEP);
   });
+});
+
+/* A graph's edges and a flow's lines are drawn in the baseline: WCAG 1.4.11 asks 3:1 of a line that carries meaning. */
+test.each(["light", "dark"] as const)("%s chart baseline is 3:1 on the surface", (name) => {
+  const [low, high] = ["--di-chart-baseline", "--di-bg-surface"]
+    .map((token) => luminance(resolve(themes[name], token)))
+    .sort((a, b) => a - b);
+  expect((high + 0.05) / (low + 0.05)).toBeGreaterThanOrEqual(3);
 });

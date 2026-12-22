@@ -27,7 +27,7 @@ import { Stack } from "./Stack";
 const meta = {
   title: "Layout/Arrange/Stack",
   component: Stack,
-  tags: ["layer:pattern", "autodocs"],
+  tags: ["layer:block", "autodocs"],
   args: { gap: 24, children: null },
   argTypes: {
     gap: { control: "select", options: [8, 12, 16, 24, 32, 48, 64, 96] },

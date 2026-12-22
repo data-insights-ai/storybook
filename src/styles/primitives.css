@@ -99,8 +99,13 @@
   /* The current row: the selection tint, its leading navy edge carrying the contrast. */
   .di-row-current,
   .di-row-current:hover {
+    --di-row-edge: var(--di-select-edge);
     background: var(--di-row-current-bg);
-    box-shadow: inset var(--di-select-edge) 0 0 var(--di-select);
+    box-shadow: inset var(--di-row-edge) 0 0 var(--di-select);
+  }
+
+  .di-row-current:dir(rtl) {
+    --di-row-edge: calc(-1 * var(--di-select-edge));
   }
 
   tr.di-row-current,
@@ -114,7 +119,7 @@
   }
 
   tr.di-row-current > :first-child {
-    box-shadow: inset var(--di-select-edge) 0 0 var(--di-select);
+    box-shadow: inset var(--di-row-edge) 0 0 var(--di-select);
   }
 
   /*
@@ -135,7 +140,7 @@
     font: inherit;
     font-size: var(--di-font-size-400);
     line-height: var(--di-leading-snug);
-    text-align: left;
+    text-align: start;
     overflow-wrap: anywhere;
     cursor: pointer;
   }
@@ -168,7 +173,7 @@
 
   .di-option-meta {
     flex: none;
-    margin-left: auto;
+    margin-inline-start: auto;
     font-family: var(--di-meta-family);
     font-size: var(--di-font-size-200);
     color: var(--di-meta-color);
@@ -182,6 +187,33 @@
   .di-option:is(:disabled, [aria-disabled="true"], [data-disabled]) {
     color: var(--di-text-disabled);
     cursor: not-allowed;
+  }
+
+  /*
+   * Forced colours take the tints and shadows away: the current row is drawn
+   * in the system's selection, and an option the arrow keys stand on while
+   * focus stays in a field is framed.
+   */
+  @media (forced-colors: active) {
+    .di-row-current:not(tr),
+    .di-row-current:not(tr):hover,
+    tr.di-row-current > :is(td, th) {
+      background-color: Highlight;
+      color: HighlightText;
+    }
+
+    .di-row-current:focus-visible {
+      --di-focus-ring-color: HighlightText;
+    }
+
+    .di-option:is([data-highlighted], .is-highlighted) {
+      outline: var(--di-focus-ring-width) solid var(--di-focus-ring-color);
+      outline-offset: var(--di-focus-ring-inset);
+    }
+
+    .di-option:is(:disabled, [aria-disabled="true"], [data-disabled]) {
+      color: GrayText;
+    }
   }
 
   /*

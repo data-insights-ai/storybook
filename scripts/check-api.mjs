@@ -5,15 +5,36 @@ import ts from "typescript";
 /*
  * The package's public surface is what a product imports from the entry and
  * from `checks`, and the class names it may style or query. Both are kept in public-api.json;
- * a change to either has to be written there on purpose (--write).
+ * a change to either has to be written there on purpose (--write). A
+ * declaration that names a file the build did not emit fails here: a product
+ * would meet it as an error, or as a prop of type any.
  */
 const snapshot = path.join("scripts", "public-api.json");
 const entry = path.join("dist", "lib", "index.d.ts");
 const checks = path.join("dist", "lib", "checks", "index.d.ts");
 
+const program = ts.createProgram([entry, checks], {
+  noEmit: true,
+  strict: true,
+  target: ts.ScriptTarget.ES2022,
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+  jsx: ts.JsxEmit.ReactJSX,
+});
+const checker = program.getTypeChecker();
+
+const broken = program
+  .getSourceFiles()
+  .filter((file) => !file.fileName.includes("node_modules"))
+  .flatMap((file) => program.getSemanticDiagnostics(file))
+  .map((d) => `${d.file.fileName}: ${ts.flattenDiagnosticMessageText(d.messageText, " ")}`);
+if (broken.length > 0) {
+  for (const line of broken) console.error(line);
+  console.error("the built types are broken");
+  process.exit(1);
+}
+
 function exportsOf(file) {
-  const program = ts.createProgram([file], { skipLibCheck: true, noEmit: true });
-  const checker = program.getTypeChecker();
   const module = checker.getSymbolAtLocation(program.getSourceFile(file));
   return checker
     .getExportsOfModule(module)
@@ -32,7 +53,10 @@ function sheets(dir) {
 function classesOf(dir) {
   const found = new Set();
   for (const file of sheets(dir)) {
-    for (const match of readFileSync(file, "utf8").matchAll(/\.(di-[A-Za-z0-9_-]+)/g)) found.add(match[1]);
+    for (const match of readFileSync(file, "utf8")
+      .replace(/\/\*[^]*?\*\//g, "")
+      .matchAll(/\.(di-[A-Za-z0-9_-]+)/g))
+      found.add(match[1]);
   }
   return [...found].sort();
 }
