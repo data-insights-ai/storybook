@@ -1,4 +1,4 @@
-import { describe } from "./paint";
+import { describe, framed } from "./paint";
 
 /**
  * One outline per object: an element framed on all four sides (a border, or
@@ -12,28 +12,20 @@ import { describe } from "./paint";
  */
 const NEAR = 8;
 
-const clear = (color: string) => color === "transparent" || /rgba\(.*,\s*0\)$/.test(color);
-
-function framed(el: Element): boolean {
+function outlined(el: Element): boolean {
   const style = getComputedStyle(el);
   if (style.display === "none" || style.visibility === "hidden") return false;
-  const sides = (["Top", "Right", "Bottom", "Left"] as const).filter(
-    (side) =>
-      parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)) >= 1 &&
-      style.getPropertyValue(`border-${side.toLowerCase()}-style`) !== "none" &&
-      !clear(style.getPropertyValue(`border-${side.toLowerCase()}-color`)),
-  );
-  return sides.length === 4 || /0px 0px 0px [1-9][^,]*inset/.test(style.boxShadow);
+  return framed(style) || /0px 0px 0px [1-9][^,]*inset/.test(style.boxShadow);
 }
 
 export function outlineFindings(root: Element): string[] {
   const findings: string[] = [];
   for (const el of root.querySelectorAll<HTMLElement>("*")) {
-    if (el.matches(":focus-visible") || !framed(el)) continue;
+    if (el.matches(":focus-visible") || !outlined(el)) continue;
     const box = el.getBoundingClientRect();
     if (box.width < 8 || box.height < 8) continue;
     let outer = el.parentElement;
-    while (outer && outer !== root && !outer.matches("td, th") && !framed(outer)) outer = outer.parentElement;
+    while (outer && outer !== root && !outer.matches("td, th") && !outlined(outer)) outer = outer.parentElement;
     if (!outer || outer === root || outer.matches("td, th")) continue;
     const frame = outer.getBoundingClientRect();
     const gap = Math.min(

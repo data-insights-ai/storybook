@@ -39,7 +39,6 @@
     container: di-notice / inline-size;
     display: grid;
     grid-template-columns: max-content minmax(0, 1fr) max-content;
-    overflow: hidden;
   }
 
   .di-notice-banner .di-notice-icon {
@@ -49,6 +48,9 @@
     justify-content: center;
     width: var(--di-index-col);
     padding-top: var(--di-inset-tight);
+    /* Its own corners, not a clip on the banner, which would cut a control's target at the edge. */
+    border-start-start-radius: inherit;
+    border-end-start-radius: inherit;
     background: var(--di-bg-page);
   }
 

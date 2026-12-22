@@ -109,3 +109,39 @@ test("aria-disabled on a section is not an inactive control: its pale prose fail
   const findings = await visibleContrast(host);
   expect(findings.map((f) => f.text)).toEqual(["Pale prose in a section"]);
 });
+
+const pseudo = (rule: string, text = "position: relative") => {
+  const host = fixture(`
+    <style>.pseudo { position: relative; isolation: isolate; width: 240px; } .pseudo::before { content: ""; position: absolute; inset: 0; ${rule} }</style>
+    <div class="pseudo"><span style="color: #222222; ${text}">On a drawn fill</span></div>`);
+  return visibleContrast(host);
+};
+
+test("a pseudo-element's fill under the text is its ground", async () => {
+  expect((await pseudo("background: #333333; z-index: -1;", ""))[0]).toMatchObject({ background: "#333333" });
+  expect((await pseudo("background: #333333;"))[0]).toMatchObject({ background: "#333333" });
+  expect(await pseudo("background: #eeeeee;")).toEqual([]);
+});
+
+test("a pseudo-element's veil over the text counts, its fading shade at its strongest", async () => {
+  expect((await pseudo("background: rgb(255 255 255 / 0.8);", ""))[0]?.ratio).toBeLessThan(2);
+  const shade = (alpha: number) => `background: linear-gradient(to right, rgb(255 255 255 / ${alpha}), transparent);`;
+  expect((await pseudo(shade(0.8), ""))[0]?.ratio).toBeLessThan(2);
+  expect(await pseudo(shade(0.1), "")).toEqual([]);
+  expect((await pseudo("background: linear-gradient(red, blue);"))[0]?.reason).toMatch(/gradient/);
+});
+
+test("a shade at the edge of a frame that scrolls sideways is not held against the text it scrolls past", async () => {
+  const framed = (width: string) => {
+    const host = fixture(`
+      <style>.frame { position: relative; width: 240px; } .frame::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to right, rgb(255 255 255 / 0.8), transparent); }</style>
+      <div class="frame"><div style="overflow-x: auto;"><p style="width: ${width}; color: #222222;">Under the shade</p></div></div>`);
+    return visibleContrast(host);
+  };
+  expect(await framed("600px")).toEqual([]);
+  expect(await framed("auto")).toHaveLength(1);
+});
+
+test("a pseudo-element that does not reach the text is no ground for it", async () => {
+  expect(await pseudo("background: #333333; inset: auto 0 0 auto; width: 20px; height: 4px;")).toEqual([]);
+});

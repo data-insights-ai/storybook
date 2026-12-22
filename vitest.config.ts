@@ -47,8 +47,8 @@ const checkFiles: Record<Check, string[]> = {
 
 /**
  * A test matrix: each check runs in the passes where it can find something. The default pass (light, desk, comfortable)
- * runs every check and axe. Dark measures colour only, with the contrast check: axe's rules other than contrast do not
- * change with the theme. The phone pass runs every check at 390px, except on a story that pins its own viewport
+ * runs every check and axe. Dark measures colour: the contrast check, and the focus walk for the ring's contrast. Axe's
+ * rules other than contrast do not change with the theme. The phone pass runs every check at 390px, except on a story that pins its own viewport
  * (`pinned-viewport`), which would run there exactly as in the default pass. The reflow pass checks the
  * surfaces at 320px, the width a desktop page zoomed to 400% has (WCAG 1.4.10). Compact and spacious check the surfaces; the
  * touch pass gives the page a coarse pointer in the tightest density and checks every control is a 44px target.
@@ -140,7 +140,7 @@ export default defineConfig({
         },
       },
       stories("storybook", 2, { theme: "light", checks: ["focus", "contrast", "surfaces"], axe: true }),
-      stories("storybook-dark", 3, { theme: "dark", checks: ["contrast"], axe: false }),
+      stories("storybook-dark", 3, { theme: "dark", checks: ["focus", "contrast"], axe: false }),
       stories("storybook-phone", 4, {
         theme: "light",
         viewport: "phone",

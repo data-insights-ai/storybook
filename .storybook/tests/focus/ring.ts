@@ -1,3 +1,5 @@
+import { pseudoBox } from "../pseudoBox";
+
 /** Where the focus ring of the focused control is painted, and the box it covers. */
 
 export type Box = { left: number; top: number; right: number; bottom: number };
@@ -40,33 +42,13 @@ export const boxOf = (el: Element): Box => {
   return { left, top, right, bottom };
 };
 
-/** A length of `translate`, in pixels of the box it moves. */
-const shift = (value: string | undefined, size: number) =>
-  !value ? 0 : value.endsWith("%") ? (parseFloat(value) / 100) * size : parseFloat(value) || 0;
-
-/**
- * A pseudo-element has no client rect; an absolutely placed one is read
- * from its used offsets and size, moved by its `translate`.
- */
-function pseudoBox(host: Element, style: CSSStyleDeclaration): Box {
-  const outer = boxOf(host);
-  if (style.position !== "absolute") return outer;
-  const hostStyle = getComputedStyle(host);
-  const width = parseFloat(style.width);
-  const height = parseFloat(style.height);
-  const [dx, dy] = style.translate === "none" ? [] : style.translate.split(" ");
-  const left = outer.left + parseFloat(hostStyle.borderLeftWidth) + parseFloat(style.left) + shift(dx, width);
-  const top = outer.top + parseFloat(hostStyle.borderTopWidth) + parseFloat(style.top) + shift(dy, height);
-  return { left, top, right: left + width, bottom: top + height };
-}
-
 function outlineOf(host: Element, pseudo: Ring["pseudo"]): Ring | null {
   const style = getComputedStyle(host, pseudo);
   if (style.outlineStyle === "none" || style.display === "none") return null;
   const width = parseFloat(style.outlineWidth);
   if (!(width > 0) || /rgba\(.*,\s*0\)$/.test(style.outlineColor) || style.outlineColor === "transparent") return null;
   const offset = parseFloat(style.outlineOffset) || 0;
-  const box = pseudo ? pseudoBox(host, style) : boxOf(host);
+  const box = pseudo ? pseudoBox(host, pseudo) : boxOf(host);
   return {
     host,
     pseudo,

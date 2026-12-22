@@ -10,8 +10,10 @@ import { describe, groundOf, hasEdge, opaque } from "./paint";
  * so a panel stretched to its row's height is judged by its padding, not by
  * the row.
  */
-const SCALE = [4, 6, 8, 12, 16, 24, 32, 48, 64, 96];
+const SCALE = [2, 4, 6, 8, 12, 16, 24, 32, 48, 64, 96];
 const TOLERANCE = 2;
+/* A gap runs from line box to line box, which round to the pixel each. */
+const GAP_TOLERANCE = 1;
 const ALLOWED: [selector: string, reason: string][] = [
   [
     ".di-logo-cell, .di-swatch-col, .di-accent-use",
@@ -32,14 +34,14 @@ const EDGE_TO_EDGE = "table, img, video, canvas, figure, .di-table-wrap, .di-loa
 const CONTROL = "input, select, textarea, button, a[href]";
 
 function lineBox(rect: DOMRect, host: Element): Extent {
-  /* The outermost box that holds just this one line: an inline mark sits on its block's line, not on its own. */
+  /* The outermost box that holds just this one line: an inline mark sits on its block's line, and its own box is only as tall as its face. */
   let line: DOMRect | null = null;
   for (let el: Element | null = host; el; el = el.parentElement) {
     const box = el.getBoundingClientRect();
     const leading = parseFloat(getComputedStyle(el).lineHeight) || box.height;
     const middle = (rect.top + rect.bottom) / 2;
     if (box.height > leading * 1.5 + 1 || box.top > middle || box.bottom < middle) break;
-    line = box;
+    if (getComputedStyle(el).display !== "inline") line = box;
   }
   if (line && line.height >= rect.height - 4) return { top: line.top, bottom: line.bottom };
   const leading = parseFloat(getComputedStyle(host).lineHeight);
@@ -50,16 +52,23 @@ function lineBox(rect: DOMRect, host: Element): Extent {
 
 /*
  * A control pulled onto a text line by negative block margins (the copy
- * button beside its value) is laid out as that line: it reaches past it by
+ * button beside its value), or centred in a column one line tall (a switch
+ * beside its label), is laid out as that line: it reaches past it by
  * design, and the clearance check keeps that reach off the surface edge.
  */
 function laidOut(el: Element, rect: DOMRect): Extent {
+  if (!el.matches(CONTROL)) return rect;
+  const column = el.parentElement?.getBoundingClientRect();
+  if (column && column.height > 0 && column.top > rect.top && column.bottom < rect.bottom) {
+    const even = Math.abs(column.top - rect.top - (rect.bottom - column.bottom)) <= 0.5;
+    if (even && getComputedStyle(el.parentElement!).display === "flex") return column;
+  }
   const style = getComputedStyle(el);
   const above = parseFloat(style.marginTop);
   const below = parseFloat(style.marginBottom);
   const line = el.parentElement ? parseFloat(getComputedStyle(el.parentElement).lineHeight) : NaN;
   const onLine = above < 0 && below < 0 && Math.abs(rect.height + above + below - line) <= 1;
-  return onLine && el.matches(CONTROL) ? { top: rect.top - above, bottom: rect.bottom + below } : rect;
+  return onLine ? { top: rect.top - above, bottom: rect.bottom + below } : rect;
 }
 
 /*
@@ -74,6 +83,9 @@ function railOf(surface: Element): (rect: DOMRect) => boolean {
   const box = surface.getBoundingClientRect();
   return (rect) => rect.top - box.top <= 2 && box.bottom - rect.bottom <= 2 && rect.width < box.width / 4;
 }
+
+/* A link in running text is part of its line, also where it is raised (a citation's number). */
+const inLine = (node: Element) => node.matches("a[href]") && getComputedStyle(node).display === "inline";
 
 function extentsIn(
   part: Element,
@@ -102,7 +114,8 @@ function extentsIn(
     const root = node === whole;
     if (
       !root &&
-      ((!isPart && node.matches(BLEED)) ||
+      !inLine(node) &&
+      (((!isPart || node.matches(CONTROL)) && node.matches(BLEED)) ||
         node.matches(".di-chart") ||
         surfaceOf(node) ||
         paintsBox(node) ||
@@ -221,7 +234,7 @@ function freeWrappers(surface: Element) {
   }
 }
 
-const onScale = (gap: number) => gap <= TOLERANCE || SCALE.some((step) => Math.abs(gap - step) <= TOLERANCE);
+const onScale = (gap: number) => gap <= GAP_TOLERANCE || SCALE.some((step) => Math.abs(gap - step) <= GAP_TOLERANCE);
 
 /* Ends an animation at its last frame; a loop (a spinner) has none and keeps turning. */
 function settle(animation: Animation) {

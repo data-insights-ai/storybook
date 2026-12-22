@@ -215,7 +215,8 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--di-gap-8);
-    margin-top: var(--di-gap-8);
+    /* With the insight's own gap, one step of the scale above the actions in every density. */
+    margin-top: calc(var(--di-gap-12) - var(--di-gap-4));
   }
 
   .di-record-footer {

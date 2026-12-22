@@ -604,7 +604,15 @@
    * ordinal keeps the left edge, the way it does in the grid.
    */
   .di-table-wrap.is-stackable {
+    --di-table-stack-pad: var(--di-gap-12);
     container: di-table / inline-size;
+  }
+
+  /* On a touch screen the first and the last line of a card keep their links' whole target inside the frame, in every density. */
+  @media (pointer: coarse) {
+    .di-table-wrap.is-stackable {
+      --di-table-stack-pad: var(--di-space-12);
+    }
   }
 
   @container di-table (max-width: 600px) {
@@ -618,7 +626,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: var(--di-gap-6) var(--di-gap-12);
-      padding: var(--di-gap-12) var(--di-table-edge);
+      padding: var(--di-table-stack-pad) var(--di-table-edge);
       border-bottom: 1px solid var(--di-table-rule);
     }
 
@@ -757,7 +765,7 @@
     .di-table-wrap.is-stackable tbody tr > :is(td, :where(th[scope="row"])):first-child:has(input[type="checkbox"]) {
       padding-inline: 0 !important;
       position: absolute;
-      inset-block-start: var(--di-gap-12);
+      inset-block-start: var(--di-table-stack-pad);
       inset-inline-start: var(--di-table-edge);
       display: flex;
       align-items: center;
@@ -849,7 +857,7 @@
       inset-inline: 0 auto;
       display: flex;
       justify-content: flex-start;
-      padding-top: var(--di-gap-12) !important;
+      padding-top: var(--di-table-stack-pad) !important;
       line-height: var(--di-table-stack-line);
       background: none;
     }
@@ -875,7 +883,7 @@
     .di-table-sortbar {
       display: flex;
       align-items: center;
-      padding: var(--di-gap-12) var(--di-table-edge);
+      padding: var(--di-table-stack-pad) var(--di-table-edge);
       border-bottom: 1px solid var(--di-border);
       background: var(--di-table-head-bg);
     }
@@ -899,6 +907,15 @@
       overflow: hidden;
       clip-path: inset(50%);
       white-space: nowrap;
+    }
+  }
+
+  /* The head that stays as the row of its controls is a finger's target tall. */
+  @media (pointer: coarse) {
+    @container di-table (max-width: 600px) {
+      .di-table-wrap.is-stackable thead tr {
+        min-height: var(--di-target);
+      }
     }
   }
 }

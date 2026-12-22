@@ -15,6 +15,14 @@
     overflow: hidden;
   }
 
+  /* On a touch screen it takes in the control's edges too, so a segment is a finger's whole target. */
+  @media (pointer: coarse) {
+    .di-date-control .di-date-input {
+      /* di-lint-allow space: the control's 1px edge, no step of the ramp. */
+      margin-block: -1px;
+    }
+  }
+
   .di-date-control:has(.di-date-segment:focus) {
     outline: var(--di-focus-ring-width) solid var(--di-focus-ring-color);
     outline-offset: var(--di-focus-ring-offset);

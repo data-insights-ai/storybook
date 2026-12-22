@@ -234,6 +234,28 @@
     grid-row: 2;
   }
 
+  /* Where every label is hidden there is no label row, so no gap stands above the controls. */
+  .di-toolbar:not(.is-list):has(> .di-field):not(:has(> .di-field > :first-child:not(.di-sr))) {
+    grid-template-rows: auto;
+
+    &:has(> .di-field > .di-field-hint) {
+      grid-template-rows: auto auto;
+    }
+
+    > .di-field {
+      grid-row: 1;
+    }
+
+    > .di-field:has(> .di-field-hint) {
+      grid-row: 1 / span 2;
+    }
+
+    > .di-field > .di-sr:first-child + *,
+    > :not(.di-field) {
+      grid-row: 1;
+    }
+  }
+
   @media (max-width: 600px) {
     .di-toolbar:not(.is-list):has(> .di-field) {
       display: flex;

@@ -218,6 +218,19 @@
     flex: none;
   }
 
+  /* On a touch screen the list's clip reaches past its line, so the count that opens the rest keeps its whole target. */
+  @media (pointer: coarse) {
+    .di-tag-list.is-compact:has(> button.di-tag-more) {
+      --di-tag-reach: calc((var(--di-target) - var(--di-target-min)) / 2);
+      margin-block: calc(-1 * var(--di-tag-reach));
+      padding-block: var(--di-tag-reach);
+    }
+
+    .di-tag-list.is-compact button.di-tag-more {
+      overflow: visible;
+    }
+  }
+
   .di-tag-more {
     color: var(--di-text-muted);
     cursor: default;

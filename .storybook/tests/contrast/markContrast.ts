@@ -37,6 +37,8 @@ const MARKS: Mark[] = [
   { selector: ".di-tsummary-block-fill", shadow: true },
   { selector: ".di-period-bar", against: (mark) => mark.closest(".di-period-track") },
   { selector: ".di-chain-link", edge: true },
+  { selector: ".di-netgraph-edge:not(.is-dimmed) .di-netgraph-edge-line" },
+  { selector: ".di-flow-line" },
 ];
 
 const clear: Rgba = { r: 0, g: 0, b: 0, a: 0 };
@@ -93,8 +95,8 @@ export function markContrast(root: Element): MarkFinding[] {
       const ground = groundUnder(element);
       const neighbour = against?.(element);
       const back = neighbour ? over(paintOf(neighbour) ?? clear, ground) : ground;
-      const paint = paintOf(element, shadow, edge);
-      if (!paint) continue;
+      // A mark without paint (its token is missing in this theme) is as good as its ground: 1:1.
+      const paint = paintOf(element, shadow, edge) ?? clear;
       const shown = over(paint, back);
       const value = Math.floor(ratio(shown, back) * 100) / 100;
       if (value >= 3) continue;

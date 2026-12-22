@@ -143,8 +143,9 @@ function PersonCard() {
         height: 180,
         overflow: "auto",
         transform: "translateZ(0)",
-        padding: "var(--di-focus-ring-reach)",
-        margin: "calc(-1 * var(--di-focus-ring-reach))",
+        // Room for a finger's target on the first line, which the frame would clip.
+        padding: "var(--di-space-16) var(--di-space-12) var(--di-focus-ring-reach)",
+        margin: "calc(-1 * var(--di-space-16)) calc(-1 * var(--di-space-12)) calc(-1 * var(--di-focus-ring-reach))",
       }}
     >
       <Flyout id="person" title="Nora Feld" size="sm" open={open} onOpenChange={setOpen}>

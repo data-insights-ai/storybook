@@ -1,4 +1,5 @@
 import { shown } from "../../../src/checks/surfaces";
+import { PANS } from "../focus/clip";
 import { describe } from "./paint";
 
 const HIDES = /hidden|clip/;
@@ -29,22 +30,24 @@ function textBox(el: Element): { left: number; right: number } | null {
  */
 export function cutoffFindings(root: Element): string[] {
   const findings: string[] = [];
-  for (const el of root.querySelectorAll<HTMLElement>("*")) {
-    if (el.closest("svg, .di-sr") || !shown(el)) continue;
+  for (const el of root.querySelectorAll<HTMLElement | SVGElement>("*")) {
+    if (el.closest(".di-sr, defs, title, desc") || !shown(el, el instanceof SVGElement)) continue;
     const text = textBox(el);
     if (!text) continue;
     for (let box: Element | null = el; box && box !== document.body; box = box.parentElement) {
       const style = getComputedStyle(box);
-      if (SCROLLS.test(style.overflowX)) break;
+      if (SCROLLS.test(style.overflowX) || box.matches(PANS)) break;
       if (!HIDES.test(style.overflowX)) continue;
-      const cell = box.matches("td, tbody th");
+      const cell = box.closest("td, tbody th");
       if (style.textOverflow === "ellipsis" && !cell) break;
       const edge = box.getBoundingClientRect();
       // A box a pixel or two wide is the visually hidden pattern or a column folded away.
       if (edge.width <= 2) break;
       const over = Math.round(Math.max(text.right - edge.right, edge.left - text.left));
       if (over < 2) continue;
-      findings.push(`${describe(el)} "${el.textContent.trim().slice(0, 32)}" is cut ${over}px by ${describe(box)}`);
+      findings.push(
+        `${describe(el)} "${(el.textContent ?? "").trim().slice(0, 32)}" is cut ${over}px by ${describe(box)}`,
+      );
       break;
     }
   }

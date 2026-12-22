@@ -8,7 +8,8 @@
  * included. Each line of text is sampled at its start, middle and end. At
  * each point the paint stack is read with `elementsFromPoint`: the layers
  * below the text are composited down to the first opaque one (an SVG shape
- * by its stroke and its fill, each only where it covers the point), the
+ * by its stroke and its fill, each only where it covers the point; a
+ * `::before` or `::after` laid over its element by its own fill), the
  * layers above it are composited over both the text and its ground, and the
  * worst point counts.
  *
@@ -28,6 +29,7 @@
  * `[inert]`, and what an open modal dialog makes inert (a popover shown
  * above it is still measured).
  */
+import { pseudoBox } from "../pseudoBox";
 
 export type ContrastFinding = {
   element: string;
@@ -44,9 +46,16 @@ type Paint = Rgba | string | null;
 
 const sample = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true })!;
 
+const parsed = new Map<string, Rgba>();
+
 /** Any CSS colour the browser computes (rgb, color(), oklch, keywords) through the canvas, which speaks all of them. */
 export function parse(colour: string): Rgba | null {
   if (!colour || colour === "none") return null;
+  if (!parsed.has(colour)) parsed.set(colour, read(colour));
+  return { ...parsed.get(colour)! };
+}
+
+function read(colour: string): Rgba {
   sample.clearRect(0, 0, 1, 1);
   sample.fillStyle = "rgba(0, 0, 0, 0)";
   sample.fillStyle = colour;
@@ -129,6 +138,59 @@ function shape(element: SVGGeometryElement, x: number, y: number): Paint {
     paint = paint ? over(top, paint) : top;
   }
   return paint && paint.a > 0 ? paint : null;
+}
+
+type PseudoPaint = { host: Element; pseudo: "::before" | "::after"; z: number; paint: Rgba | string };
+
+/** One colour that fades out (the shade at a scroll frame's edge) counts at its strongest; any other image cannot be measured. */
+function fading(image: string): Rgba | null {
+  if (!/^linear-gradient\([^]*\)$/.test(image)) return null;
+  const stops = (image.match(/(rgba?|color|oklch|oklab|hsla?)\([^()]*\)|\btransparent\b/g) ?? []).map((c) => parse(c)!);
+  const [first, ...others] = stops.filter((stop) => stop.a > 0).sort((a, b) => b.a - a.a);
+  if (!first || first.a >= 1) return null;
+  const same = (a: number, b: number) => Math.abs(a - b) <= 8;
+  return others.every((c) => same(c.r, first.r) && same(c.g, first.g) && same(c.b, first.b)) ? first : null;
+}
+
+/** Whether the element frames content that scrolls sideways: a shade at its edge marks more to come, and the text under it scrolls out. */
+const scrollsSideways = (el: Element) =>
+  [el, ...el.querySelectorAll("*")].some(
+    (box) => box.scrollWidth > box.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(box).overflowX),
+  );
+
+/** The fills an element lays with an absolutely placed `::before` or `::after`: the hit test names only the element. */
+function pseudoPaints(host: Element, known: Map<Element, PseudoPaint[]>): PseudoPaint[] {
+  const before = known.get(host);
+  if (before) return before;
+  const found: PseudoPaint[] = [];
+  for (const pseudo of ["::before", "::after"] as const) {
+    const style = getComputedStyle(host, pseudo);
+    if (style.content === "none" || style.content === "normal" || style.position !== "absolute") continue;
+    if (style.display === "none" || style.visibility === "hidden") continue;
+    const alpha = parseFloat(style.opacity) * opacity(host);
+    const image = style.backgroundImage === "none" ? null : fading(style.backgroundImage);
+    if (image && scrollsSideways(host)) continue;
+    const fill = image ?? parse(style.backgroundColor);
+    const z = parseInt(style.zIndex) || 0;
+    if (style.backgroundImage !== "none" && !image)
+      found.push({ host, pseudo, z, paint: `text over a background image or gradient (${describe(host)}${pseudo})` });
+    else if (fill && fill.a * alpha > 0) found.push({ host, pseudo, z, paint: { ...fill, a: fill.a * alpha } });
+  }
+  known.set(host, found);
+  return found;
+}
+
+/** Whether a pseudo-element of an ancestor (or of the text's own element) is painted over the text: by z-index, then by order. */
+function overText({ host, pseudo, z }: PseudoPaint, text: Element) {
+  if (z < 0) return false;
+  for (let node: Element | null = text; node && node !== host; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    const layered = style.position !== "static" || style.zIndex !== "auto" || style.opacity !== "1";
+    if (!layered) continue;
+    const own = parseInt(style.zIndex) || 0;
+    if (own > z || (own === z && pseudo === "::before")) return false;
+  }
+  return true;
 }
 
 /** The paint one element lays at a point, or why it cannot be measured. */
@@ -216,7 +278,7 @@ function hitTarget(element: Element) {
 type Measure = { fg: Rgba; bg: Rgba; ratio: number } | string | null;
 
 /** One point: the text and its ground as the eye gets them there, or null where an opaque layer covers it. */
-function measureAt(element: Element, fg: Rgba, x: number, y: number): Measure {
+function measureAt(element: Element, fg: Rgba, x: number, y: number, known: Map<Element, PseudoPaint[]>): Measure {
   const stack = document.elementsFromPoint(x, y);
   const target = hitTarget(element);
   const own = stack.findIndex((node) => node === element || node === target);
@@ -224,9 +286,20 @@ function measureAt(element: Element, fg: Rgba, x: number, y: number): Measure {
     const top = stack[0] ? describe(stack[0]) : "nothing";
     return `the text is not what is hit at (${Math.round(x)}, ${Math.round(y)}); the top is ${top}`;
   }
-  const below: Rgba[] = [];
+  const covers = ({ host, pseudo }: PseudoPaint) => {
+    const box = pseudoBox(host, pseudo);
+    return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+  };
+  const drawn = (node: Element) => pseudoPaints(node, known).filter(covers).reverse();
+  const veils: Array<Rgba | string> = [];
+  const under: Paint[] = [];
   for (const node of stack.slice(own)) {
-    const paint = layer(node, x, y);
+    for (const fill of drawn(node))
+      (node.contains(element) && overText(fill, element) ? veils : under).push(fill.paint);
+    under.push(layer(node, x, y));
+  }
+  const below: Rgba[] = [];
+  for (const paint of under) {
     if (typeof paint === "string") return paint;
     if (!paint) continue;
     below.push(paint);
@@ -235,9 +308,11 @@ function measureAt(element: Element, fg: Rgba, x: number, y: number): Measure {
   let bg: Rgba = { r: 255, g: 255, b: 255, a: 1 };
   for (const paint of below.reverse()) bg = over(paint, bg);
   let shown = over(fg, bg);
-  const above = stack.slice(0, own).filter((node) => !element.contains(node));
-  for (const node of above.reverse()) {
-    const paint = layer(node, x, y);
+  const above = stack
+    .slice(0, own)
+    .filter((node) => !element.contains(node))
+    .flatMap((node): Paint[] => [...drawn(node).map((fill) => fill.paint), layer(node, x, y)]);
+  for (const paint of [...veils.reverse(), ...above.reverse()]) {
     if (typeof paint === "string") return paint.replace("text over", "text under");
     if (!paint) continue;
     if (paint.a >= 1) return null;
@@ -307,7 +382,10 @@ function shown(element: Element) {
 }
 
 /** Measures one element's text at every sample point; the worst one, or the reason it cannot be measured. */
-function measure(element: Element): Omit<ContrastFinding, "element" | "text" | "expected"> | null {
+function measure(
+  element: Element,
+  known: Map<Element, PseudoPaint[]>,
+): Omit<ContrastFinding, "element" | "text" | "expected"> | null {
   const fg = foreground(element);
   if (typeof fg === "string") return { reason: fg, foreground: "?", background: "?", ratio: 0 };
   element.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -332,7 +410,7 @@ function measure(element: Element): Omit<ContrastFinding, "element" | "text" | "
           };
         }
       }
-      const result = measureAt(element, fg, point.x, point.y);
+      const result = measureAt(element, fg, point.x, point.y, known);
       if (typeof result === "string") return { reason: result, foreground: hex(fg), background: "?", ratio: 0 };
       if (result && (!worst || result.ratio < worst.ratio)) worst = result;
     }
@@ -353,9 +431,10 @@ export async function visibleContrast(root: Element): Promise<ContrastFinding[]>
   document.head.append(hits);
   try {
     const findings: ContrastFinding[] = [];
+    const known = new Map<Element, PseudoPaint[]>();
     for (const element of candidates(root)) {
       if (!element.isConnected || inactive(element) || !shown(element)) continue;
-      const result = measure(element);
+      const result = measure(element, known);
       if (!result) continue;
       const expected = large(element) ? 3 : 4.5;
       if (result.reason || result.ratio < expected) {

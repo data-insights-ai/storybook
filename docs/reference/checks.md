@@ -52,7 +52,7 @@ The package ships the lint as `di-lint-tokens <file or folder>…` for a product
 | Project | Theme, width, density | Checks |
 | --- | --- | --- |
 | `storybook` | light, desk | all surface checks, contrast, focus, axe |
-| `storybook-dark` | dark, desk | contrast (axe's other rules do not change with the theme) |
+| `storybook-dark` | dark, desk | contrast, focus (axe's other rules do not change with the theme) |
 | `storybook-phone` | light, 390px | all surface checks, contrast, focus, axe; not on a story tagged `pinned-viewport`, which sets its own viewport and so would run as in `storybook` |
 | `storybook-reflow` | light, 320px, the width a desktop page has at 400% zoom (WCAG 1.4.10) | surface checks; not on a story tagged `pinned-viewport` |
 | `storybook-compact` | light, desk, compact | surface checks |
