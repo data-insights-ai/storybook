@@ -2,7 +2,7 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
-## Unreleased
+## 0.66.0
 
 - `PageHeader`: beside a title of several lines `PageHeaderMeta` keeps a column of 18rem; before, it could shrink to one letter a line.
 - `Chart`, `TrendChart`, `Seismograph`: the axis labels and the values at a mark keep the system's text colours. Recharts 3.11 writes its own grey into them, too weak on a dark ground.
