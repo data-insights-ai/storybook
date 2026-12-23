@@ -96,6 +96,21 @@ export const Toned: Story = {
   },
 };
 
+/** Rows that open what they count, on a page that states the total elsewhere. */
+export const Linked: Story = {
+  args: {
+    rows: rows.map((row) => ({ ...row, href: `#${row.label.toLowerCase()}` })),
+    totalLabel: undefined,
+    totalValue: undefined,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole("link", { name: "Registry" })).toHaveAttribute("href", "#registry");
+    await expect(canvas.getByRole("meter", { name: "Registry" })).toBeVisible();
+    await expect(canvas.queryByText("Total")).toBeNull();
+  },
+};
+
 /** German labels: a long label wraps beside its value, which stays on the first line. */
 export const German: Story = {
   args: {

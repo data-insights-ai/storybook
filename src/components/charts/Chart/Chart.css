@@ -29,8 +29,9 @@
     background: none;
   }
 
+  /* Recharts writes its own grey into each label's style attribute; only !important outranks that. */
   .di-chart .recharts-cartesian-axis-tick-value {
-    fill: var(--di-text-muted);
+    fill: var(--di-text-muted) !important;
     font-family: var(--di-font-code);
     font-size: var(--di-font-size-200);
   }
@@ -43,7 +44,7 @@
 
   /* A value written at a mark is text: text ink, never the series colour. */
   .di-chart .di-chart-value {
-    fill: var(--di-text);
+    fill: var(--di-text) !important;
     font-family: var(--di-font-code);
     font-size: var(--di-font-size-200);
   }

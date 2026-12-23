@@ -56,7 +56,12 @@ const meta = {
     onSelect: fn(),
     formatX: (at: string) => day.format(new Date(at)),
   },
-  argTypes: { points: { control: false }, formatX: { control: false }, formatValue: { control: false } },
+  argTypes: {
+    points: { control: false },
+    formatX: { control: false },
+    formatTick: { control: false },
+    formatValue: { control: false },
+  },
   render: function Render(args) {
     const [selectedAt, setSelectedAt] = useState(args.selectedAt);
     return (
@@ -158,6 +163,26 @@ export const Phone: Story = {
   tags: ["pinned-viewport"],
   globals: { viewport: { value: "phone", isRotated: false } },
   play: async ({ canvasElement }) => daysClearTheLowerTrace(canvasElement),
+};
+
+const hour = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+
+/** Shorter periods are labelled where a day starts, or at a round hour between; `formatTick` shortens the label to that. */
+export const Hourly: Story = {
+  args: {
+    points: Array.from({ length: 96 }, (_, i) => ({
+      at: new Date(Date.UTC(2026, 9, 1, 17 + i)).toISOString(),
+      above: 4 + ((i * 7) % 11),
+      below: (i * 5) % 7,
+    })),
+    formatX: (at: string) => `${day.format(new Date(at))}, ${hour.format(new Date(at))}`,
+    formatTick: (at: string) => (at.includes("T00:00") ? day : hour).format(new Date(at)),
+    selectionLabel: "Inspect an hour",
+  },
+  play: async ({ canvasElement }) => {
+    await daysClearTheLowerTrace(canvasElement);
+    await waitFor(() => expect(canvasElement.querySelector(".di-seismograph-tick")).toHaveTextContent("2 Oct"));
+  },
 };
 
 export const SingleDay: Story = { args: { points: [points[0]] } };

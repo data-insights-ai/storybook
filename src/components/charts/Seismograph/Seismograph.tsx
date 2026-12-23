@@ -7,12 +7,12 @@ import { Chart, ChartTooltip, ChartTooltipContent, type ChartConfig } from "../C
 import {
   bucketMiddle,
   countTicks,
+  labelledPeriods,
   peaks,
   periodAt,
   pulses,
   shareOf,
   stepSelection,
-  tickStride,
   type PulsePoint,
   type SeismographPoint,
 } from "./seismographPulses";
@@ -47,6 +47,7 @@ export function Seismograph({
   selectedAt = "",
   onSelect,
   formatX = String,
+  formatTick = formatX,
   formatValue = String,
   scale = "linear",
   height = "lg",
@@ -66,8 +67,10 @@ export function Seismograph({
   /** The `at` of the selected period; empty for none. */
   selectedAt?: string;
   onSelect?: (at: string) => void;
-  /** A period's start as the axis and tooltip show it. */
+  /** A period's start as the tooltip and the scrubber name it, and the axis without a `formatTick`. */
   formatX?: (at: string) => string;
+  /** A labelled period's start on the axis, where a shorter form will do: the day alone at midnight, else the hour. */
+  formatTick?: (at: string) => string;
   formatValue?: (value: number) => string;
   scale?: "linear" | "sqrt" | "log";
   height?: "md" | "lg";
@@ -83,7 +86,7 @@ export function Seismograph({
   const traced = pulses(points);
   const maxAbove = Math.max(1, ...points.map((p) => p.above));
   const maxBelow = Math.max(1, ...points.map((p) => p.below));
-  const stride = tickStride(points.length, width);
+  const labelledAt = new Set(labelledPeriods(points, width));
   const ticks = countTicks(maxAbove * 1.45, scale);
   const top = Math.max(maxAbove * 1.45, ticks.at(-1) ?? 0);
   const labelled = peaks(points, width < 600 ? 1 : 3);
@@ -165,7 +168,7 @@ export function Seismograph({
                 isAnimationActive={false}
               />
               {points.map((p, index) =>
-                index % stride === 0 ? (
+                labelledAt.has(index) ? (
                   <ReferenceDot
                     key={p.at}
                     x={Date.parse(p.at)}
@@ -175,7 +178,7 @@ export function Seismograph({
                     fill="var(--di-text-muted)"
                     stroke="none"
                     label={{
-                      value: formatX(p.at),
+                      value: formatTick(p.at),
                       position: "bottom",
                       dy: 6,
                       // The first day starts at the plot's edge, clear of the count axis beside it.

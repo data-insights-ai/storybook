@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   bucketEnd,
   countTicks,
+  labelledPeriods,
   peaks,
   periodAt,
   pulses,
   shareOf,
   stepSelection,
-  tickStride,
   type SeismographPoint,
 } from "./seismographPulses";
 
@@ -50,9 +50,34 @@ describe("seismograph", () => {
   });
 
   it("labels the time axis about every 150 px", () => {
-    expect(tickStride(30, 1500)).toBe(3);
-    expect(tickStride(5, 1500)).toBe(1);
-    expect(tickStride(30, 200)).toBe(15);
+    const days = (count: number) =>
+      Array.from({ length: count }, (_, i) => ({ ...day(1, 1), at: new Date(Date.UTC(2026, 9, 1 + i)).toISOString() }));
+    expect(labelledPeriods(days(30), 1500)).toEqual([0, 3, 6, 9, 12, 15, 18, 21, 24, 27]);
+    expect(labelledPeriods(days(5), 1500)).toEqual([0, 1, 2, 3, 4]);
+    expect(labelledPeriods(days(30), 200)).toEqual([0, 15]);
+    expect(labelledPeriods([], 200)).toEqual([]);
+  });
+
+  it("labels hours at the start of a day, or at round hours while there is room", () => {
+    const hours = (from: number, count: number, zone = "Z") =>
+      Array.from({ length: count }, (_, i) => ({
+        at: new Date(Date.UTC(2026, 9, 1, from + i)).toISOString().replace(".000Z", zone),
+        above: 1,
+        below: 0,
+      }));
+    const at = (points: SeismographPoint[], width: number) =>
+      labelledPeriods(points, width).map((index) => points[index].at.slice(5, 16));
+    expect(at(hours(17, 72), 1500)).toEqual([
+      "10-02T00:00",
+      "10-02T12:00",
+      "10-03T00:00",
+      "10-03T12:00",
+      "10-04T00:00",
+      "10-04T12:00",
+    ]);
+    expect(at(hours(17, 168), 600)).toEqual(["10-02T00:00", "10-04T00:00", "10-06T00:00", "10-08T00:00"]);
+    expect(at(hours(9, 6), 1500)).toHaveLength(6);
+    expect(at(hours(17, 48, "+02:00"), 300)).toEqual(["10-02T00:00", "10-03T00:00"]);
   });
 
   it("moves the selection with arrows, pages, Home and End, within the periods", () => {
