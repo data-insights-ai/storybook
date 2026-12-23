@@ -34,8 +34,8 @@ function follow(change: () => void) {
     loads++;
     change();
   };
-  document.fonts.addEventListener("loadingdone", loaded);
-  return () => document.fonts.removeEventListener("loadingdone", loaded);
+  document.fonts?.addEventListener("loadingdone", loaded);
+  return () => document.fonts?.removeEventListener("loadingdone", loaded);
 }
 
 /** Draws again when a face has arrived, since text measured before stood in the fallback one. Counts the arrivals. */

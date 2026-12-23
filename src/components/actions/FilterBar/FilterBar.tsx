@@ -14,6 +14,7 @@ import { cx } from "../../../internal/cx";
 import { takeSlot } from "../../../internal/slots";
 import { useListBarHeight } from "../../../internal/useListBarHeight";
 import { useMedia } from "../../../internal/useMedia";
+import { useFontLoads } from "../../../internal/textWidth";
 import { Dialog, DialogFooter } from "../../overlays/Dialog";
 import { Stack } from "../../layout/arrange/Stack";
 import { Button } from "../Button";
@@ -195,6 +196,15 @@ export function FilterBar({
     latest.current = { items, hasFields, layout };
   });
   const names = items.map(({ props }) => `${props.name}:${props.keep ? 1 : 0}:${props.priority ?? 0}`).join("|");
+
+  // What was folded for text in the fallback face is asked again, without the slack that keeps a bar on the edge still.
+  const fontLoads = useFontLoads();
+  const measuredFor = useRef(fontLoads);
+  useLayoutEffect(() => {
+    if (measuredFor.current === fontLoads) return;
+    measuredFor.current = fontLoads;
+    setLayout((prev) => ({ ...prev, folded: [] }));
+  }, [fontLoads]);
 
   const measure = useCallback(() => {
     const element = bar.current;

@@ -2,6 +2,11 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.66.1
+
+- `DataTable layout="measured"`, `InfiniteTable`, `CursorTable`: where a component of the caller draws several columns, the filling column is found again. Before, a longer value widened the grid past its frame, and the grid could measure itself without end.
+- `FilterBar`: what was folded while the fallback font stood comes back once the font has loaded and it fits.
+
 ## 0.66.0
 
 - `PageHeader`: beside a title of several lines `PageHeaderMeta` keeps a column of 18rem; before, it could shrink to one letter a line.

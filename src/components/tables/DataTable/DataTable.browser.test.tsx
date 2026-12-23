@@ -1145,3 +1145,97 @@ test("a stacked group row sticks to the frame's top, where no head is shown", as
   const top = host.querySelector(".di-table-group")!.getBoundingClientRect().top;
   expect(Math.abs(top - frame.getBoundingClientRect().top)).toBeLessThanOrEqual(2);
 });
+
+const RecordColumns = () => (
+  <>
+    <TableColumn>Record</TableColumn>
+    <TableColumn>Score</TableColumn>
+    <TableColumn>State</TableColumn>
+  </>
+);
+
+const RecordCells = ({ score }: { score: string }) => (
+  <>
+    <TableCell>A-1</TableCell>
+    <TableCell>{score}</TableCell>
+    <TableCell>Open</TableCell>
+  </>
+);
+
+test("beside columns a component of the caller's draws, the filling column still gives a longer value its room, once", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  host.style.width = "700px";
+  root = createRoot(host);
+  const show = (score: string) =>
+    flushSync(() =>
+      root!.render(
+        <DataTable caption="Records" indexed={false} layout="measured">
+          <TableHead>
+            <RecordColumns />
+            <TableColumn width="fill">What changed</TableColumn>
+            <TableColumn align="end">Noticed</TableColumn>
+          </TableHead>
+          <TableBody>
+            <TableRow>
+              <RecordCells score={score} />
+              <TableCell>
+                A sentence that is long enough to wrap onto a second line in the column that fills the grid
+              </TableCell>
+              <TableCell align="end">yesterday</TableCell>
+            </TableRow>
+          </TableBody>
+        </DataTable>,
+      ),
+    );
+  const frame = () => host.querySelector<HTMLElement>(".di-table-scroll")!;
+  const settle = () => new Promise((done) => setTimeout(done, 200));
+  show("3.1");
+  await settle();
+  show("3.1 by the publisher");
+  await settle();
+  const cell = host.querySelectorAll("td")[1];
+  expect(cell.scrollWidth).toBeLessThanOrEqual(cell.clientWidth);
+  expect(frame().scrollWidth).toBe(frame().clientWidth);
+  let changes = 0;
+  const watcher = new MutationObserver((records) => (changes += records.length));
+  watcher.observe(host, { attributes: true, childList: true, subtree: true });
+  await settle();
+  watcher.disconnect();
+  expect(changes).toBe(0);
+});
+
+test("a measured grid with no room to give settles on scrolling, not on measuring again and again", async () => {
+  const host = document.body.appendChild(document.createElement("div"));
+  host.style.width = "320px";
+  root = createRoot(host);
+  const show = (score: string) =>
+    flushSync(() =>
+      root!.render(
+        <DataTable caption="Records" indexed={false} layout="measured">
+          <TableHead>
+            <TableColumn>Record</TableColumn>
+            <TableColumn>Score</TableColumn>
+            <TableColumn>Noticed</TableColumn>
+          </TableHead>
+          <TableBody>
+            <TableRow>
+              <TableCell>CVE-0000-000001</TableCell>
+              <TableCell>{score}</TableCell>
+              <TableCell>yesterday</TableCell>
+            </TableRow>
+          </TableBody>
+        </DataTable>,
+      ),
+    );
+  const settle = () => new Promise((done) => setTimeout(done, 200));
+  show("3.1");
+  await settle();
+  show("3.1 by the publisher");
+  await settle();
+  let changes = 0;
+  const watcher = new MutationObserver((records) => (changes += records.length));
+  watcher.observe(host, { attributes: true, childList: true, subtree: true });
+  await settle();
+  watcher.disconnect();
+  expect(changes).toBe(0);
+});

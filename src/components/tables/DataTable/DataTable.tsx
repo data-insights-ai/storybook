@@ -158,7 +158,6 @@ export function DataTable({
   const widths = useMeasuredColumns(scroll, layout === "measured", {
     empty,
     overflowing,
-    fill,
     columns,
   });
   return (
@@ -362,7 +361,7 @@ function rowHeaderColumn(grid: ReactNode[]) {
 function useMeasuredColumns(
   frame: { current: HTMLDivElement | null },
   enabled: boolean,
-  { empty, overflowing, fill, columns }: { empty: boolean; overflowing: boolean; fill: number; columns: string },
+  { empty, overflowing, columns }: { empty: boolean; overflowing: boolean; columns: string },
 ) {
   const [measured, setMeasured] = useState<Columns & { overflowing: boolean; columns: string }>();
   const given = useRef<Given>(new WeakMap());
@@ -375,6 +374,8 @@ function useMeasuredColumns(
     const heads = table.tHead?.rows[0]?.cells;
     const row = table.tBodies[0]?.querySelector("tr:not(.di-table-spacer)");
     if (!heads || !row || getComputedStyle(table).display !== "table") return;
+    // Read from the head as drawn: a component of the caller's may draw several columns.
+    const fill = Array.from(heads).findIndex((head) => head.classList.contains("is-fill"));
     if (locked) {
       const cut = cutColumns(table, given.current);
       if (![...cut].some(([i, width]) => width > locked.widths[i])) return;
