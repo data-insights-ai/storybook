@@ -1,5 +1,6 @@
 import { cx } from "../../../internal/cx";
 import { LevelMeter } from "../../status/LevelMeter";
+import { TextLink } from "../../text/TextLink";
 import "./Distribution.css";
 
 /**
@@ -10,7 +11,8 @@ import "./Distribution.css";
  *
  * A row's `tone` puts its bar on the status ramp, for a breakdown whose rows
  * are themselves states: open work by priority, findings by severity. The
- * label still names the state, so the colour is never the only channel.
+ * label still names the state, so the colour is never the only channel. A
+ * row with an `href` links its label to what it counts.
  */
 export function Distribution({
   rows,
@@ -23,9 +25,12 @@ export function Distribution({
     value: string;
     percent: number;
     tone?: "neutral" | "warn" | "danger";
+    /** Where the row's parts are listed: the label becomes a plain link. */
+    href?: string;
   }[];
-  totalLabel: string;
-  totalValue: string;
+  /** Names the total; leave both out where the page states it already. */
+  totalLabel?: string;
+  totalValue?: string;
   className?: string;
 }) {
   return (
@@ -35,7 +40,15 @@ export function Distribution({
         return (
           <div key={`${row.label}-${at}`} className="di-distribution-row">
             <div className="di-distribution-head">
-              <span className="di-distribution-label">{row.label}</span>
+              <span className="di-distribution-label">
+                {row.href ? (
+                  <TextLink plain href={row.href}>
+                    {row.label}
+                  </TextLink>
+                ) : (
+                  row.label
+                )}
+              </span>
               <span className="di-distribution-value">{row.value}</span>
             </div>
             <LevelMeter
@@ -49,10 +62,12 @@ export function Distribution({
           </div>
         );
       })}
-      <div className="di-distribution-total">
-        <span className="di-distribution-total-label">{totalLabel}</span>
-        <span className="di-distribution-total-value">{totalValue}</span>
-      </div>
+      {totalLabel && totalValue ? (
+        <div className="di-distribution-total">
+          <span className="di-distribution-total-label">{totalLabel}</span>
+          <span className="di-distribution-total-value">{totalValue}</span>
+        </div>
+      ) : null}
     </div>
   );
 }

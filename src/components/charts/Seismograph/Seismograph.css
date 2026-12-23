@@ -21,13 +21,14 @@
     }
   }
 
+  /* !important: see the axis labels in Chart.css. */
   .di-seismograph .di-seismograph-tick {
-    fill: var(--di-text-muted);
+    fill: var(--di-text-muted) !important;
     font-size: var(--di-font-size-200);
   }
 
   .di-seismograph .di-seismograph-peak {
-    fill: var(--di-text);
+    fill: var(--di-text) !important;
     font-size: var(--di-font-size-200);
   }
   .di-seismograph-scrubber {

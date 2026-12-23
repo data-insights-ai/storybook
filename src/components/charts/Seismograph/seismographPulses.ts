@@ -84,9 +84,30 @@ export function peaks(points: SeismographPoint[], count: number): number[] {
   return chosen;
 }
 
-/** Every how many periods the time axis is labelled, for about one label per 150 px. */
-export function tickStride(count: number, width: number): number {
-  return Math.max(1, Math.ceil(count / Math.max(2, Math.floor(width / 150))));
+/**
+ * The periods the time axis labels, about one per 150 px. Periods of whole
+ * days are labelled at an even distance. Shorter ones are labelled at the
+ * start of a day, or at a round hour (1, 2, 3, 6, 12) while there is room for
+ * it. The day is the one `at` is written in: "2026-10-01T00:00+02:00" starts one.
+ */
+export function labelledPeriods(points: SeismographPoint[], width: number): number[] {
+  const all = points.map((_, index) => index);
+  const room = Math.max(2, Math.floor(width / 150));
+  const even = (indexes: number[]) => {
+    const stride = Math.max(1, Math.ceil(indexes.length / room));
+    return indexes.filter((_, at) => at % stride === 0);
+  };
+  if (points.length < 2 || Date.parse(points[1].at) - Date.parse(points[0].at) >= DAY) return even(all);
+  const minutes = points.map(({ at }) => {
+    const time = /T(\d\d):(\d\d)/.exec(at);
+    return time ? Number(time[1]) * 60 + Number(time[2]) : 0;
+  });
+  for (const hours of [1, 2, 3, 6, 12]) {
+    const round = all.filter((index) => minutes[index] % (hours * 60) === 0);
+    if (round.length && round.length <= room) return round;
+  }
+  const midnights = all.filter((index) => minutes[index] === 0);
+  return even(midnights.length ? midnights : all);
 }
 
 /** The period a key moves the selection to; -1 is none selected. */
