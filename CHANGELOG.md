@@ -8,6 +8,7 @@ Each release, newest first: what changed and what a product has to do to take it
 - `Chart`, `TrendChart`, `Seismograph`: the axis labels and the values at a mark keep the system's text colours. Recharts 3.11 writes its own grey into them, too weak on a dark ground.
 - `Seismograph`: periods shorter than a day are labelled where a day starts, or at a round hour while there is room, no longer at every nth period. New `formatTick` gives the axis a shorter form than the tooltip; without it the axis keeps `formatX`.
 - `Distribution`: a row's `href` links its label to what it counts. `totalLabel` and `totalValue` may be left out where the page states the total already.
+- `PlanCard`: a long feature wraps beside its dot instead of below it, and a badge in `PlanAction` keeps its own width.
 
 ## 0.65.0
 

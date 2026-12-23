@@ -125,6 +125,8 @@
   }
 
   .di-plan-feature-list > li {
+    position: relative;
+    padding-inline-start: calc(var(--di-gap-6) + var(--di-gap-8));
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -133,7 +135,9 @@
 
   .di-plan-feature-list > li::before {
     content: "";
-    flex: none;
+    position: absolute;
+    inset-inline-start: 0;
+    inset-block-start: calc((1lh - var(--di-gap-6)) / 2);
     width: var(--di-gap-6);
     height: var(--di-gap-6);
     border-radius: 50%;
@@ -157,6 +161,10 @@
     display: flex;
     flex-direction: column;
     align-self: end;
+  }
+
+  .di-plan-action > .di-badge {
+    align-self: start;
   }
 
   .di-plan-card > .di-plan-action:not(:empty) {

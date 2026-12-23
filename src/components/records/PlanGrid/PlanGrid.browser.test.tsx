@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import type { ReactNode } from "react";
 import "../../../styles/styles.css";
-import { PlanCard, PlanGrid } from "./PlanGrid";
+import { PlanCard, PlanFeature, PlanGrid } from "./PlanGrid";
 
 let root: Root | undefined;
 
@@ -49,4 +49,27 @@ test("the plans, their details and their features are lists in Safari too", () =
     </PlanGrid>,
   );
   for (const list of document.querySelectorAll("ul")) expect(list.getAttribute("role"), list.className).toBe("list");
+});
+
+test("a feature longer than the card wraps beside its dot, not below it", () => {
+  show(
+    <PlanGrid label="Plans">
+      <PlanCard name="Team" price="€49">
+        <PlanFeature>Short</PlanFeature>
+        <PlanFeature>
+          Every earlier state of an entry, as far back as the history of each of its sources goes
+        </PlanFeature>
+      </PlanCard>
+    </PlanGrid>,
+    260,
+  );
+  const [short, long] = [...document.querySelectorAll(".di-plan-feature-list > li")].map((item) => {
+    const text = document.createRange();
+    text.selectNodeContents(item);
+    const lines = text.getClientRects();
+    return { left: lines[0].left, below: lines[0].top - item.getBoundingClientRect().top, lines: lines.length };
+  });
+  expect(long.lines).toBeGreaterThan(1);
+  expect(long.left).toBeCloseTo(short.left, 0);
+  expect(long.below).toBeCloseTo(short.below, 0);
 });
