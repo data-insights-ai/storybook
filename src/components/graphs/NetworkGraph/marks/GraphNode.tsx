@@ -2,12 +2,11 @@ import { memo, type KeyboardEvent, type MouseEvent } from "react";
 import { cx } from "../../../../internal/cx";
 import type { NetworkGraphNode } from "../layout/graph";
 import { DangerMark, markOffset } from "./DangerMark";
-import { labelHeight, type LabelSide } from "./labelPlacement";
+import { alignOf, textX } from "./labels/boxes";
+import { truncated } from "./labels/truncated";
+import type { Label } from "./labels/placeLabels";
+import { LabelGround } from "./LabelGround";
 import { NodeShape } from "./NodeShape";
-import { truncated } from "./truncated";
-
-/** Gap between the shape and its label block. */
-const LABEL_GAP = 4;
 
 export type GraphNodeProps = {
   node: NetworkGraphNode;
@@ -81,29 +80,26 @@ export const GraphNode = memo(function GraphNode({
 });
 
 /**
- * A node's label and detail under its shape, or over it when `side` says
- * so, on a ground of the surface's colour. Drawn in a layer above every
- * node, so no shape lies over a label; the node's button carries the same
- * words as its name.
+ * A node's label and detail at the place `placeLabels` found, on a ground of
+ * the surface's colour, so a line behind it never touches the text. Drawn in
+ * a layer above every node; the node's button carries the same words as its
+ * name.
  */
 export const NodeLabel = memo(function NodeLabel({
   node,
-  x,
-  y,
-  r,
+  label: { place, brief, box },
   selected,
   dimmed,
-  side = "below",
-}: Pick<GraphNodeProps, "node" | "x" | "y" | "r" | "selected" | "dimmed"> & { side?: LabelSide }) {
-  const top = side === "below" ? y + r + LABEL_GAP : y - r - LABEL_GAP - labelHeight(node);
+}: Pick<GraphNodeProps, "node" | "selected" | "dimmed"> & { label: Label }) {
+  const x = textX(box, place);
   return (
-    <g className={cx("di-netgraph-label", ...states(node, selected, dimmed))} transform={`translate(${x} ${top})`}>
-      <rect className="di-netgraph-label-ground" data-measure />
-      <text className="di-netgraph-label-name" y={2}>
+    <g className={cx("di-netgraph-label", `is-${alignOf(place)}`, ...states(node, selected, dimmed))}>
+      <LabelGround box={box} />
+      <text className="di-netgraph-label-name" x={x} y={box.top + 2}>
         {truncated(node.label)}
       </text>
-      {node.detail ? (
-        <text className="di-netgraph-label-detail" y={18}>
+      {node.detail && !brief ? (
+        <text className="di-netgraph-label-detail" x={x} y={box.top + 18}>
           {truncated(node.detail)}
         </text>
       ) : null}

@@ -9,7 +9,7 @@ export const MAX_ZOOM = 4;
 /** One press of a zoom button. */
 export const ZOOM_STEP = 1.5;
 /** A small graph is spread, never blown up past this; shapes and labels keep their size at any zoom above 1. */
-const MAX_FIT = 2;
+export const MAX_FIT = 2;
 
 /** Room kept round the fitted layout: the labels hang below, above and beside a node. */
 const MARGIN_X = 72;
@@ -28,6 +28,12 @@ export type FitLimits = {
   minFit?: number;
 };
 
+/** The room a fitted layout has in a frame of the given size. */
+export const fitRoom = (width: number, height: number) => ({
+  x: Math.max(1, width - 2 * Math.min(MARGIN_X, width * MARGIN_X_SHARE)),
+  y: Math.max(1, height - MARGIN_TOP - MARGIN_BOTTOM),
+});
+
 /** The view that shows the whole layout in a frame of the given size, within the limits. */
 export function fitView(
   box: Box,
@@ -35,8 +41,7 @@ export function fitView(
   height: number,
   { maxFit = MAX_FIT, minFit = MIN_ZOOM }: FitLimits = {},
 ): View {
-  const roomX = Math.max(1, width - 2 * Math.min(MARGIN_X, width * MARGIN_X_SHARE));
-  const roomY = Math.max(1, height - MARGIN_TOP - MARGIN_BOTTOM);
+  const { x: roomX, y: roomY } = fitRoom(width, height);
   const spanX = Math.max(1, box.right - box.left);
   const spanY = Math.max(1, box.bottom - box.top);
   const k = clampZoom(Math.max(minFit, Math.min(maxFit, roomX / spanX, roomY / spanY)));

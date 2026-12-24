@@ -145,6 +145,8 @@ export function usePanZoom<E extends HTMLElement | SVGSVGElement = SVGSVGElement
   return {
     ref: setElement,
     view,
+    /** The view that fits the layout to the frame, wherever the reader is now. */
+    fitted,
     show,
     fit: () => setMoved(null),
     /** Whether the press that ends in this click moved the view; a click without a press (a screen reader's) never did. */

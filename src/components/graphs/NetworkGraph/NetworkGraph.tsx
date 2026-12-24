@@ -25,10 +25,14 @@ import {
   type NetworkGraphNode,
 } from "./layout/graph";
 import { boundsOf, layoutGraph, layoutKey, type Placed } from "./layout/layout";
-import { EdgeLabel, edgeEnds, GraphEdge } from "./marks/GraphEdge";
+import { withRoom } from "./layout/room";
+import { EdgeLabel, edgeEnds, GraphEdge, type EdgeEnds } from "./marks/GraphEdge";
 import { GraphNode, NodeLabel } from "./marks/GraphNode";
 import { DangerMark } from "./marks/DangerMark";
-import { dangerMarkAt, edgeLabelAt, labelledNodes } from "./marks/labelPlacement";
+import { sizeOf, type Drawn } from "./marks/labels/boxes";
+import { dangerMarkAt, edgeLabelAt } from "./marks/labels/edgePlaces";
+import { insist } from "./marks/labels/placeLabels";
+import { useNodeLabels } from "./marks/labels/useNodeLabels";
 import { useFontLoads } from "../../../internal/textWidth";
 import { NodeShape } from "./marks/NodeShape";
 import {
@@ -60,15 +64,19 @@ const KEYS: Record<string, Direction> = {
   ArrowDown: "down",
 };
 
-/** An edge's line between its two nodes as drawn; null where a node is missing or the two overlap. */
-function endsIn(
-  drawn: Map<string, { x: number; y: number; r: number }>,
-  lanes: Map<string, Lane>,
-  edge: NetworkGraphEdge,
-) {
-  const source = drawn.get(edge.source);
-  const target = drawn.get(edge.target);
-  return source && target ? edgeEnds(source, target, lanes.get(edge.id)) : null;
+/** How far inside the frame every name of the fitted view ends. */
+const NAME_MARGIN = 4;
+
+/** Each edge's line between its two nodes as drawn; an edge whose nodes overlap has none. */
+function linesOf(edges: NetworkGraphEdge[], lanes: Map<string, Lane>, drawn: Drawn): Map<string, EdgeEnds> {
+  const lines = new Map<string, EdgeEnds>();
+  for (const edge of edges) {
+    const source = drawn.get(edge.source);
+    const target = drawn.get(edge.target);
+    const ends = source && target ? edgeEnds(source, target, lanes.get(edge.id)) : null;
+    if (ends) lines.set(edge.id, ends);
+  }
+  return lines;
 }
 
 /**
@@ -83,6 +91,16 @@ function endsIn(
  * nothing moves after the first frame, nor when a weight, a name or the
  * order changes. Each gateway stands among the groups
  * it joins, and gateways keep apart, so each one's groups settle round it.
+ * The drawing takes the frame's shape: a small graph's nodes stand apart so
+ * each has the room of its name.
+ *
+ * Every node is named where there is room: under it, or beside or over it,
+ * clear of every node and other name, off the lines where it can be, and
+ * inside the frame. In a dense graph the details give way before the names,
+ * and a small host's name before a gateway's or a large group's. A name
+ * keeps its place while the reader selects, pans and zooms and while weights
+ * and counts change; only one in the way of what was selected moves.
+ *
  * The view fits the drawing on the first render and whenever the set of
  * nodes changes; a drag pans, two fingers or the wheel with Ctrl or Cmd
  * zoom, and the toolbar zooms in, out and back to the whole.
@@ -150,7 +168,8 @@ export function NetworkGraph({
   const shown = useMemo(() => drawnEdges(nodes, edges), [nodes, edges]);
   const key = layoutKey(nodes, shown);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the layout depends only on what its key names
-  const placed = useMemo(() => (measured ? layoutGraph(nodes, shown) : new Map<string, Placed>()), [key, measured]);
+  const layout = useMemo(() => (measured ? layoutGraph(nodes, shown) : new Map<string, Placed>()), [key, measured]);
+  const placed = useMemo(() => withRoom(layout, width, height), [layout, width, height]);
   const box = useMemo(() => boundsOf(placed.values()), [placed]);
   const radii = useMemo(() => radiiOf(nodes), [nodes]);
   const widths = useMemo(() => widthsOf(shown), [shown]);
@@ -163,7 +182,7 @@ export function NetworkGraph({
         .join("\u0000"),
     [nodes],
   );
-  const { ref, view, show, fit, wasDrag, handlers } = usePanZoom(box, width, height, nodeKey);
+  const { ref, view, fitted, show, fit, wasDrag, handlers } = usePanZoom(box, width, height, nodeKey);
   const [focused, setFocused] = useState<string | undefined>();
   const svg = useRef<SVGSVGElement | null>(null);
   // Whether the last press was a pointer's: only the keyboard's focus is followed, since a pointer's would move the
@@ -177,22 +196,60 @@ export function NetworkGraph({
     return () => document.removeEventListener("keydown", keyed, true);
   }, []);
 
-  const scale = Math.min(1, Math.max(MIN_SHAPE_SCALE, view.k));
-  const drawn = useMemo(() => {
-    const points = new Map<string, { x: number; y: number; r: number }>();
-    for (const [id, p] of placed)
-      points.set(id, { x: p.x * view.k + view.x, y: p.y * view.k + view.y, r: (radii.get(id) ?? p.r) * scale });
-    return points;
-  }, [placed, radii, view, scale]);
+  // What a zoom draws, measured from the layout's origin: panning shifts it and changes nothing in it.
+  // With `usual` each node has its kind's usual radius instead of the one its weight gives it.
+  const drawingAt = useCallback(
+    (k: number, usual = false) => {
+      const scale = Math.min(1, Math.max(MIN_SHAPE_SCALE, k));
+      const drawn: Drawn = new Map();
+      for (const [id, p] of placed)
+        drawn.set(id, { x: p.x * k, y: p.y * k, r: (usual ? p.usual : (radii.get(id) ?? p.r)) * scale });
+      return { drawn, lines: linesOf(shown, lanes, drawn) };
+    },
+    [placed, radii, shown, lanes],
+  );
+
+  const fonts = useFontLoads();
+  const sizes = useMemo(() => {
+    void fonts; // The labels are measured in the faces loaded so far.
+    return new Map(nodes.map((node) => [node.id, sizeOf(node)]));
+  }, [nodes, fonts]);
+  const home = {
+    k: fitted.k,
+    frame: {
+      left: NAME_MARGIN - fitted.x,
+      top: NAME_MARGIN - fitted.y,
+      right: width - NAME_MARGIN - fitted.x,
+      bottom: height - NAME_MARGIN - fitted.y,
+    },
+  };
+  const { scene, labels: arranged } = useNodeLabels(nodes, sizes, drawingAt, home, view.k);
+  const selectedEdge = shown.find((edge) => edge.id === selected);
+  const edgeLabel = useMemo(() => {
+    void fonts;
+    const line = selectedEdge?.label ? scene.lines.get(selectedEdge.id) : undefined;
+    return line && selectedEdge?.label
+      ? edgeLabelAt(selectedEdge.label, line, nodes, scene.drawn, arranged)
+      : undefined;
+  }, [selectedEdge, nodes, scene, arranged, fonts]);
+  const labels = useMemo(
+    () =>
+      insist(scene, arranged, {
+        reserved: edgeLabel?.box,
+        always: [selected, focused].filter((id) => id !== undefined),
+        wanted: nodes.filter((node) => node.marked).map((node) => node.id),
+      }),
+    [scene, arranged, edgeLabel, selected, focused, nodes],
+  );
 
   const anyMarked = nodes.some((node) => node.marked) || shown.some((edge) => edge.marked);
   const ids = new Set(nodes.map((node) => node.id));
   const active = focused && ids.has(focused) ? focused : selected && ids.has(selected) ? selected : nodes[0]?.id;
 
   const select = (id: string | undefined, target: NetworkGraphTarget | undefined) => onSelect?.(id, target);
-  const latest = useRef({ select, selected, onOpen, drawn, view, width, height, show, wasDrag });
+  const latest = useRef({ select, selected, onOpen, drawn: scene.drawn, view, width, height, show, wasDrag });
   useLayoutEffect(() => {
-    latest.current = { select, selected, onOpen, drawn, view, width, height, show, wasDrag };
+    latest.current = { select, selected, onOpen, drawn: scene.drawn, view, width, height, show, wasDrag };
   });
 
   const onNodeClick = useCallback((event: MouseEvent<SVGGElement>, id: string) => {
@@ -207,7 +264,8 @@ export function NetworkGraph({
   const onNodeFocus = useCallback((id: string) => {
     setFocused(id);
     const { drawn, view, width, height, show } = latest.current;
-    const point = drawn.get(id);
+    const at = drawn.get(id);
+    const point = at && { x: at.x + view.x, y: at.y + view.y };
     // A press stops at most the one focus it causes; a later focus without a key (a screen reader's) is followed.
     const pressed = pointing.current;
     pointing.current = false;
@@ -218,7 +276,7 @@ export function NetworkGraph({
         point.x > width - FOLLOW_MARGIN ||
         point.y < FOLLOW_MARGIN ||
         point.y > height - FOLLOW_MARGIN);
-    if (outside) show(centreOn(view, (point.x - view.x) / view.k, (point.y - view.y) / view.k, width, height));
+    if (outside) show(centreOn(view, at.x / view.k, at.y / view.k, width, height));
   }, []);
   const onNodeKey = useCallback((event: KeyboardEvent<SVGGElement>, id: string) => {
     // With a modifier a key is the browser's: Alt with an arrow goes back a page.
@@ -242,39 +300,8 @@ export function NetworkGraph({
     }
   }, []);
 
-  const selectedEdge = shown.find((edge) => edge.id === selected);
-  const fonts = useFontLoads();
-  const edgeLabel = useMemo(() => {
-    void fonts; // The labels are measured in the faces loaded so far.
-    const at = selectedEdge?.label ? endsIn(drawn, lanes, selectedEdge) : null;
-    return at && selectedEdge?.label ? edgeLabelAt(selectedEdge.label, at, nodes, drawn, focused) : undefined;
-  }, [selectedEdge, nodes, drawn, lanes, focused, fonts]);
-  const labelled = useMemo(() => {
-    void fonts;
-    return labelledNodes(nodes, drawn, selected, focused, edgeLabel?.box);
-  }, [nodes, drawn, selected, focused, edgeLabel, fonts]);
-  const labelKey = JSON.stringify([
-    nodes.filter((node) => labelled.has(node.id)).map((node) => [node.id, node.label, node.detail]),
-    edgeLabel && selectedEdge?.label,
-  ]);
-
-  // A label stands on a ground of the surface's colour as wide as its text, so a line behind it never touches it.
-  useLayoutEffect(() => {
-    for (const ground of svg.current?.querySelectorAll<SVGRectElement>("rect[data-measure]") ?? []) {
-      const texts = [...(ground.parentElement?.querySelectorAll("text") ?? [])].map((text) => text.getBBox());
-      if (texts.length === 0) continue;
-      const left = Math.min(...texts.map((b) => b.x));
-      const top = Math.min(...texts.map((b) => b.y));
-      const right = Math.max(...texts.map((b) => b.x + b.width));
-      const bottom = Math.max(...texts.map((b) => b.y + b.height));
-      ground.setAttribute("x", String(left - 4));
-      ground.setAttribute("y", String(top - 1));
-      ground.setAttribute("width", String(right - left + 8));
-      ground.setAttribute("height", String(bottom - top + 2));
-    }
-  }, [labelKey, width]);
-
   const order = (node: NetworkGraphNode) => (node.id === selected ? 3 : node.marked ? 2 : anyMarked ? 0 : 1);
+  const origin = `translate(${view.x} ${view.y})`;
   const layered = [...nodes].sort((a, b) => order(a) - order(b));
 
   return (
@@ -331,14 +358,14 @@ export function NetworkGraph({
       >
         {width > 0 ? (
           <>
-            <g className="di-netgraph-edges">
+            <g className="di-netgraph-edges" transform={origin}>
               {shown.map((edge) => {
-                const at = endsIn(drawn, lanes, edge);
-                return at ? (
+                const line = scene.lines.get(edge.id);
+                return line ? (
                   <GraphEdge
                     key={edge.id}
                     edge={edge}
-                    ends={at}
+                    ends={line}
                     width={widths.get(edge.id) ?? 1}
                     selected={edge.id === selected}
                     dimmed={anyMarked && !edge.marked && edge.id !== selected}
@@ -349,13 +376,13 @@ export function NetworkGraph({
             </g>
             <g className="di-netgraph-nodes">
               {layered.map((node) => {
-                const point = drawn.get(node.id);
+                const point = scene.drawn.get(node.id);
                 return point ? (
                   <GraphNode
                     key={node.id}
                     node={node}
-                    x={point.x}
-                    y={point.y}
+                    x={point.x + view.x}
+                    y={point.y + view.y}
                     r={point.r}
                     selected={node.id === selected}
                     dimmed={anyMarked && !node.marked && node.id !== selected}
@@ -368,29 +395,24 @@ export function NetworkGraph({
                 ) : null;
               })}
             </g>
-            <g className="di-netgraph-labels" aria-hidden>
-              {layered
-                .filter((node) => labelled.has(node.id))
-                .map((node) => {
-                  const point = drawn.get(node.id);
-                  return point ? (
-                    <NodeLabel
-                      key={node.id}
-                      node={node}
-                      x={point.x}
-                      y={point.y}
-                      r={point.r}
-                      selected={node.id === selected}
-                      dimmed={anyMarked && !node.marked && node.id !== selected}
-                      side={labelled.get(node.id)}
-                    />
-                  ) : null;
-                })}
+            <g className="di-netgraph-labels" transform={origin} aria-hidden>
+              {layered.map((node) => {
+                const label = labels.get(node.id);
+                return label ? (
+                  <NodeLabel
+                    key={node.id}
+                    node={node}
+                    label={label}
+                    selected={node.id === selected}
+                    dimmed={anyMarked && !node.marked && node.id !== selected}
+                  />
+                ) : null;
+              })}
             </g>
-            <g className="di-netgraph-alerts" aria-hidden>
+            <g className="di-netgraph-alerts" transform={origin} aria-hidden>
               {shown.map((edge) => {
-                const at = edge.tone === "danger" ? endsIn(drawn, lanes, edge) : null;
-                return at ? (
+                const line = edge.tone === "danger" ? scene.lines.get(edge.id) : undefined;
+                return line ? (
                   <g
                     key={edge.id}
                     className={cx(
@@ -398,12 +420,16 @@ export function NetworkGraph({
                       anyMarked && !edge.marked && edge.id !== selected && "is-dimmed",
                     )}
                   >
-                    <DangerMark {...dangerMarkAt(at, nodes, drawn, labelled, edgeLabel?.box)} />
+                    <DangerMark {...dangerMarkAt(line, nodes, scene.drawn, labels, edgeLabel?.box)} />
                   </g>
                 ) : null;
               })}
             </g>
-            {selectedEdge?.label && edgeLabel ? <EdgeLabel at={edgeLabel} text={selectedEdge.label} /> : null}
+            {selectedEdge?.label && edgeLabel ? (
+              <g transform={origin}>
+                <EdgeLabel at={edgeLabel} text={selectedEdge.label} />
+              </g>
+            ) : null}
           </>
         ) : null}
       </svg>

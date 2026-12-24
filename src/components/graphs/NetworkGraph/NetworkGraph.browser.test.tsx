@@ -74,9 +74,8 @@ test("edges between the same two nodes stand side by side, each under its own po
   draw({ edges: [...edges, { id: "ba", source: "b", target: "a", label: "denied", tone: "danger" }] });
   for (const id of ["ab", "ba"]) {
     const hit = host.querySelector<SVGLineElement>(`[data-edge="${id}"] .di-netgraph-edge-hit`)!;
-    const at = (end: "x" | "y") => (Number(hit.getAttribute(`${end}1`)) + Number(hit.getAttribute(`${end}2`))) / 2;
-    const frame = host.querySelector(".di-netgraph-plot")!.getBoundingClientRect();
-    const under = document.elementFromPoint(frame.left + at("x"), frame.top + at("y"));
+    const middle = hit.getPointAtLength(hit.getTotalLength() / 2).matrixTransform(hit.getScreenCTM()!);
+    const under = document.elementFromPoint(middle.x, middle.y);
     expect(under?.closest("[data-edge]")?.getAttribute("data-edge")).toBe(id);
   }
 });
@@ -92,6 +91,36 @@ test("a new weight or another order moves no node, also after the reader zoomed"
   expect(zoomed).not.toEqual(fitted);
   draw({ nodes: [...nodes].reverse(), edges: [...edges].reverse() });
   expect(places(host)).toEqual(zoomed);
+});
+
+const names = (host: HTMLElement) =>
+  Object.fromEntries(
+    [...host.querySelectorAll(".di-netgraph-labels > g")].map((el) => {
+      const text = el.querySelector("text")!;
+      const at = text.getBoundingClientRect();
+      const [x, y] = places(host)
+        [text.textContent!]!.match(/-?[\d.]+/g)!
+        .map(Number);
+      return [text.textContent, [Math.round(at.left - x), Math.round(at.top - y)]];
+    }),
+  );
+
+test("selecting a node, panning and zooming in leave every name where it stands beside its node", () => {
+  const { host, draw } = mount();
+  draw();
+  const fitted = names(host);
+  expect(Object.keys(fitted)).toHaveLength(nodes.length);
+  flushSync(() => node(host, "a").dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 })));
+  expect(names(host)).toEqual(fitted);
+  const plot = host.querySelector<SVGSVGElement>(".di-netgraph-plot")!;
+  plot.setPointerCapture = () => {};
+  const { left, top } = plot.getBoundingClientRect();
+  point(plot, "pointerdown", left + 5, top + 5, 1);
+  point(plot, "pointermove", left + 60, top + 60, 1);
+  point(plot, "pointerup", left + 60, top + 60, 0);
+  expect(names(host)).toEqual(fitted);
+  flushSync(() => host.querySelector<HTMLElement>("[aria-label='Zoom in']")!.click());
+  expect(names(host)).toEqual(fitted);
 });
 
 test("an external node shows danger, and is dimmed beside a marked path", () => {

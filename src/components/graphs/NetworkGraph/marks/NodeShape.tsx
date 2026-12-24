@@ -1,3 +1,4 @@
+import { foldStep } from "./labels/boxes";
 import type { NetworkGraphNodeKind } from "../layout/graph";
 
 /** The drawn shape of a node of a kind, centred on the origin, with a radius of `r`. */
@@ -17,7 +18,7 @@ export function NodeShape({ kind, r }: { kind: NetworkGraphNodeKind; r: number }
     );
   }
   if (kind === "folded") {
-    const step = Math.max(2, r / 5);
+    const step = foldStep(r);
     return (
       <>
         <circle className="di-netgraph-shape is-behind" cx={2 * step} cy={-2 * step} r={r} />

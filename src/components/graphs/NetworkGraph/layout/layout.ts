@@ -11,8 +11,8 @@ import {
 import type { Box } from "../../view";
 import { drawnEdges, layoutRadii, pairOf, type NetworkGraphEdge, type NetworkGraphNode } from "./graph";
 
-/** Where a node sits, in layout units (pixels at zoom 1), and the room it takes there. */
-export type Placed = { x: number; y: number; r: number };
+/** Where a node sits, in layout units (pixels at zoom 1), the room it may take there and its kind's usual radius. */
+export type Placed = { x: number; y: number; r: number; usual: number };
 
 const TICKS = 300;
 /** Up to this many nodes the simulation runs all its ticks; past it fewer, so the time grows with the nodes, not faster. */
@@ -73,11 +73,11 @@ export function layoutGraph(nodes: NetworkGraphNode[], edges: NetworkGraphEdge[]
     .force("y", forceY<Body>(0).strength(pull))
     .stop();
   simulation.tick(ticks);
-  return new Map(bodies.map((body) => [body.id, { x: body.x ?? 0, y: body.y ?? 0, r: body.room }]));
+  return new Map(bodies.map((body) => [body.id, { x: body.x ?? 0, y: body.y ?? 0, r: body.room, usual: body.r }]));
 }
 
 /** What the layout covers, each node with its radius; an empty graph covers a point. */
-export function boundsOf(placed: Iterable<Placed>): Box {
+export function boundsOf(placed: Iterable<Omit<Placed, "usual">>): Box {
   let box: Box | null = null;
   for (const { x, y, r } of placed) {
     box = box

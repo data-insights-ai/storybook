@@ -186,7 +186,7 @@
     }
   }
 
-  /* A label stands centred under its node on a ground of the surface's colour, measured to its text. */
+  /* A label stands beside its node on a ground of the surface's colour, its lines lined up towards the node. */
   .di-netgraph-label {
     pointer-events: none;
   }
@@ -200,6 +200,14 @@
   .di-netgraph-label-detail {
     dominant-baseline: hanging;
     text-anchor: middle;
+  }
+
+  .di-netgraph-label.is-start text {
+    text-anchor: start;
+  }
+
+  .di-netgraph-label.is-end text {
+    text-anchor: end;
   }
 
   .di-netgraph-label-name {

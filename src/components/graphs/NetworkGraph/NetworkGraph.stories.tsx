@@ -3,7 +3,17 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { Panel } from "../../layout/page/Panel";
 import { NetworkGraph, NetworkGraphLegend, type NetworkGraphTarget } from "./NetworkGraph";
-import { hostEdges, hostNodes, networkEdges, networkNodes, zoneEdges, zoneNodes } from "./networkGraph.sample";
+import {
+  areaEdges,
+  areaNodes,
+  hostEdges,
+  hostNodes,
+  longNamedNodes,
+  networkEdges,
+  networkNodes,
+  zoneEdges,
+  zoneNodes,
+} from "./networkGraph.sample";
 
 type Props = ComponentProps<typeof NetworkGraph> & { title: string };
 
@@ -143,6 +153,41 @@ export const Zones: Story = {
       await expect(over, other.parentElement?.getAttribute("aria-label") ?? other.textContent ?? "").toBe(false);
     }
   },
+};
+
+/** Every node has its name, inside the drawing and clear of the other names and nodes. */
+async function everyNodeNamed(canvas: HTMLElement, nodes: { label: string }[]) {
+  const labels = [...canvas.querySelectorAll(".di-netgraph-labels > g")];
+  await expect(labels).toHaveLength(nodes.length);
+  const frame = canvas.querySelector(".di-netgraph-plot")!.getBoundingClientRect();
+  const boxes = labels.map((label) => label.getBoundingClientRect());
+  for (const [i, box] of boxes.entries()) {
+    const name = labels[i].textContent ?? "";
+    const inside =
+      box.left >= frame.left && box.right <= frame.right && box.top >= frame.top && box.bottom <= frame.bottom;
+    await expect(inside, `${name} is cut`).toBe(true);
+    const under = boxes.find(
+      (other) =>
+        other !== box &&
+        other.left < box.right &&
+        box.left < other.right &&
+        other.top < box.bottom &&
+        box.top < other.bottom,
+    );
+    await expect(under === undefined, `${name} lies on another name`).toBe(true);
+  }
+}
+
+/** The areas of a network and its firewalls. Every node has its name, also the large one its lines leave on every side. */
+export const Areas: Story = {
+  args: { title: "Traffic between areas", nodes: areaNodes, edges: areaEdges },
+  play: ({ canvasElement, args }) => everyNodeNamed(canvasElement, args.nodes),
+};
+
+/** Long names end in an ellipsis and move along their node before the frame would cut them, also on a phone. */
+export const LongNames: Story = {
+  args: { title: "Traffic between areas", nodes: longNamedNodes, edges: areaEdges },
+  play: ({ canvasElement, args }) => everyNodeNamed(canvasElement, args.nodes),
 };
 
 /** Traffic there and back, and what was denied: edges between the same two zones stand side by side, each picked on its own. */

@@ -122,3 +122,43 @@ export const hostEdges: NetworkGraphEdge[] = [
   { id: "gw-out", source: "gw", target: "out", weight: 900, label: "https · 900 flows", marked: true, directed: true },
   { id: "rest-gw", source: "rest", target: "gw", weight: 80, label: "80 flows" },
 ];
+
+/** The areas of a network and the firewalls between them: the large one stands among its lines. */
+export const areaNodes: NetworkGraphNode[] = [
+  { id: "internal", label: "Internal", detail: "5 interfaces", kind: "group", weight: 60 },
+  { id: "vpn", label: "Remote access (VPN)", detail: "1 interface", kind: "group", weight: 6 },
+  { id: "dmz", label: "DMZ", detail: "1 interface", kind: "group", weight: 6 },
+  { id: "internet", label: "Internet side", detail: "1 interface", kind: "external", weight: 2 },
+  { id: "open", label: "Not assigned", detail: "4 interfaces", kind: "folded", weight: 4 },
+  { id: "core", label: "fw-core-1", detail: "5 interfaces", kind: "gateway", tone: "danger", weight: 5 },
+  { id: "edge-1", label: "fw-edge-1", detail: "2 interfaces", kind: "gateway", weight: 2 },
+  { id: "edge-2", label: "fw-edge-2", detail: "2 interfaces", kind: "gateway", weight: 2 },
+  { id: "branch", label: "fw-branch-1", detail: "2 interfaces", kind: "gateway", weight: 2 },
+];
+
+export const areaEdges: NetworkGraphEdge[] = [
+  { id: "internal-core", source: "internal", target: "core", weight: 624, label: "624 connections", directed: true },
+  { id: "core-open", source: "core", target: "open", weight: 624, label: "624 connections", directed: true },
+  { id: "core-vpn", source: "core", target: "vpn" },
+  { id: "core-dmz", source: "core", target: "dmz" },
+  { id: "edge-1-internal", source: "edge-1", target: "internal" },
+  { id: "edge-1-open", source: "edge-1", target: "open" },
+  { id: "edge-2-internal", source: "edge-2", target: "internal" },
+  { id: "edge-2-open", source: "edge-2", target: "open" },
+  { id: "branch-internal", source: "branch", target: "internal" },
+  { id: "branch-internet", source: "branch", target: "internet" },
+];
+
+const LONG_NAMES: Record<string, string> = {
+  internal: "Internal production network north",
+  vpn: "Remote access of partners and staff",
+  dmz: "Published services and mail relay",
+  internet: "Internet side of the main site",
+  open: "Interfaces without an area yet",
+};
+
+/** The same network with names as long as they come. */
+export const longNamedNodes: NetworkGraphNode[] = areaNodes.map((node) => ({
+  ...node,
+  label: LONG_NAMES[node.id] ?? node.label,
+}));
