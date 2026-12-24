@@ -2,6 +2,12 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## 0.67.0
+
+- `NetworkGraph`: every node of a graph small enough to read has its name. A name stands under, over or beside its node, off the lines where another place is free, and is not cut at the frame of the fitted view. In a dense graph the details give way first, then the names of small hosts; danger, hubs, gateways and large groups are named before them. Names keep their places while the reader selects, pans and zooms.
+- `NetworkGraph` places its nodes differently, once: they take the shape of the frame, and those of a small graph stand further apart. A screenshot of a graph changes; a test that reads a node's position may.
+- `./checks`: the list of a `Split variant="list"` is a surface. A product that added `.di-split-list` to `SURFACES` itself takes that out.
+
 ## 0.66.1
 
 - `DataTable layout="measured"`, `InfiniteTable`, `CursorTable`: where a component of the caller draws several columns, the filling column is found again. Before, a longer value widened the grid past its frame, and the grid could measure itself without end.
