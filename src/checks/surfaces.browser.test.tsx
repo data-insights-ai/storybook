@@ -10,6 +10,14 @@ import { Notice, NoticeBody, NoticeText, NoticeTitle } from "../components/feedb
 import { Page } from "../components/layout/page/Page";
 import { PageHeader, PageHeaderTitle } from "../components/layout/page/PageHeader";
 import { Panel } from "../components/layout/page/Panel";
+import {
+  Split,
+  SplitList,
+  SplitListHead,
+  SplitListItem,
+  SplitListItems,
+  SplitMain,
+} from "../components/layout/arrange/Split";
 import { surfaceFindings, surfaceScript } from "./surfaces";
 
 let root: Root | undefined;
@@ -82,6 +90,28 @@ test("a paragraph, a button, a footer figure row and a footer inside the page st
     'button "Refresh"',
     'footer "Refunds within 14 days."',
   ]);
+});
+
+test("the list of a split is a pane of its own", () => {
+  expect(
+    findings(
+      <Page>
+        <Split variant="list">
+          <SplitList label="Cases">
+            <SplitListHead>
+              <span>1 open case</span>
+            </SplitListHead>
+            <SplitListItems>
+              <SplitListItem title="Port scan from a workstation" meta="Case 3" selected />
+            </SplitListItems>
+          </SplitList>
+          <SplitMain label="Case 3">
+            <Panel title="Port scan">A workstation probed two servers.</Panel>
+          </SplitMain>
+        </Split>
+      </Page>,
+    ),
+  ).toEqual([]);
 });
 
 test("a footer that does not end main is content", () => {

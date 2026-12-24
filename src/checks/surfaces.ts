@@ -1,13 +1,14 @@
 /**
  * The surfaces content stands on: a panel and every plane that takes the
  * surface classes, a table's own surface, a strip figure row, a notice line,
- * a toast, the shell parts and whatever floats above the page.
+ * the list of a `Split variant="list"`, a toast, the shell parts and whatever floats above the page.
  */
 export const SURFACES = [
   ".di-surface",
   ".di-figure-row-strip",
   ".di-table-wrap",
   ".di-notice-line",
+  ".di-split-list",
   ".di-toast",
   ".di-toast-region",
   ".di-flyout",

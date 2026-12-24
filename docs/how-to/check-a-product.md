@@ -21,7 +21,7 @@ An exception says why, in a comment the lint reads:
 
 ## Check that every page stands on a surface
 
-Content on a page stands on a surface: a `Panel` or another `di-surface` block, a table's surface, a strip `FigureRow`, a `Notice variant="line"`, a dialog or what floats above the page. Only the page's frame stands on the bare ground: its head, breadcrumb, tabs, toolbars, filter bar, steps, brand points, the attention heading, and the `footer` that ends `main` (legal links, attribution). A note anywhere else is a `Notice variant="line"` or sits on a surface.
+Content on a page stands on a surface: a `Panel` or another `di-surface` block, a table's surface, a strip `FigureRow`, a `Notice variant="line"`, the list of a `Split variant="list"`, a dialog or what floats above the page. Only the page's frame stands on the bare ground: its head, breadcrumb, tabs, toolbars, filter bar, steps, brand points, the attention heading, and the `footer` that ends `main` (legal links, attribution). A note anywhere else is a `Notice variant="line"` or sits on a surface.
 
 The rule ships as `@data-insights-ai/ui/checks`, which imports no component or stylesheet, for a product's browser test to run on every route:
 
