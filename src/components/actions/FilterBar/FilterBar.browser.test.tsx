@@ -30,6 +30,9 @@ test("an item folded for the fallback face comes back once the font has loaded a
   );
   const shown = () => [...host.querySelectorAll<HTMLElement>("[data-filter-item]")].map((el) => el.dataset.filterItem);
   await settle();
+  // The page's own faces have arrived: on a busy machine they would unfold the item before the event below.
+  await document.fonts.ready;
+  await settle();
   expect(shown()).toEqual(["scope"]);
   // Fits now, but by less than the slack a bar on the edge keeps.
   host.style.setProperty("--probe-width", "294px");
