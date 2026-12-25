@@ -1399,3 +1399,71 @@ test("a group's label starts on the first data column's line past the selection 
   expect(Math.abs(words(host.querySelector(".di-table-group-label")!) - name)).toBeLessThan(1);
   expect(host.querySelector(".di-table-group .di-table-select")!.childElementCount).toBe(0);
 });
+
+const longName = "a-collector-in-the-second-data-centre-whose-name-its-owner-wrote-out-in-full.example.com";
+
+function WideSelecting({
+  layout,
+  name,
+  rem,
+  cut,
+}: {
+  layout: "auto" | "measured";
+  name: string;
+  rem: boolean;
+  cut: string;
+}) {
+  return (
+    <DataTable
+      caption="Hosts"
+      indexed={false}
+      layout={layout}
+      selection={{ keys: KEYS, selected: new Set(), onChange: () => {} }}
+    >
+      <TableHead>
+        <TableSelectColumn label={`Select every host on this page, ${longName} and the others among them`} />
+        <TableColumn width={rem ? "20rem" : name === "fill" ? "fill" : "auto"}>Host</TableColumn>
+        {wideHeads.map((head) => (
+          <TableColumn key={head} width={rem ? "12rem" : "auto"}>
+            {head}
+          </TableColumn>
+        ))}
+      </TableHead>
+      <TableBody>
+        {KEYS.map((key) => (
+          <TableRow key={key}>
+            <TableSelectCell rowKey={key} label={`Select ${key}, ${longName}`} />
+            <TableCell>{name === "fill" ? longName.replaceAll("-", " ") : longName}</TableCell>
+            {wideHeads.map((head) => (
+              <TableCell key={head}>{cut}</TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </DataTable>
+  );
+}
+
+for (const layout of ["auto", "measured"] as const)
+  for (const name of ["fill", "auto", "rem"])
+    test(`the selection column keeps its own width where the columns do not fit (${layout}, ${name})`, async () => {
+      const selectWidths = (host: HTMLElement) =>
+        [...host.querySelectorAll(".di-table-select")].map((cell) => cell.getBoundingClientRect().width);
+      const alone = Math.max(...selectWidths(mount(<Selecting />)));
+      root!.unmount();
+      document.body.replaceChildren();
+      for (const width of ["320px", "480px", "700px", "1000px", "1800px"]) {
+        const show = (cut: string) =>
+          mount(<WideSelecting layout={layout} name={name} rem={name === "rem"} cut={cut} />, width);
+        const host = show("edge");
+        await frames();
+        await frames();
+        expect.soft(Math.max(...selectWidths(host)), `${width}, short`).toBeLessThanOrEqual(Math.ceil(alone));
+        show("a value that arrives later and is a good deal longer");
+        await frames();
+        await frames();
+        expect.soft(Math.max(...selectWidths(host)), `${width}, long`).toBeLessThanOrEqual(Math.ceil(alone));
+        root!.unmount();
+        document.body.replaceChildren();
+      }
+    });

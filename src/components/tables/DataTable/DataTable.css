@@ -472,7 +472,9 @@
    * The selection column: the box alone, in the ordinal's place, the cell its
    * target. Beside the box it keeps the ring's reach; on a touch screen it is
    * the 44px target wide, so the box's hit area is neither cut at the frame's
-   * edge nor laid over the name.
+   * edge nor laid over the name. That width is its least and its share of the
+   * table next to nothing: a plain width would take part when a table whose
+   * other columns all have a length hands out the room left over.
    */
   .di-table-wrap {
     --di-table-select-edge: var(--di-table-edge);
@@ -491,7 +493,8 @@
   }
 
   .di-table :is(th, td).di-table-select:first-child {
-    width: calc(var(--di-table-select-edge) + var(--di-choice-mark) + var(--di-table-select-end));
+    width: 0.1%;
+    min-width: calc(var(--di-table-select-edge) + var(--di-choice-mark) + var(--di-table-select-end));
     padding-block: 0;
     padding-inline: var(--di-table-select-edge) var(--di-table-select-end);
     line-height: 0;
