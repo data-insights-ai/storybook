@@ -339,6 +339,17 @@ export const devices = [
 ] as const;
 
 /** Rules with a description too long for one line of a table. */
+/* Names and notes as people wrote them: long, without a space, in either direction. */
+export const notes = [
+  {
+    name: "north-hub-collector-second-data-centre-behind-the-old-gateway.example.com",
+    note: "Kept until the move is done, then retired.",
+    kind: "Collector",
+  },
+  { name: "بوابة المكتب الرئيسي", note: "تتم مراجعتها كل يوم اثنين.", kind: "Gateway" },
+  { name: "edge-gw-01", note: "Replaced in March.", kind: "Gateway" },
+];
+
 export const rules = [
   {
     name: "Sign-in from a new country",

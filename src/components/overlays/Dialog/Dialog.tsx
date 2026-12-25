@@ -66,7 +66,7 @@ export type DialogProps = {
   initialFocus?: "field" | "title";
   /** With it the body and footer are one form: Enter in a field submits, the footer's submit button commits. */
   onSubmit?: (event: FormEvent<HTMLFormElement>) => void;
-  /** The body, and optionally one `DialogFooter`. */
+  /** The body, and optionally one `DialogLede` and one `DialogFooter`. */
   children: ReactNode;
 };
 
@@ -86,7 +86,7 @@ export type DialogProps = {
  * a label (`Tooltip`).
  *
  * Anatomy: an optional `eyebrow` (the record), the `title` in the display
- * face, an optional `lede`, the close button, the body, then one
+ * face, an optional `lede` (or `DialogLede`, where it holds an element), the close button, the body, then one
  * `DialogFooter` — Cancel, then the one action that commits. All rows sit
  * on one surface at one inset, with no rule and no band.
  *
@@ -137,6 +137,11 @@ const ignore = () => {};
  * and a click would press the row it is written in. Pointer events go on: a menu or flyout open in the dialog closes on them.
  */
 const keep = (event: SyntheticEvent) => event.stopPropagation();
+
+/** In place of the `lede`, where it holds an element: text a person wrote in a `<span dir="auto">`. */
+export function DialogLede({ children }: { children: ReactNode }) {
+  return <p className="di-dialog-lede">{children}</p>;
+}
 
 /**
  * The dialog's actions, pinned to its bottom edge: Cancel, then the one that
@@ -412,7 +417,8 @@ function DialogFrame({
   onSubmit,
   children,
 }: DialogProps & { titleId: string }) {
-  const [footer, body] = takeSlot(children, DialogFooter);
+  const [footer, unfooted] = takeSlot(children, DialogFooter);
+  const [slotted, body] = takeSlot(unfooted, DialogLede);
   const scroller = useRef<HTMLDivElement>(null);
   const stop = useScrollStop(scroller, Boolean(onSubmit));
   const rest = (
@@ -446,7 +452,7 @@ function DialogFrame({
             </button>
           ) : null}
         </div>
-        {lede ? <p className="di-dialog-lede">{lede}</p> : null}
+        {slotted.length > 0 ? slotted : lede ? <DialogLede>{lede}</DialogLede> : null}
       </header>
       {onSubmit ? (
         <form className="di-dialog-form" onSubmit={onSubmit}>

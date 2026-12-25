@@ -601,7 +601,7 @@
   }
 
   /*
-   * Lines that wrap at their own width. The width is asked for, not only
+   * A value and lines that wrap at their own width. The width is asked for, not only
    * capped: beside a filling column a wrapping cell would be squeezed to its
    * longest word. Where the column is set already, the line fits into it.
    */
@@ -610,6 +610,18 @@
     max-width: var(--di-cell-secondary-width);
     overflow-wrap: break-word;
     white-space: normal;
+    text-wrap: pretty;
+  }
+
+  .di-cell.is-value-wrapping > .di-cell-primary {
+    white-space: normal;
+  }
+
+  .di-cell.is-value-wrapping > .di-cell-primary > .di-cell-value {
+    display: block;
+    width: max-content;
+    max-width: var(--di-cell-primary-width);
+    overflow-wrap: break-word;
     text-wrap: pretty;
   }
 
@@ -625,6 +637,8 @@
 
   .di-table .is-fill .di-cell.is-wrapping > .di-cell-secondary,
   .di-table.is-measured .di-cell.is-wrapping > .di-cell-secondary,
+  .di-table .is-fill .di-cell.is-value-wrapping > .di-cell-primary > .di-cell-value,
+  .di-table.is-measured .di-cell.is-value-wrapping > .di-cell-primary > .di-cell-value,
   .di-table .is-fill .di-cell-primary.has-badge {
     width: auto;
   }
@@ -641,6 +655,10 @@
   .di-table .is-end .di-cell > :is(.has-badge, .di-cell-secondary) {
     align-self: flex-end;
     justify-content: flex-end;
+  }
+
+  .di-table .is-end .di-cell.is-value-wrapping > .di-cell-primary > .di-cell-value {
+    margin-inline-start: auto;
   }
 
   .di-cell-lead {
@@ -834,6 +852,11 @@
       align-self: auto;
       justify-content: flex-start;
       width: auto;
+    }
+
+    .di-table-wrap.is-stackable .di-cell.is-value-wrapping > .di-cell-primary > .di-cell-value {
+      width: auto;
+      margin-inline-start: 0;
     }
 
     /* A pill and the words beside it share the line while they fit; neither squeezes the other into a column. */

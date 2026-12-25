@@ -10,6 +10,7 @@ import {
   CellBadge,
   CellIcon,
   CellLead,
+  CellSecondary,
   CellStack,
   DataTable,
   TableBody,
@@ -42,6 +43,7 @@ import {
   people,
   events,
   devices,
+  notes,
   rules,
   stackedDevices,
   useChosen,
@@ -1137,6 +1139,49 @@ export const CellDescriptions: Story = {
     const badge = canvas.getByText("new").getBoundingClientRect();
     await expect(badge.left).toBeGreaterThan(name.right);
     await expect(badge.top).toBeLessThan(name.bottom);
+  },
+};
+
+/**
+ * What people wrote, in a table with `primaryWidth` and `CellSecondary`: a
+ * long name wraps at its width, without a space in it too, and a `dir="auto"`
+ * around the text sets each line in its own direction.
+ */
+export const CellsPeopleWrote: Story = {
+  args: { caption: "Hosts", indexed: false, narrow: "stack" },
+  render: (args) => (
+    <DataTable {...args}>
+      <TableHead>
+        <TableColumn pinned>Host</TableColumn>
+        <TableColumn width="fill">Kind</TableColumn>
+      </TableHead>
+      <TableBody>
+        {notes.map((row) => (
+          <TableRow key={row.name}>
+            <TableCell>
+              <CellStack primaryWidth="16rem" secondaryWidth="16rem" prose>
+                <TextLink plain href="#">
+                  <span dir="auto">{row.name}</span>
+                </TextLink>
+                <CellSecondary>
+                  <span dir="auto">{row.note}</span>
+                </CellSecondary>
+              </CellStack>
+            </TableCell>
+            <TableCell label="Kind">{row.kind}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </DataTable>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const name = canvas.getByText(notes[0].name);
+    await expect(name.getBoundingClientRect().width).toBeLessThanOrEqual(257);
+    await expect(name.getClientRects().length).toBeGreaterThan(1);
+    await expect(getComputedStyle(canvas.getByText(notes[1].note)).direction).toBe("rtl");
+    const frame = canvasElement.querySelector(".di-table-scroll")!;
+    await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth + 1);
   },
 };
 

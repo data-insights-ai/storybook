@@ -1,4 +1,4 @@
-import { Children, createContext, isValidElement, useContext, type ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, type ElementType, type ReactNode } from "react";
 import { cx } from "../../../../internal/cx";
 import { Eyebrow } from "../../../text/Eyebrow";
 import { MetaLine } from "../../../text/MetaLine";
@@ -21,7 +21,7 @@ import "./PageHeader.css";
  *
  * Anatomy: `PageHeaderCrumbs` (the way back to a record's list, in the
  * eyebrow's place: with crumbs the eyebrow is not drawn), the `eyebrow`, `PageHeaderTitle` with `PageHeaderStatus` beside it,
- * `PageHeaderMeta`, the `lede`, `PageHeaderFacts` (a record's key facts),
+ * `PageHeaderMeta`, the `lede` (or `PageHeaderLede`, where it holds an element), `PageHeaderFacts` (a record's key facts),
  * and `PageHeaderAside` at the right (a list or record page's one primary
  * action; an overview has none; a long title wraps at its left edge rather
  * than running above it). The frame places every slot with grid
@@ -47,26 +47,24 @@ export function PageHeader({
   lede?: string;
   /** `console` is a screen. `brand` is the display tier of a brand page. */
   tier?: "console" | "brand";
-  /** `PageHeaderTitle`, and optionally `PageHeaderStatus`, `PageHeaderMeta`, `PageHeaderAside`, `PageHeaderCrumbs`, `PageHeaderFacts`. */
+  /** `PageHeaderTitle`, and optionally `PageHeaderStatus`, `PageHeaderMeta`, `PageHeaderLede`, `PageHeaderAside`, `PageHeaderCrumbs`, `PageHeaderFacts`. */
   children: ReactNode;
 }) {
   const Frame = level === 1 ? "header" : "div";
-  // The way back names where the page belongs, so it takes the eyebrow's line.
-  let crumbs = false;
-  Children.forEach(children, (child) => {
-    if (isValidElement(child) && child.type === PageHeaderCrumbs) crumbs = true;
-  });
+  const holds = (slot: ElementType) =>
+    Children.toArray(children).some((child) => isValidElement(child) && child.type === slot);
   return (
     <HeadingLevel.Provider value={level}>
       <Frame className={cx("di-page-head", `di-page-head-${tier}`, level === 2 && "di-page-head-section")}>
         <div className="di-page-grid">
-          {eyebrow && !crumbs ? (
+          {/* The way back names where the page belongs, so it takes the eyebrow's line. */}
+          {eyebrow && !holds(PageHeaderCrumbs) ? (
             <Eyebrow variant="plain" className="di-page-eyebrow">
               {eyebrow}
             </Eyebrow>
           ) : null}
           {children}
-          {lede ? <p className="di-lede">{lede}</p> : null}
+          {lede && !holds(PageHeaderLede) ? <PageHeaderLede>{lede}</PageHeaderLede> : null}
         </div>
       </Frame>
     </HeadingLevel.Provider>
@@ -100,6 +98,11 @@ export function PageHeaderCrumbs({ children }: { children: ReactNode }) {
 /** Beside the title: the page's or the record's state, as `StatusPill`s or a `SeverityMark`. */
 export function PageHeaderStatus({ children }: { children: ReactNode }) {
   return <div className="di-page-status">{children}</div>;
+}
+
+/** In place of the `lede`, where it holds an element: text a person wrote in a `<span dir="auto">`. */
+export function PageHeaderLede({ children }: { children: ReactNode }) {
+  return <p className="di-lede">{children}</p>;
 }
 
 /** Under the lede: the record’s key facts, a `FactList layout="inline"`. */

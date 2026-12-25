@@ -11,7 +11,9 @@ import { StatusPill } from "../../status/StatusPill";
 import { Tag, TagList } from "../../status/Tag";
 import {
   CellIcon,
+  CellBadge,
   CellLead,
+  CellSecondary,
   CellStack,
   DataTable,
   TableBody,
@@ -1467,3 +1469,44 @@ for (const layout of ["auto", "measured"] as const)
         document.body.replaceChildren();
       }
     });
+
+for (const layout of ["auto", "measured"] as const)
+  test(`a value wraps at its own width, a name without a space and one beside a badge too (${layout})`, async () => {
+    const host = mount(
+      <DataTable caption="Hosts" indexed={false} layout={layout}>
+        <TableHead>
+          <TableColumn>Host</TableColumn>
+          <TableColumn align="end">Owner</TableColumn>
+          <TableColumn width="fill">Role</TableColumn>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell>
+              <CellStack primary={longName} primaryWidth="12rem" secondary={["one"]}>
+                <CellBadge>new</CellBadge>
+                <CellSecondary>
+                  <span dir="auto">two</span>
+                </CellSecondary>
+              </CellStack>
+            </TableCell>
+            <TableCell align="end">
+              <CellStack primary="A team with a rather long name" primaryWidth="8rem" />
+            </TableCell>
+            <TableCell>Gateway</TableCell>
+          </TableRow>
+        </TableBody>
+      </DataTable>,
+      "1000px",
+    );
+    await frames();
+    const [name, owner] = host.querySelectorAll<HTMLElement>(".di-cell-value");
+    expect(name.getBoundingClientRect().width).toBeLessThanOrEqual(192);
+    expect(name.getBoundingClientRect().width).toBeGreaterThan(150);
+    expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    expect(owner.getBoundingClientRect().width).toBeLessThanOrEqual(128);
+    const cell = owner.closest("td")!;
+    const edge = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight);
+    expect(Math.abs(owner.getBoundingClientRect().right - edge)).toBeLessThan(1);
+    const lines = [...host.querySelectorAll(".di-cell")[0].querySelectorAll(".di-cell-secondary")];
+    expect(lines.map((line) => line.textContent)).toEqual(["one", "two"]);
+  });

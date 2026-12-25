@@ -13,12 +13,12 @@ import { Page } from "../../layout/page/Page";
 import { Panel } from "../../layout/page/Panel";
 import { PageHeader, PageHeaderTitle } from "../../layout/page/PageHeader";
 import { TextLink } from "../../text/TextLink";
-import { Dialog, DialogFooter } from "./Dialog";
+import { Dialog, DialogFooter, DialogLede } from "./Dialog";
 
 const meta = {
   title: "Overlays/Dialog",
   component: Dialog,
-  subcomponents: { DialogFooter },
+  subcomponents: { DialogFooter, DialogLede },
   tags: ["layer:block", "autodocs"],
   parameters: {
     // `showModal()` makes the rest of the document inert; inline on the Docs page that would be the prose.
@@ -99,6 +99,27 @@ export const FromARow: Story = {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(opener).toHaveFocus());
     await userEvent.click(opener);
+  },
+};
+
+/** A line a person wrote under the title: `DialogLede` holds it in a `dir="auto"`, so it reads in its own direction. */
+export const LedeAPersonWrote: Story = {
+  args: { open: true, placement: "center", size: "sm", title: "Head office", lede: undefined, eyebrow: undefined },
+  render: (args) => (
+    <Dialog {...args}>
+      <DialogLede>
+        <span dir="auto">بوابة المكتب الرئيسي</span>
+      </DialogLede>
+      <FactList layout="columns">
+        <Fact label="Domains">2 verified</Fact>
+      </FactList>
+    </Dialog>
+  ),
+  play: async ({ canvasElement }) => {
+    const dialog = await within(canvasElement.ownerDocument.body).findByRole("dialog", { name: "Head office" });
+    const words = within(dialog).getByText("بوابة المكتب الرئيسي");
+    await expect(getComputedStyle(words).direction).toBe("rtl");
+    await expect(words.closest(".di-dialog-head")).not.toBeNull();
   },
 };
 

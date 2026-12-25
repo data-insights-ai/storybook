@@ -901,13 +901,17 @@ function revealCut(event: { currentTarget: HTMLTableCellElement }) {
  * several short ones that each keep their own line — a unit price, then
  * what a quantity buys, then its total — so a narrow frame stacks them
  * instead of cutting one long line. A longer line, a description, takes
- * `secondaryWidth`: it wraps at that width, so it neither widens its column
- * nor is cut. A `CellBadge` stands beside the value.
+ * `secondaryWidth` and a long value `primaryWidth`: they wrap at that width,
+ * so they neither widen their column nor are cut. A line that holds an
+ * element, such as text a person wrote in a `<span dir="auto">`, is a
+ * `CellSecondary` child in place of `secondary`. A `CellBadge` stands beside
+ * the value.
  */
 export function CellStack({
   primary = "",
   secondary = "",
   prose = false,
+  primaryWidth,
   secondaryWidth,
   children,
 }: {
@@ -915,35 +919,44 @@ export function CellStack({
   secondary?: string | readonly string[];
   /** The lines underneath are prose (an email, a description), not machine values. */
   prose?: boolean;
+  /** The widest the value runs before it wraps, a name without a space too; without it the value keeps its line where the column does. */
+  primaryWidth?: `${number}rem`;
   /** The widest the lines underneath run before they wrap; without it they keep their line where the column does. */
   secondaryWidth?: `${number}rem`;
-  /** The value as an element instead of `primary` (a `TextLink` when the row opens a record), and a `CellBadge`. */
+  /** The value as an element instead of `primary` (a `TextLink` when the row opens a record), `CellSecondary` lines, and a `CellBadge`. */
   children?: ReactNode;
 }) {
-  const [badge, value] = takeSlot(children, CellBadge);
+  const [badge, unbadged] = takeSlot(children, CellBadge);
+  const [slotted, value] = takeSlot(unbadged, CellSecondary);
+  const shown = value.length > 0 ? value : primary;
   const lines = (typeof secondary === "string" ? [secondary] : secondary).filter((line) => line !== "");
   return (
     <span
-      className={cx("di-cell", secondaryWidth && "is-wrapping")}
-      style={secondaryWidth && ({ "--di-cell-secondary-width": secondaryWidth } as CSSProperties)}
+      className={cx("di-cell", primaryWidth && "is-value-wrapping", secondaryWidth && "is-wrapping")}
+      style={{ "--di-cell-primary-width": primaryWidth, "--di-cell-secondary-width": secondaryWidth } as CSSProperties}
     >
       <span className={cx("di-cell-primary", badge.length > 0 && "has-badge")}>
-        {badge.length > 0 ? (
-          <>
-            <span className="di-cell-value">{value.length > 0 ? value : primary}</span>
-            {badge}
-          </>
-        ) : (
-          (children ?? primary)
-        )}
+        {badge.length > 0 || primaryWidth ? <span className="di-cell-value">{shown}</span> : shown}
+        {badge}
       </span>
-      {lines.map((line, i) => (
-        <span key={i} className={prose ? "di-cell-secondary is-prose" : "di-cell-secondary"}>
-          {line}
-        </span>
-      ))}
+      <ProseContext.Provider value={prose}>
+        {lines.map((line, i) => (
+          <CellSecondary key={i}>{line}</CellSecondary>
+        ))}
+        {slotted}
+      </ProseContext.Provider>
     </span>
   );
+}
+
+const ProseContext = createContext(false);
+
+/**
+ * One line under the value of a `CellStack`, for a line that holds an
+ * element: `<CellSecondary><span dir="auto">{note}</span></CellSecondary>`.
+ */
+export function CellSecondary({ children }: { children: ReactNode }) {
+  return <span className={cx("di-cell-secondary", useContext(ProseContext) && "is-prose")}>{children}</span>;
 }
 
 /**
