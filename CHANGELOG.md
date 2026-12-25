@@ -16,7 +16,10 @@ Each release, newest first: what changed and what a product has to do to take it
   ```
 
 - `Figure`: `href` (with `onClick` for an app that routes itself) or `render` makes the whole figure a link, named by its label and value, with a chevron after the label; in a `FigureRow` too.
-- `CellStack`: `secondaryWidth="20rem"` wraps the lines under the value at that width, also beside a filling column; a `CellBadge` child stands beside the value.
+- `FigureRow`: figures that do not fit one row take equal rows of any size, so six stand in two or three columns on a phone; five still stack, since no figure stands alone under the others.
+- `CellStack`: `primaryWidth="20rem"` wraps the value at that width and `secondaryWidth` the lines under it, also beside a filling column and in a name without a space; a `CellBadge` child stands beside the value.
+- `CellSecondary`, `PageHeaderLede`, `DialogLede`: a line that holds an element, in place of the `secondary` or `lede` string. Text a person wrote reads in its own direction: `<CellSecondary><span dir="auto">{note}</span></CellSecondary>`.
+- `DataTable`, `layout="measured"`: text a cell keeps for a screen reader, such as an icon button's name, no longer widens its column once the table scrolls sideways.
 - `DataTable`: a selection bar inside the table's frame is as tall as the filter bar it replaces, so choosing a row no longer moves the rows.
 - `./checks`: on a phone the way back of `PageSections` is the page's frame and may stand on the bare ground. A product that added `.di-page-sections-back` to `GROUND` itself takes that out.
 
