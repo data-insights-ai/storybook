@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { page, userEvent } from "vitest/browser";
 import { createRoot, type Root } from "react-dom/client";
 import { createPortal, flushSync } from "react-dom";
 import { useState } from "react";
@@ -224,9 +224,11 @@ test.each([
   );
   const [selectable, plain, current] = Array.from(document.querySelectorAll("tbody td"));
   const fillUnderPointer = async (cell: Element) => {
-    const before = getComputedStyle(cell).backgroundColor;
+    // On a grid the cells carry the row's fill, stacked the row itself does.
+    const fill = () => [cell, cell.parentElement!].map((el) => getComputedStyle(el).backgroundColor).join();
+    const before = fill();
     await userEvent.hover(cell);
-    return { before, after: getComputedStyle(cell).backgroundColor };
+    return { before, after: fill() };
   };
 
   const onSelectable = await fillUnderPointer(selectable);
@@ -1145,6 +1147,54 @@ test("a stacked group row sticks to the frame's top, where no head is shown", as
   const top = host.querySelector(".di-table-group")!.getBoundingClientRect().top;
   expect(Math.abs(top - frame.getBoundingClientRect().top)).toBeLessThanOrEqual(2);
 });
+
+test.each(["light", "dark"])(
+  "a stacked row carries its tint once and its cells none, so its selection box covers no label (%s)",
+  async (theme) => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      const host = mount(
+        <DataTable caption="Findings" narrow="stack">
+          <TableHead>
+            <TableColumn index>Select</TableColumn>
+            <TableColumn>Severity</TableColumn>
+            <TableColumn>State</TableColumn>
+          </TableHead>
+          <TableBody>
+            {["chosen", "other"].map((id) => (
+              <TableRow key={id} active={id === "chosen"} onSelect={() => {}}>
+                <TableIndex>
+                  <Checkbox id={id} label={`Select ${id}`} hideLabel />
+                </TableIndex>
+                <TableCell label="Severity">High</TableCell>
+                <TableCell>Open {id}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </DataTable>,
+        "390px",
+      );
+      await frames();
+      const [chosen, other] = host.querySelectorAll<HTMLElement>("tbody tr");
+      const clear = "rgba(0, 0, 0, 0)";
+      const fills = (row: HTMLElement) => [...row.children].map((cell) => getComputedStyle(cell).backgroundColor);
+      const label = chosen.querySelector<HTMLElement>(".is-labelled")!.getBoundingClientRect();
+      expect(
+        chosen.querySelector(".di-table-index")!.getBoundingClientRect().right,
+        "the box's cell lies on the label",
+      ).toBeGreaterThan(label.left);
+      expect(fills(chosen)).toEqual([clear, clear, clear]);
+      expect(getComputedStyle(chosen).backgroundColor).not.toBe(clear);
+      expect(getComputedStyle(chosen).boxShadow).toContain("inset");
+      await userEvent.hover(page.getByText("Open other"));
+      expect(other.matches(":hover")).toBe(true);
+      expect(fills(other)).toEqual([clear, clear, clear]);
+      expect(getComputedStyle(other).backgroundColor).not.toBe(clear);
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
+  },
+);
 
 const RecordColumns = () => (
   <>

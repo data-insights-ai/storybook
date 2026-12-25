@@ -826,8 +826,7 @@
       white-space: normal;
     }
 
-    .di-table-wrap.is-stackable tbody tr.is-selectable:not(.di-row-current):hover,
-    .di-table-wrap.is-stackable tbody tr.is-selectable:not(.di-row-current):hover :is(td, :where(th[scope="row"])) {
+    .di-table-wrap.is-stackable tbody tr.is-selectable:not(.di-row-current):hover {
       background: var(--di-row-hover-bg);
     }
 
@@ -846,9 +845,18 @@
       background: none;
     }
 
-    .di-table-wrap.is-stackable tbody tr.is-active,
-    .di-table-wrap.is-stackable tbody tr.is-active :is(td, :where(th[scope="row"])) {
-      background: var(--di-bg-selected);
+    .di-table-wrap.is-stackable tbody tr.di-row-current {
+      background: var(--di-row-current-bg);
+      box-shadow: inset var(--di-row-edge) 0 0 var(--di-select);
+    }
+
+    /*
+     * The card carries the tint and the edge, its cells none: a tint of theirs would lie on the card's a second time,
+     * and that of the box's cell on the first label.
+     */
+    .di-table-wrap.is-stackable tbody tr:is(.di-row-current, .is-selectable:hover) > :is(td, :where(th[scope="row"])) {
+      background: none;
+      box-shadow: none;
     }
 
     .di-table-wrap.is-stackable .di-table-index {
