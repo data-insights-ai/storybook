@@ -7,6 +7,8 @@ Each release, newest first: what changed and what a product has to do to take it
 - `NetworkGraph`: every node of a graph small enough to read has its name. A name stands under, over or beside its node, off the lines where another place is free, and is not cut at the frame of the fitted view. In a dense graph the details give way first, then the names of small hosts; danger, hubs, gateways and large groups are named before them. Names keep their places while the reader selects, pans and zooms.
 - `NetworkGraph` places its nodes differently, once: they take the shape of the frame, and those of a small graph stand further apart. A screenshot of a graph changes; a test that reads a node's position may.
 - `./checks`: the list of a `Split variant="list"` is a surface. A product that added `.di-split-list` to `SURFACES` itself takes that out.
+- `InfiniteTable`, `CursorTable`: a page that a live update of the list cancelled is asked for once more; before, the list could stop at its end without a button, or call the page failed. `onLoadMore` and `fetchNextPage` may return the promise of the fetch: hand it on, and the table knows when the fetch is over and asks for nothing while it runs. Without it the table waits a second. A page that fails is now asked for twice before the retry button shows; a test that counts the requests may change.
+- `DataTable narrow="stack"`: a stacked row carries its tint and its selection edge itself. The selection box of a chosen row, or of the row under the pointer, no longer covers the first letters of the first label, and after dark the tint no longer lies on the values twice.
 
 ## 0.66.1
 

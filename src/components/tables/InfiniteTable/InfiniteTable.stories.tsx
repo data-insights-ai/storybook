@@ -24,9 +24,9 @@ const entry = (n: number): Entry => ({
   ok: n % 7 !== 0,
 });
 
-/* A server in miniature: pages of 40, a short delay, 200 entries in all; `failing` answers the first page asked for with an error after a short first page. */
+/* A server in miniature: pages of 40, a short delay, 200 entries in all; `failing` answers the first two requests for a page with an error after a short first page. */
 function useEntries(failing = false) {
-  const failures = useRef(failing ? 1 : 0);
+  const failures = useRef(failing ? 2 : 0);
   const [entries, setEntries] = useState(() => Array.from({ length: failing ? 8 : 40 }, (_, i) => entry(200 - i)));
   const [loading, setLoading] = useState(false);
   const more = useCallback(() => {
@@ -92,15 +92,15 @@ export const GrowsAsYouScroll: StoryObj = {
 };
 
 /**
- * The next page did not arrive: the server answered with an error. The table
- * asks no more on its own, so a failing server is not asked again and again,
+ * The next page did not arrive: the server answered with an error, twice. The
+ * table asks no more on its own, so a failing server is not asked again and again,
  * and the footer offers to try once more.
  */
 export const APageFails: StoryObj = {
   render: () => <Register failing />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const retry = await canvas.findByRole("button", { name: "Try again" }, { timeout: 3000 });
+    const retry = await canvas.findByRole("button", { name: "Try again" }, { timeout: 8000 });
     await userEvent.click(retry);
     await waitFor(() => expect(canvas.queryByText("8 loaded, more follow as you scroll")).toBeNull());
     await waitFor(() => expect(canvas.queryByRole("button", { name: "Try again" })).toBeNull());

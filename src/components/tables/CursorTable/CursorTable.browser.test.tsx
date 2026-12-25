@@ -99,6 +99,20 @@ test("an empty page with more behind it reads on until a row or the end arrives"
   expect(calls).toBe(3);
 });
 
+test("the page after an empty one, cancelled before it was shown as loading, is asked for once more", async () => {
+  let calls = 0;
+  function Pages() {
+    const [items, setItems] = useState<string[]>([]);
+    const fetchNextPage = () => {
+      if (++calls === 2) setItems(["key-1"]);
+    };
+    return <Keys source={list({ items, hasNextPage: items.length === 0, fetchNextPage })} />;
+  }
+  const host = render(<Pages />);
+  await expect.poll(() => host.textContent, { timeout: 5000 }).toContain("key-1");
+  expect(calls).toBe(2);
+});
+
 test("an empty page is not read past an error", async () => {
   let calls = 0;
   const host = render(<Keys source={list({ hasNextPage: true, isError: true, fetchNextPage: () => void calls++ })} />);

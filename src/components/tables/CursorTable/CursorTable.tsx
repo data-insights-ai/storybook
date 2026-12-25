@@ -5,6 +5,7 @@ import { Loading } from "../../feedback/Loading";
 import { Panel } from "../../layout/page/Panel";
 import { TableEmpty } from "../DataTable";
 import { InfiniteTable, type InfiniteRowPlace } from "../InfiniteTable";
+import { whenOver, type LoadPage } from "../InfiniteTable/nearEnd";
 
 /** What a list read page by page from a server cursor tells the table. */
 export type CursorTableList<T> = {
@@ -13,7 +14,8 @@ export type CursorTableList<T> = {
   isError?: boolean;
   hasNextPage: boolean;
   isFetchingNextPage: boolean;
-  fetchNextPage: () => void;
+  /** Hand on the promise of the fetch, so the table knows when it is over, also one a live update cancelled. */
+  fetchNextPage: LoadPage;
 };
 
 export type CursorTableLabels = {
@@ -136,13 +138,17 @@ export function CursorTable<T>({
   );
 }
 
-/* Asks for the page once each time `wanted` turns true: a list that answers with an error, or not at all, is not asked again. */
-function useNextPage(wanted: boolean, fetchNextPage: () => void) {
+/*
+ * Asks for the page each time `wanted` turns true, and once more when it is over and still wanted: a live update may
+ * have cancelled it. A list that answers with an error, or not at all, is not asked again.
+ */
+function useNextPage(wanted: boolean, fetchNextPage: LoadPage) {
   const fetch = useRef(fetchNextPage);
   useEffect(() => {
     fetch.current = fetchNextPage;
   });
   useEffect(() => {
-    if (wanted) fetch.current();
+    if (!wanted) return;
+    return whenOver(fetch.current(), () => void fetch.current());
   }, [wanted]);
 }

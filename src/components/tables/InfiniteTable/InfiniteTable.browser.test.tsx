@@ -1,8 +1,8 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import "../../../styles/styles.css";
 import { TableCell, TableColumn, TableEmpty, TableHead, TableRow } from "../DataTable";
 import { InfiniteTable } from "./InfiniteTable";
@@ -108,28 +108,28 @@ function render(node: React.ReactNode) {
   return host;
 }
 
-const settle = () => new Promise((done) => setTimeout(done, 200));
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+const settle = () => wait(200);
 const retry = (host: HTMLElement) =>
   Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Try again");
 
-test("a page that did not arrive is not asked for again until the reader presses Try again", async () => {
+test("a page that did not arrive twice is not asked for again until the reader presses Try again", async () => {
   await page.viewport(1280, 720);
   const calls = { n: 0 };
   let failing = true;
   const host = render(<Failing fails={() => failing} onCall={() => calls.n++} />);
-  await settle();
-  expect(calls.n).toBe(1);
-  expect(retry(host)).toBeDefined();
+  await expect.poll(() => retry(host), { timeout: 5000 }).toBeDefined();
+  expect(calls.n).toBe(2);
 
   retry(host)!.click();
-  await settle();
-  expect(calls.n).toBe(2);
+  await wait(2500);
+  expect(calls.n).toBe(3);
   expect(retry(host)).toBeDefined();
 
   failing = false;
   retry(host)!.click();
   await expect.poll(() => host.querySelectorAll("tbody tr:not([aria-hidden])").length).toBe(15);
-  expect(calls.n).toBe(4);
+  expect(calls.n).toBe(5);
   expect(retry(host)).toBeUndefined();
 });
 
@@ -137,12 +137,12 @@ test("a stall ends when the rows change from outside", async () => {
   await page.viewport(1280, 720);
   const calls = { n: 0 };
   const host = render(<Failing fails={() => true} onCall={() => calls.n++} />);
-  await settle();
-  expect(calls.n).toBe(1);
-  flushSync(() => root!.render(<Failing fails={() => true} onCall={() => calls.n++} extra={1} />));
-  await settle();
+  await expect.poll(() => retry(host), { timeout: 5000 }).toBeDefined();
   expect(calls.n).toBe(2);
-  expect(retry(host)).toBeDefined();
+  flushSync(() => root!.render(<Failing fails={() => true} onCall={() => calls.n++} extra={1} />));
+  expect(retry(host)).toBeUndefined();
+  await expect.poll(() => retry(host), { timeout: 5000 }).toBeDefined();
+  expect(calls.n).toBe(4);
 });
 
 test("the empty body shows only once no row is loaded and none is left to load", async () => {
@@ -310,6 +310,100 @@ test("a list changed while a page was on its way is no failed page", async () =>
   expect(calls).toBe(2);
 });
 
+/*
+ * A list whose rows are read anew by a live update while its next page is on its way: the first `cancelled` pages
+ * are dropped for it, `shown` or not as loading before that. As a query library's, the promise settles with the reading.
+ */
+function Live({ cancelled, shown = false, promised, onAsk }: LiveProps) {
+  const [count, setCount] = useState(10);
+  const [loading, setLoading] = useState(false);
+  const asked = useRef(0);
+  const more = () => {
+    const dropped = ++asked.current <= cancelled;
+    onAsk();
+    const page = async () => {
+      if (shown || !dropped) setLoading(true);
+      await wait(20);
+      if (dropped) {
+        setLoading(false);
+        await wait(400);
+        return;
+      }
+      setCount((n) => n + 10);
+      setLoading(false);
+    };
+    const reply = page();
+    return promised ? reply : undefined;
+  };
+  return <Register ids={names("a", 0, count)} hasMore={count < 20} loadingMore={loading} onLoadMore={more} />;
+}
+type LiveProps = { cancelled: number; shown?: boolean; promised: boolean; onAsk: () => void };
+
+describe.each([
+  ["with a promise", true],
+  ["without one", false],
+])("a page a live update cancelled, %s", (_, promised) => {
+  test.each([
+    ["before it was shown as loading", false],
+    ["while it was shown as loading", true],
+  ])("%s, is asked for once more, with no button", async (_, shown) => {
+    await page.viewport(1280, 720);
+    let calls = 0;
+    const host = render(<Live cancelled={1} shown={shown} promised={promised} onAsk={() => calls++} />);
+    await wait(300);
+    expect(calls, "the list is still being read").toBe(1);
+    expect(retry(host)).toBeUndefined();
+    await expect.poll(() => host.textContent, { timeout: 5000 }).toContain("20 loaded");
+    expect(calls).toBe(2);
+    expect(retry(host)).toBeUndefined();
+  });
+
+  test("and cancelled again, is left to the reader", async () => {
+    await page.viewport(1280, 720);
+    let calls = 0;
+    const host = render(<Live cancelled={2} promised={promised} onAsk={() => calls++} />);
+    await expect.poll(() => retry(host), { timeout: 8000 }).toBeDefined();
+    expect(calls).toBe(2);
+    await wait(2500);
+    expect(calls).toBe(2);
+    retry(host)!.click();
+    await expect.poll(() => host.textContent, { timeout: 5000 }).toContain("20 loaded");
+    expect(calls).toBe(3);
+    expect(retry(host)).toBeUndefined();
+  });
+});
+
+test("while a promised page is on its way, no other is asked for", async () => {
+  await page.viewport(1280, 720);
+  let calls = 0;
+  let arrive = () => {};
+  const more = () => {
+    calls++;
+    return new Promise<void>((done) => (arrive = done));
+  };
+  const list = (to: number) => <Register ids={names("a", 0, to)} hasMore loadingMore={false} onLoadMore={more} />;
+  render(list(10));
+  await expect.poll(() => calls).toBe(1);
+  flushSync(() => root!.render(list(11)));
+  await wait(1500);
+  expect(calls).toBe(1);
+  arrive();
+  await expect.poll(() => calls, { timeout: 5000 }).toBe(2);
+});
+
+test("a promised page that is refused is one that did not arrive", async () => {
+  await page.viewport(1280, 720);
+  let calls = 0;
+  const more = () => {
+    calls++;
+    return Promise.reject(new Error("refused"));
+  };
+  const host = render(<Register ids={names("a", 0, 10)} hasMore onLoadMore={more} />);
+  await expect.poll(() => retry(host), { timeout: 5000 }).toBeDefined();
+  await wait(1500);
+  expect(calls).toBe(2);
+});
+
 test("a changed list holds nothing back, and entries that arrive in it later are held", async () => {
   await page.viewport(1280, 720);
   const old = names("a", 0, 100);
@@ -369,7 +463,7 @@ test("Try again keeps the focus while the page loads, and hands it to the table 
   await page.viewport(1280, 720);
   let failing = true;
   const host = render(<Failing fails={() => failing} onCall={() => {}} />);
-  await settle();
+  await expect.poll(() => retry(host), { timeout: 5000 }).toBeDefined();
   failing = false;
   const button = retry(host)!;
   button.focus();

@@ -10,7 +10,6 @@ import {
   isValidElement,
   useCallback,
   useEffect,
-  useInsertionEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -25,6 +24,7 @@ import { DataTable, TableBody, TableEmpty, TableFooter, TableGroupRow, TableSpac
 import { NewEntries } from "../NewEntries";
 import { Loading } from "../../feedback/Loading";
 import { useHeldHead } from "./heldHead";
+import { useNearEnd, type LoadPage } from "./nearEnd";
 import "./InfiniteTable.css";
 
 /** What a row needs to be measured and placed: spread it onto its `TableRow`. */
@@ -64,9 +64,10 @@ export type InfiniteRowPlace = { key: string; rowIndex: number; ref: (row: HTMLT
  *
  * The table holds no data. The caller says how many rows are loaded, names
  * each by `rowKey`, renders one `TableRow` per index with `renderRow`, and
- * fetches when `onLoadMore` is called. A fetch that ends (`loadingMore` back
- * to false) without a row more while `hasMore` holds is a page that did not
- * arrive: the table asks no more until the reader presses `retryLabel` or
+ * fetches when `onLoadMore` is called. A fetch that ends without a row more
+ * while `hasMore` holds may have been cancelled by a live update of the list,
+ * so the table asks for the page once more. If it does not arrive then either,
+ * the table asks no more until the reader presses `retryLabel` or
  * `count`, `hasMore` or `memoryKey` change, so a failing server is not
  * asked again and again. Rows not rendered are held by space as
  * tall as the rendered rows measure, so the scroll height follows the
@@ -117,7 +118,11 @@ export function InfiniteTable({
   hasMore: boolean;
   /** A page is being fetched. */
   loadingMore: boolean;
-  onLoadMore: () => void;
+  /**
+   * Asks for the next page. Hand on the promise of the fetch: the table then knows when it is over, also one a live
+   * update cancelled, and asks for nothing while it runs. Without a promise it waits a second in which nothing loads.
+   */
+  onLoadMore: LoadPage;
   /** `newest-first` holds back rows that arrive above while the reader is further down. */
   order?: "newest-first" | "sorted";
   /** "3 new entries", for the held rows. */
@@ -406,9 +411,6 @@ function useListStart(top: RefObject<Element | null>, frame: HTMLElement | null)
   return start;
 }
 
-/* On the page, the next page is asked for while the end of the loaded rows is this far below the viewport. */
-const ahead = "0px 0px 800px 0px";
-
 /*
  * In a frame the footer stays in view under it and the spacer after the rendered rows is always just past them, so
  * neither says how far the reader is from the end. The rows past the last one in view do: within one frame's rows of
@@ -419,76 +421,6 @@ function rowsPastView(range: { endIndex: number } | null, entries: number) {
   if (entries === 0) return 0;
   return range ? entries - 1 - range.endIndex : Infinity;
 }
-
-function useNearEnd({
-  hasMore,
-  loadingMore,
-  keys,
-  onLoadMore,
-  framed,
-  nearInFrame,
-  memoryKey,
-}: {
-  hasMore: boolean;
-  loadingMore: boolean;
-  keys: string[];
-  onLoadMore: () => void;
-  framed: boolean;
-  /** A framed register's view is near its end (`rowsPastView`); on the page the footer is watched instead. */
-  nearInFrame: boolean;
-  memoryKey: string | undefined;
-}) {
-  const [target, setTarget] = useState<Element | null>(null);
-  const [onPage, setNear] = useState(false);
-  const near = framed ? nearInFrame : onPage;
-  const load = useRef(onLoadMore);
-  useInsertionEffect(() => {
-    load.current = onLoadMore;
-  });
-  useEffect(() => {
-    if (!target || framed) return;
-    const observer = new IntersectionObserver((seen) => setNear(seen.at(-1)?.isIntersecting ?? false), {
-      rootMargin: ahead,
-    });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [target, framed]);
-  const loaded = keys.length;
-  /* The register as it was when a page was asked for, and when one did not arrive: a stall holds while nothing changed. */
-  const asked = useRef<Asked | null>(null);
-  const [stall, setStall] = useState<Stall | null>(null);
-  const stalled =
-    stall !== null && stall.loaded === loaded && stall.hasMore === hasMore && stall.memoryKey === memoryKey;
-  // An observer reports changes only; a short page can leave the end in reach, so each page checks again.
-  useEffect(() => {
-    if (loadingMore) return;
-    if (asked.current !== null) {
-      // Another query, or rows that do not hold the old first one, is another list: the page was not for it.
-      const { loaded: had, first, memoryKey: list } = asked.current;
-      const same = list === memoryKey && (first === undefined || keys.includes(first));
-      asked.current = null;
-      if (same && loaded <= had && hasMore) {
-        setStall({ loaded, hasMore, memoryKey });
-        return;
-      }
-    }
-    if (near && hasMore && !stalled) {
-      asked.current = { loaded, first: keys[0], memoryKey };
-      load.current();
-    }
-    // The keys are a new array with every render of the caller; what they change here is their number and the list.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a page is judged when the load ends or the list changes, not at each render
-  }, [near, hasMore, loadingMore, loaded, stalled, memoryKey]);
-  const retry = () => {
-    // The stall holds until a page arrives, so the button stays where the reader pressed it.
-    asked.current = { loaded, first: keys[0], memoryKey };
-    load.current();
-  };
-  return { target: setTarget, stalled, retry };
-}
-
-type Asked = { loaded: number; first: string | undefined; memoryKey: string | undefined };
-type Stall = { loaded: number; hasMore: boolean; memoryKey: string | undefined };
 
 /* The line under the app bar and a sticky toolbar: the register's scroll margin, resolved to pixels (InfiniteTable.css). */
 function heldLine(host: HTMLElement) {
