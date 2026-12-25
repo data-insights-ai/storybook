@@ -28,7 +28,7 @@ Inside a block, group with `Stack` (`gap={8|12|16|24|32}`); a section of related
 
 On a phone the on-screen keyboard lies over the page and the layout does not jump: the product sets `interactive-widget=resizes-visual` in its viewport meta and calls `useKeyboardInset()` once in its shell. A side `Dialog` is the whole screen up to 720px wide and as tall as the part the reader sees, its footer above the keyboard; the unsaved-changes bar stands on the keyboard; a bar of the product's own, such as a composer, is fixed with `bottom: var(--di-keyboard-inset)`; the focused field is scrolled into view when the keyboard comes in, with its form where the form fits its frame. Receipts stand above a bottom bar of the product's own that carries `data-toasts-above`. In a menu or an action sheet on a phone a `MenuSubmenu` drills in, with a back row, instead of opening beside its item. A form's select and number take its width on a phone, and a `DangerAction` in a narrow danger panel stacks its button under its text.
 
-Meta lines (`MetaLine`) break between items, never inside one, and no line starts with a separator. A date or time in running text is a `<time>`. A `FigureRow` is one row, two even rows or one column, never 2 + 1. A `Toolbar align="end"` of buttons stacks full width on a phone.
+Meta lines (`MetaLine`) break between items, never inside one, and no line starts with a separator. A date or time in running text is a `<time>`. A `FigureRow` is one row, equal rows or one column, never 2 + 1: show three, four or six figures, since five stack on a phone. A `Toolbar align="end"` of buttons stacks full width on a phone.
 
 ## Forms
 

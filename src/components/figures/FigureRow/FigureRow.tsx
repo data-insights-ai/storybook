@@ -4,7 +4,7 @@ import { InFigureList } from "../Figure";
 import "./FigureRow.css";
 
 /**
- * The supporting figures of a view: three or four `Figure`s in one row,
+ * The supporting figures of a view: three, four or six `Figure`s in one row,
  * separated by space and a hairline between two figures, never boxed. Not
  * for figures that each need their own surface or actions (a `Grid` of
  * `Panel`s with a `Figure` each), nor for the facts of one record
@@ -17,9 +17,10 @@ import "./FigureRow.css";
  * at the foot of a page ("2 of 2 active"), never a row of headline figures.
  *
  * The figures share one row in equal columns while every value fits on
- * one line and every label breaks only between words; otherwise an even
- * count takes two rows of equal columns, and any other count stacks. A row
- * never leaves one figure alone under the others (no 2 + 1).
+ * one line and every label breaks only between words; otherwise they take
+ * equal rows: four figures 2 + 2, six 3 + 3 and, on a phone, 2 + 2 + 2. A row
+ * never leaves one figure alone under the others (no 2 + 1), so three or five
+ * stack: a view with more than three figures shows four or six.
  *
  * A `Figure` with `href` or `render` is a link as a whole here too; link
  * every figure that has somewhere to go, and leave the others plain.
@@ -50,9 +51,9 @@ export function FigureRow({
       width = element.clientWidth;
       const figures = Array.from(element.children) as HTMLElement[];
       const count = figures.length;
-      const options = count > 2 && count % 2 === 0 ? [count, count / 2] : [count];
       element.dataset.cols = "";
-      for (const columns of [...options, 1]) {
+      for (let columns = count; columns >= 1; columns--) {
+        if (count % columns !== 0) continue;
         element.style.setProperty("--di-figure-cols", String(columns));
         if (columns === 1 || figures.every(fitsItsColumn)) return;
       }

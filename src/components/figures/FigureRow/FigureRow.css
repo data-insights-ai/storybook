@@ -64,7 +64,7 @@
     }
   }
 
-  /* Measured: all figures in one row, two even rows, or one column (FigureRow). */
+  /* Measured: all figures in one row, equal rows, or one column (FigureRow). */
   .di-figure-row .di-figure-list[data-cols] {
     grid-template-columns: repeat(var(--di-figure-cols), minmax(0, 1fr));
   }
