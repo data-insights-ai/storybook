@@ -31,8 +31,8 @@ export const SURFACES = [
 
 /**
  * The page's own frame, the one thing besides a surface that stands on the
- * bare page ground: its head, breadcrumb, tabs, toolbars, filter bar, steps,
- * brand points, the attention heading, and the page's footer, the `footer`
+ * bare page ground: its head, breadcrumb, the way back to a page's list of
+ * sections, tabs, toolbars, filter bar, steps, brand points, the attention heading, and the page's footer, the `footer`
  * that ends `main` (legal links, attribution). A footer anywhere else is
  * content and stands on a surface or in a `Notice variant="line"`. A toolbar
  * is frame wherever it stands, at a tab's top, under a form or in the unsaved
@@ -41,6 +41,7 @@ export const SURFACES = [
 export const GROUND = [
   ".di-page-head",
   ".di-breadcrumb",
+  ".di-page-sections-back",
   ".di-tabs",
   ".di-toolbar",
   ".di-filter-bar",

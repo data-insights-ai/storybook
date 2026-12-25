@@ -2,6 +2,10 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
+## Unreleased
+
+- `./checks`: on a phone the way back of `PageSections` is the page's frame and may stand on the bare ground. A product that added `.di-page-sections-back` to `GROUND` itself takes that out.
+
 ## 0.67.0
 
 - `NetworkGraph`: every node of a graph small enough to read has its name. A name stands under, over or beside its node, off the lines where another place is free, and is not cut at the frame of the fitted view. In a dense graph the details give way first, then the names of small hosts; danger, hubs, gateways and large groups are named before them. Names keep their places while the reader selects, pans and zooms.
