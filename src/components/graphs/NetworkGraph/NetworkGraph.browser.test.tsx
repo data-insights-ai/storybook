@@ -101,9 +101,18 @@ const names = (host: HTMLElement) =>
       const [x, y] = places(host)
         [text.textContent!]!.match(/-?[\d.]+/g)!
         .map(Number);
-      return [text.textContent, [Math.round(at.left - x), Math.round(at.top - y)]];
+      return [text.textContent!, [at.left - x, at.top - y] as const];
     }),
   );
+
+// The browser snaps a drawn text to whole pixels, so a name that kept its place may read up to one off.
+const expectSamePlaces = (now: ReturnType<typeof names>, before: ReturnType<typeof names>) => {
+  expect(Object.keys(now).sort()).toEqual(Object.keys(before).sort());
+  for (const [name, [x, y]] of Object.entries(before)) {
+    expect(Math.abs(now[name]![0] - x), `${name} across`).toBeLessThanOrEqual(1);
+    expect(Math.abs(now[name]![1] - y), `${name} down`).toBeLessThanOrEqual(1);
+  }
+};
 
 test("selecting a node, panning and zooming in leave every name where it stands beside its node", () => {
   const { host, draw } = mount();
@@ -111,16 +120,16 @@ test("selecting a node, panning and zooming in leave every name where it stands 
   const fitted = names(host);
   expect(Object.keys(fitted)).toHaveLength(nodes.length);
   flushSync(() => node(host, "a").dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 })));
-  expect(names(host)).toEqual(fitted);
+  expectSamePlaces(names(host), fitted);
   const plot = host.querySelector<SVGSVGElement>(".di-netgraph-plot")!;
   plot.setPointerCapture = () => {};
   const { left, top } = plot.getBoundingClientRect();
   point(plot, "pointerdown", left + 5, top + 5, 1);
   point(plot, "pointermove", left + 60, top + 60, 1);
   point(plot, "pointerup", left + 60, top + 60, 0);
-  expect(names(host)).toEqual(fitted);
+  expectSamePlaces(names(host), fitted);
   flushSync(() => host.querySelector<HTMLElement>("[aria-label='Zoom in']")!.click());
-  expect(names(host)).toEqual(fitted);
+  expectSamePlaces(names(host), fitted);
 });
 
 test("an external node shows danger, and is dimmed beside a marked path", () => {
