@@ -15,6 +15,7 @@ Each release, newest first: what changed and what a product has to do to take it
       <TableSelectCell rowKey={d.id} label={`Select ${d.name}`} />
   ```
 
+- `Figure`: `href` (with `onClick` for an app that routes itself) or `render` makes the whole figure a link, named by its label and value, with a chevron after the label; in a `FigureRow` too.
 - `./checks`: on a phone the way back of `PageSections` is the page's frame and may stand on the bare ground. A product that added `.di-page-sections-back` to `GROUND` itself takes that out.
 
 ## 0.67.0

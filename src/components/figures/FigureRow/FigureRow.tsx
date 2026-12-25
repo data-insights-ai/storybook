@@ -21,6 +21,9 @@ import "./FigureRow.css";
  * count takes two rows of equal columns, and any other count stacks. A row
  * never leaves one figure alone under the others (no 2 + 1).
  *
+ * A `Figure` with `href` or `render` is a link as a whole here too; link
+ * every figure that has somewhere to go, and leave the others plain.
+ *
  * Accessibility: one description list named by `label`; each figure is
  * one term with its details.
  */

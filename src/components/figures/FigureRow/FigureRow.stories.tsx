@@ -84,6 +84,33 @@ export const Strip: Story = {
   },
 };
 
+/** Figures that open what they count, the whole figure the target; one with nowhere to go stays plain. */
+export const Linked: Story = {
+  render: (args) => (
+    <FigureRow {...args}>
+      <Figure label="Signals" value="1,064" href="#signals">
+        12 rules
+      </Figure>
+      <Figure label="Hosts" value="39" tone="danger" href="#hosts">
+        <FigureNote tone="danger">36 in finance</FigureNote>
+      </Figure>
+      <Figure label="Accounts" value="4" href="#accounts">
+        svc-backup most active
+      </Figure>
+      <Figure label="Score" value="98" unit="of 100" />
+    </FigureRow>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(within(canvasElement).getAllByRole("link")).toHaveLength(3);
+    await expect(within(canvasElement).getByRole("link", { name: "Hosts 39" })).toBeVisible();
+    await expect(canvasElement.querySelectorAll("dl")).toHaveLength(1);
+    await expectEvenRows(canvasElement);
+  },
+};
+
+/** The same in the footer of a hero, on its navy. */
+export const LinkedFooter: Story = { ...Linked, name: "Linked, footer", args: { variant: "footer" } };
+
 /** Under a hero the row is its footer: no band, the hero's rule above it. */
 export const Footer: Story = {
   args: { variant: "footer" },

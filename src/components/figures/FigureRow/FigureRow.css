@@ -14,13 +14,25 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--di-figure-min)), 1fr));
     gap: var(--di-gap-16) var(--di-figure-gap);
     margin: 0;
-    clip-path: inset(calc(-1 * var(--di-space-8)) calc(-1 * var(--di-space-8)) calc(-1 * var(--di-space-8)) 0);
+    /* Less than half the gap at the start, so a linked figure's tint shows whole and that rule does not. */
+    clip-path: inset(
+      calc(-1 * var(--di-gap-12)) calc(-1 * var(--di-gap-12)) calc(-1 * var(--di-gap-12)) calc(-1 * var(--di-gap-8))
+    );
   }
 
   .di-figure-list > .di-figure {
     margin-inline-start: calc(-0.5 * var(--di-figure-gap));
     padding-inline-start: calc(0.5 * var(--di-figure-gap));
     border-inline-start: 1px solid var(--di-rule);
+  }
+
+  /* The figure's box starts at the rule, half a gap before its words. */
+  .di-figure-list > .di-figure.is-linked {
+    --di-figure-reach-start: calc(0.5 * var(--di-figure-gap) + var(--di-figure-reach));
+  }
+
+  .di-figure-row.is-compact .di-figure.is-linked {
+    --di-figure-reach: calc(-1 * var(--di-gap-4));
   }
 
   .di-figure-row.is-compact.di-figure-row-strip {
@@ -34,8 +46,8 @@
   }
 
   .di-figure-row.is-compact .di-figure-value {
+    --di-figure-value-size: var(--di-font-size-400);
     font-family: var(--di-font-ui);
-    font-size: var(--di-font-size-400);
     font-weight: var(--di-weight-medium);
     letter-spacing: normal;
     line-height: var(--di-leading-snug);
