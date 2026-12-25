@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Globe, Server } from "lucide-react";
+import { Globe, RotateCw, Server } from "lucide-react";
 import {
   CellIcon,
   CellLead,
@@ -11,7 +11,12 @@ import {
   TableHead,
   TableIndex,
   TableRow,
+  TableSelectCell,
+  TableSelectColumn,
 } from "./DataTable";
+import { FilterBar, FilterBarItem } from "../../actions/FilterBar";
+import { Toolbar, ToolbarAction, ToolbarEnd, ToolbarSelection, ToolbarStatus } from "../../actions/Toolbar";
+import { SearchField } from "../../forms/text/SearchField";
 import { SealValue } from "../../status/SealValue";
 import { StatusPill } from "../../status/StatusPill";
 import { TextLink } from "../../text/TextLink";
@@ -206,6 +211,73 @@ export function SelectableSources() {
   );
 }
 
+/** A selection for a sample table: the rows chosen live in the story. */
+export function useChosen(keys: string[]) {
+  const [selected, onChange] = useState(() => new Set<string>());
+  return { keys, selected, onChange };
+}
+
+const enrolled = ["ws-01", "ws-02", "ws-03", "ws-04", "ws-05"].map((name, i) => ({
+  name,
+  owner: ["Nora Feld", "Jon Arlt", "Mira Kern", "Tariq Haddad", "Jonas Wirt"][i],
+  seen: ["4 min ago", "2 h ago", "yesterday", "12 min ago", "3 days ago"][i],
+  foreign: name === "ws-03",
+}));
+
+/** Devices to choose for an action, with the bar that takes the filter's place and the row an open pane shows. */
+export function SelectingDevices() {
+  const chosen = useChosen(enrolled.map((d) => d.name));
+  const [open, setOpen] = useState("ws-05");
+  const foreign = (name: string) => enrolled.some((d) => d.name === name && d.foreign);
+  return (
+    <DataTable caption="Devices" indexed={false} narrow="stack" selection={{ ...chosen, isDisabled: foreign }}>
+      {chosen.selected.size > 0 ? (
+        <Toolbar label="Actions on the selected devices">
+          <ToolbarStatus>{chosen.selected.size} selected</ToolbarStatus>
+          <ToolbarSelection clearLabel="Clear" onClear={() => chosen.onChange(new Set())} />
+          <ToolbarEnd>
+            <ToolbarAction icon={<RotateCw aria-hidden />} label="Restart" />
+          </ToolbarEnd>
+        </Toolbar>
+      ) : (
+        <FilterBar label="Filter devices" filtersLabel="Filters" countUnit="set" closeLabel="Close" doneLabel="Done">
+          <FilterBarItem name="search" keep grow>
+            {() => <SearchField id="selecting-search" label="Search devices" placeholder="Name or owner" />}
+          </FilterBarItem>
+        </FilterBar>
+      )}
+      <TableHead>
+        <TableSelectColumn label="Select every device on this page" />
+        <TableColumn width="fill" pinned>
+          Name
+        </TableColumn>
+        <TableColumn>Owner</TableColumn>
+        <TableColumn align="end">Last seen</TableColumn>
+      </TableHead>
+      <TableBody>
+        {enrolled.map((d) => (
+          <TableRow key={d.name} active={d.name === open} onSelect={() => setOpen(d.name)}>
+            <TableSelectCell
+              rowKey={d.name}
+              label={`Select ${d.name}`}
+              title={d.foreign ? "Enrolled by another organization" : undefined}
+            />
+            <TableCell>
+              <TextLink plain aria-pressed={d.name === open} onClick={() => setOpen(d.name)}>
+                {d.name}
+              </TextLink>
+            </TableCell>
+            <TableCell label="Owner">{d.owner}</TableCell>
+            <TableCell label="Last seen" align="end">
+              {d.seen}
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </DataTable>
+  );
+}
+
 export const people = [
   { id: "nora", name: "Nora Feld", email: "nora.feld@data-insights.ai", role: "operator" },
   { id: "jon", name: "Jon Arlt", email: "jon.arlt@data-insights.ai", role: "auditor" },
@@ -234,6 +306,18 @@ export const events = [
     text: "registry.example.org sealed manifest 7f3a99e0.",
   },
 ] as const;
+
+/** Names and states longer than the card that holds them. */
+export const stackedDevices = [
+  { name: "ws-01.example.com", licensed: false, status: "Running", owner: "Nora Feld" },
+  { name: "ws-finance-014.corp.example.com", licensed: true, status: "Running", owner: "" },
+  {
+    name: "a-device-with-a-name-longer-than-the-card-that-holds-it.corp.example.com",
+    licensed: true,
+    status: "Reading files, 39% of 306.2 MB, with the rest following within the hour",
+    owner: "",
+  },
+];
 
 export const devices = [
   {

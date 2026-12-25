@@ -80,7 +80,10 @@ export {
   TableRow,
   TableEmpty,
   TableGroupRow,
+  TableSelectCell,
+  TableSelectColumn,
 } from "./components/tables/DataTable";
+export type { RowSelection, TableSelection } from "./components/tables/DataTable";
 export { DetailSection, DetailSectionActions, DetailSectionForm } from "./components/layout/page/DetailSection";
 export { DiffMark } from "./components/text/blocks/DiffMark";
 export { Entry, EntryDetail, EntryEnd, EntryList } from "./components/layout/arrange/EntryList";

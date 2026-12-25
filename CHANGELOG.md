@@ -4,6 +4,17 @@ Each release, newest first: what changed and what a product has to do to take it
 
 ## Unreleased
 
+- `DataTable`, `InfiniteTable`, `CursorTable`: rows are chosen for an action with `selection`, `TableSelectColumn` and `TableSelectCell` (types `TableSelection`, `RowSelection`). The head's box says all, some or none; Shift with a click or the space bar takes a range; the box's whole cell is its target, 44px on a touch screen, and never opens the row; Up and Down move from box to box; clearing from the selection bar hands the focus to the head's box. On a phone the box leads the card and the head's box shows its label. A product that placed a `Checkbox` in a `TableCell` by hand replaces it:
+
+  ```jsx
+  <DataTable caption="Devices" indexed={false} selection={{ keys: devices.map((d) => d.id), selected, onChange: setSelected }}>
+    <TableHead>
+      <TableSelectColumn label="Select every device on this page" />
+      …
+    <TableRow key={d.id}>
+      <TableSelectCell rowKey={d.id} label={`Select ${d.name}`} />
+  ```
+
 - `./checks`: on a phone the way back of `PageSections` is the page's frame and may stand on the bare ground. A product that added `.di-page-sections-back` to `GROUND` itself takes that out.
 
 ## 0.67.0

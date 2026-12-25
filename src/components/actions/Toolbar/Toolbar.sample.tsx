@@ -1,10 +1,19 @@
 import { Download, Ellipsis, RotateCw } from "lucide-react";
 import { useRef, useState } from "react";
 import { Button } from "../Button";
-import { Checkbox } from "../../forms/choice/Checkbox";
 import { SearchField } from "../../forms/text/SearchField";
 import { FilterSelect } from "../../forms/select/FilterSelect";
-import { CellStack, DataTable, TableBody, TableCell, TableColumn, TableHead, TableRow } from "../../tables/DataTable";
+import {
+  CellStack,
+  DataTable,
+  TableBody,
+  TableCell,
+  TableColumn,
+  TableHead,
+  TableRow,
+  TableSelectCell,
+  TableSelectColumn,
+} from "../../tables/DataTable";
 import { useShortcut } from "../../../internal/useShortcut";
 import { FilterBar, FilterBarEnd, FilterBarItem } from "../FilterBar";
 import { Toolbar } from "./Toolbar";
@@ -154,20 +163,20 @@ export function MembersTable({
   onChoose?: (ids: string[]) => void;
 }) {
   return (
-    <DataTable caption={w.members} indexed={false} narrow="stack">
+    <DataTable
+      caption={w.members}
+      indexed={false}
+      narrow="stack"
+      selection={
+        chosen && {
+          keys: members.map((m) => m.id),
+          selected: new Set(chosen),
+          onChange: (selected) => onChoose?.([...selected]),
+        }
+      }
+    >
       <TableHead>
-        {chosen ? (
-          <TableColumn>
-            <Checkbox
-              id="tb-choose-all"
-              label={w.selectPage}
-              hideLabel
-              checked={chosen.length === members.length}
-              indeterminate={chosen.length > 0 && chosen.length < members.length}
-              onChange={(e) => onChoose?.(e.target.checked ? members.map((m) => m.id) : [])}
-            />
-          </TableColumn>
-        ) : null}
+        {chosen ? <TableSelectColumn label={w.selectPage} /> : null}
         <TableColumn width="fill" pinned>
           {w.name}
         </TableColumn>
@@ -177,19 +186,7 @@ export function MembersTable({
       <TableBody>
         {members.map((m) => (
           <TableRow key={m.id}>
-            {chosen ? (
-              <TableCell>
-                <Checkbox
-                  id={`tb-choose-${m.id}`}
-                  label={w.select(m.name)}
-                  hideLabel
-                  checked={chosen.includes(m.id)}
-                  onChange={(e) =>
-                    onChoose?.(e.target.checked ? [...chosen, m.id] : chosen.filter((id) => id !== m.id))
-                  }
-                />
-              </TableCell>
-            ) : null}
+            {chosen ? <TableSelectCell rowKey={m.id} label={w.select(m.name)} /> : null}
             <TableCell>
               <CellStack primary={m.name} secondary={m.email} prose />
             </TableCell>

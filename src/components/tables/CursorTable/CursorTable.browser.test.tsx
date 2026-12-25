@@ -4,7 +4,7 @@ import { flushSync } from "react-dom";
 import { useState } from "react";
 import "../../../styles/styles.css";
 import { Toolbar } from "../../actions/Toolbar";
-import { TableCell, TableColumn, TableHead, TableRow } from "../DataTable";
+import { TableCell, TableColumn, TableHead, TableRow, TableSelectCell, TableSelectColumn } from "../DataTable";
 import { CursorTable, CursorTableEmpty, CursorTableFailed, type CursorTableList } from "./CursorTable";
 
 let root: Root | undefined;
@@ -137,4 +137,31 @@ test("the search of a list keeps its words and the focus while a new query loads
     expect(field.value).toBe("key");
   }
   expect(host.textContent).not.toContain("Loading keys");
+});
+
+test("the head's box chooses the entries, not the separators between them", () => {
+  let chosen = new Set<string>();
+  const host = render(
+    <CursorTable
+      caption="Keys"
+      list={list({ items: ["key-1", "older", "key-2"] })}
+      rowKey={(id) => id}
+      isEntry={(id) => id !== "older"}
+      labels={{ loading: "", loadingMore: "", retry: "", newEntries: () => "", footer: () => "" }}
+      selection={{ selected: chosen, onChange: (next) => (chosen = next) }}
+      row={(id, { key, ...place }) => (
+        <TableRow key={key} {...place}>
+          {id === "older" ? null : <TableSelectCell rowKey={id} label={`Select ${id}`} />}
+          <TableCell colSpan={id === "older" ? "all" : undefined}>{id}</TableCell>
+        </TableRow>
+      )}
+    >
+      <TableHead>
+        <TableSelectColumn label="Select every key" />
+        <TableColumn>Key</TableColumn>
+      </TableHead>
+    </CursorTable>,
+  );
+  host.querySelector<HTMLInputElement>("thead input")!.click();
+  expect([...chosen]).toEqual(["key-1", "key-2"]);
 });

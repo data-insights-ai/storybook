@@ -38,6 +38,12 @@
     background: var(--di-table-head-bg);
   }
 
+  /* The selection bar takes the filter bar's place at its height here too, so choosing a row moves none. */
+  .di-table-toolbar > .di-toolbar.is-list {
+    min-height: var(--di-field-height);
+    padding-block: 0;
+  }
+
   /* Inside the frame the filter bar takes the frame's inset and ground, not a sticky bar's own. */
   .di-table-toolbar > .di-filter-bar {
     min-height: 0;
@@ -463,6 +469,53 @@
   }
 
   /*
+   * The selection column: the box alone, in the ordinal's place, the cell its
+   * target. Beside the box it keeps the ring's reach; on a touch screen it is
+   * the 44px target wide, so the box's hit area is neither cut at the frame's
+   * edge nor laid over the name.
+   */
+  .di-table-wrap {
+    --di-table-select-edge: var(--di-table-edge);
+    --di-table-select-end: var(--di-focus-ring-reach);
+    /* From a stacked row's box to its words. */
+    --di-table-select-gap: var(--di-gap-12);
+  }
+
+  @media (pointer: coarse) {
+    .di-table-wrap {
+      --di-table-select-end: max(
+        var(--di-focus-ring-reach),
+        calc(var(--di-target) - var(--di-choice-mark) - var(--di-table-edge))
+      );
+    }
+  }
+
+  .di-table :is(th, td).di-table-select:first-child {
+    width: calc(var(--di-table-select-edge) + var(--di-choice-mark) + var(--di-table-select-end));
+    padding-block: 0;
+    padding-inline: var(--di-table-select-edge) var(--di-table-select-end);
+    line-height: 0;
+  }
+
+  .di-table.is-measured .di-table-select {
+    overflow: visible;
+  }
+
+  .di-table-select:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  .di-table-select:hover .di-choice-input:not(:disabled) ~ .di-choice-box {
+    border-color: var(--di-text);
+  }
+
+  .di-table-group .di-table-select + th > .di-table-group-label {
+    inset-inline-start: calc(
+      var(--di-table-select-edge) + var(--di-choice-mark) + var(--di-table-select-end) + var(--di-gap-12)
+    );
+  }
+
+  /*
    * A framed register scrolls inside its own frame, its head held at the
    * frame's top and its footer under it, so the count stays in view.
    */
@@ -472,6 +525,8 @@
     overscroll-behavior: contain;
     /* A control the keyboard reaches stops clear of the held head. */
     scroll-padding-top: calc(var(--di-table-head-h) + var(--di-focus-ring-reach));
+    /* ... and of the footer under the frame; a scroll position is a whole pixel, so one more. */
+    scroll-padding-bottom: calc(var(--di-focus-ring-reach) + 1px);
   }
 
   /* ... and of the group row held under it. */
@@ -758,7 +813,7 @@
      * one text edge after it.
      */
     .di-table-wrap.is-stackable tbody tr:has(> :is(td, :where(th[scope="row"])):first-child input[type="checkbox"]) {
-      padding-inline-start: calc(var(--di-table-edge) + var(--di-choice-mark) + var(--di-gap-12));
+      padding-inline-start: calc(var(--di-table-select-edge) + var(--di-choice-mark) + var(--di-table-select-gap));
     }
 
     /* Placed at the edge itself: an index cell's own inset would push the box onto the text edge. */
@@ -766,7 +821,7 @@
       padding-inline: 0 !important;
       position: absolute;
       inset-block-start: var(--di-table-stack-pad);
-      inset-inline-start: var(--di-table-edge);
+      inset-inline-start: var(--di-table-select-edge);
       display: flex;
       align-items: center;
       height: var(--di-table-stack-line);
@@ -882,6 +937,32 @@
       padding-top: 0 !important;
     }
 
+    /* The head's box stands over the rows' boxes and says what it chooses, on the rows' text edge. */
+    .di-table-wrap.is-stackable thead tr:has(> .di-table-select) {
+      padding-inline-start: var(--di-table-select-edge);
+    }
+
+    .di-table-wrap.is-stackable .di-table thead th.di-table-select:first-child {
+      width: auto;
+      padding: 0;
+      line-height: inherit;
+      white-space: normal;
+    }
+
+    .di-table-wrap.is-stackable thead .di-table-select .di-choice {
+      gap: var(--di-table-select-gap);
+    }
+
+    .di-table-wrap.is-stackable thead .di-table-select .di-choice-text {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      overflow: visible;
+      clip: auto;
+      white-space: normal;
+    }
+
     /* A head that is read, not shown (below) takes no room over a group row that stays in view. */
     .di-table-wrap.is-stackable.has-sortbar .di-table:not(:has(thead input)),
     .di-table-wrap.is-stackable .di-table:not(:has(thead :is(.di-table-sort-btn, input))) {
@@ -918,9 +999,14 @@
     }
   }
 
-  /* The head that stays as the row of its controls is a finger's target tall. */
+  /* The head that stays as the row of its controls is a finger's target tall, and a box keeps its target clear of the frame's edge and the name. */
   @media (pointer: coarse) {
     @container di-table (max-width: 600px) {
+      .di-table-wrap.is-stackable .di-table {
+        --di-table-select-edge: max(var(--di-table-edge), calc((var(--di-target) - var(--di-choice-mark)) / 2));
+        --di-table-select-gap: max(var(--di-gap-12), calc((var(--di-target) - var(--di-choice-mark)) / 2));
+      }
+
       .di-table-wrap.is-stackable thead tr {
         min-height: var(--di-target);
       }

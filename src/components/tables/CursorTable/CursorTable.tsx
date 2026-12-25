@@ -3,7 +3,7 @@ import { FilterBar } from "../../actions/FilterBar";
 import { Toolbar } from "../../actions/Toolbar";
 import { Loading } from "../../feedback/Loading";
 import { Panel } from "../../layout/page/Panel";
-import { TableEmpty } from "../DataTable";
+import { TableEmpty, type TableSelection } from "../DataTable";
 import { InfiniteTable, whenOver, type InfiniteRowPlace, type LoadPage } from "../InfiniteTable";
 
 /** What a list read page by page from a server cursor tells the table. */
@@ -67,6 +67,7 @@ export function CursorTable<T>({
   narrow,
   estimateRowHeight,
   maxRows,
+  selection,
   children,
 }: {
   caption: string;
@@ -89,6 +90,8 @@ export function CursorTable<T>({
   narrow?: "scroll" | "stack";
   estimateRowHeight?: number;
   maxRows?: number;
+  /** The rows chosen for an action, as in `InfiniteTable`; a row that is not an entry is passed over. */
+  selection?: TableSelection;
   children: ReactNode;
 }) {
   const { items } = list;
@@ -126,6 +129,9 @@ export function CursorTable<T>({
       narrow={narrow}
       estimateRowHeight={estimateRowHeight}
       maxRows={maxRows}
+      selection={
+        selection && withoutSeparators(selection, isEntry ? items.filter((item) => !isEntry(item)) : [], rowKey)
+      }
       newEntriesLabel={(held) => labels.newEntries(entries(items.slice(0, held)))}
       footerLabel={(shown, more) => labels.footer(entries(items.slice(items.length - shown)), more)}
       loadingLabel={labels.loadingMore}
@@ -135,6 +141,13 @@ export function CursorTable<T>({
       {reading ? null : <TableEmpty message="">{standIn}</TableEmpty>}
     </InfiniteTable>
   );
+}
+
+/* The head's box and a range leave out a row that is not an entry. */
+function withoutSeparators<T>(selection: TableSelection, separators: T[], rowKey: (item: T) => string): TableSelection {
+  if (separators.length === 0) return selection;
+  const apart = new Set(separators.map(rowKey));
+  return { ...selection, isDisabled: (key) => apart.has(key) || (selection.isDisabled?.(key) ?? false) };
 }
 
 /*

@@ -21,6 +21,8 @@ import {
   TableHead,
   TableIndex,
   TableRow,
+  TableSelectCell,
+  TableSelectColumn,
 } from "./DataTable";
 
 let root: Root | undefined;
@@ -1288,4 +1290,112 @@ test("a measured grid with no room to give settles on scrolling, not on measurin
   await settle();
   watcher.disconnect();
   expect(changes).toBe(0);
+});
+
+const KEYS = ["r1", "r2", "r3", "r4", "r5"];
+
+function Selecting({ onOpen = () => {}, narrow }: { onOpen?: () => void; narrow?: "stack" }) {
+  const [selected, setSelected] = useState(() => new Set<string>());
+  const isDisabled = (key: string) => key === "r3";
+  return (
+    <DataTable
+      caption="Records"
+      indexed={false}
+      narrow={narrow}
+      selection={{ keys: KEYS, selected, onChange: setSelected, isDisabled }}
+    >
+      {selected.size > 0 ? (
+        <Toolbar label="Selected">
+          <button type="button" onClick={() => setSelected(new Set())}>
+            Clear
+          </button>
+        </Toolbar>
+      ) : null}
+      <TableHead>
+        <TableSelectColumn label="Select every record" />
+        <TableColumn>Record</TableColumn>
+      </TableHead>
+      <TableBody>
+        <TableGroupRow label="Today" />
+        {KEYS.map((key) => (
+          <TableRow key={key} onSelect={onOpen}>
+            <TableSelectCell rowKey={key} label={`Select ${key}`} />
+            <TableCell>
+              <a href={`#${key}`}>{key}</a>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </DataTable>
+  );
+}
+
+const box = (name: string) => page.getByRole("checkbox", { name }).element() as HTMLInputElement;
+const chosen = () => KEYS.filter((key) => box(`Select ${key}`).checked);
+
+test("the head's box says all, some or none, and passes over a row that cannot be chosen", async () => {
+  mount(<Selecting />);
+  const every = box("Select every record");
+  await userEvent.click(box("Select r1"));
+  expect([every.checked, every.indeterminate]).toEqual([false, true]);
+  await userEvent.click(every);
+  expect(chosen()).toEqual(["r1", "r2", "r4", "r5"]);
+  expect([every.checked, every.indeterminate]).toEqual([true, false]);
+  await userEvent.click(every);
+  expect(chosen()).toEqual([]);
+});
+
+test("Shift takes the rows from the one pressed last, by the pointer and by the space bar, and marks no text", async () => {
+  mount(<Selecting />);
+  await userEvent.click(box("Select r1"));
+  await userEvent.click(box("Select r4"), { modifiers: ["Shift"] });
+  expect(chosen()).toEqual(["r1", "r2", "r4"]);
+  expect(getSelection()!.toString()).toBe("");
+  box("Select r2").focus();
+  await userEvent.keyboard("{Shift>} {/Shift}");
+  expect(chosen()).toEqual(["r1"]);
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.activeElement, "a disabled box is passed over").toBe(box("Select r4"));
+  await userEvent.keyboard("{End}");
+  expect(document.activeElement).toBe(box("Select r5"));
+  await userEvent.keyboard("{Home}");
+  expect(document.activeElement).toBe(box("Select r1"));
+});
+
+test("a press beside a box, in its cell, is the box's and never opens the row", async () => {
+  let opened = 0;
+  mount(<Selecting onOpen={() => opened++} />);
+  const cell = (key: string) => page.elementLocator(box(`Select ${key}`).closest("td")!);
+  await userEvent.click(cell("r1"), { position: { x: 2, y: 2 } });
+  expect(chosen()).toEqual(["r1"]);
+  await userEvent.click(cell("r4"), { position: { x: 2, y: 2 }, modifiers: ["Shift"] });
+  expect(chosen()).toEqual(["r1", "r2", "r4"]);
+  await userEvent.click(cell("r3"), { position: { x: 2, y: 2 } });
+  expect(chosen()).toEqual(["r1", "r2", "r4"]);
+  expect(opened).toBe(0);
+  await userEvent.click(page.getByRole("cell", { name: "r1" }).nth(1), { position: { x: 200, y: 4 } });
+  expect(opened).toBe(1);
+});
+
+test("the focus of a selection bar that is gone goes on to the head's box; a focus elsewhere stays", async () => {
+  mount(<Selecting />);
+  await userEvent.click(box("Select r1"));
+  await userEvent.click(page.getByRole("button", { name: "Clear" }));
+  expect(document.activeElement).toBe(box("Select every record"));
+  await userEvent.click(box("Select r1"));
+  await userEvent.click(box("Select r1"));
+  expect(document.activeElement).toBe(box("Select r1"));
+});
+
+test("a group's label starts on the first data column's line past the selection column", async () => {
+  const host = mount(<Selecting />);
+  await frames();
+  const words = (el: Element) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getBoundingClientRect().left;
+  };
+  const name = words(host.querySelector('a[href="#r1"]')!);
+  expect(Math.abs(words(host.querySelector(".di-table-group-label")!) - name)).toBeLessThan(1);
+  expect(host.querySelector(".di-table-group .di-table-select")!.childElementCount).toBe(0);
 });
