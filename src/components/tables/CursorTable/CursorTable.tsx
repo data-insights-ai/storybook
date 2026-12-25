@@ -4,8 +4,7 @@ import { Toolbar } from "../../actions/Toolbar";
 import { Loading } from "../../feedback/Loading";
 import { Panel } from "../../layout/page/Panel";
 import { TableEmpty } from "../DataTable";
-import { InfiniteTable, type InfiniteRowPlace } from "../InfiniteTable";
-import { whenOver, type LoadPage } from "../InfiniteTable/nearEnd";
+import { InfiniteTable, whenOver, type InfiniteRowPlace, type LoadPage } from "../InfiniteTable";
 
 /** What a list read page by page from a server cursor tells the table. */
 export type CursorTableList<T> = {

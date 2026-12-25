@@ -373,6 +373,17 @@ describe.each([
   });
 });
 
+test("a page asked for that is never shown as loading and brings no row ends in the retry button", async () => {
+  await page.viewport(1280, 720);
+  let calls = 0;
+  const host = render(<Register ids={names("a", 0, 10)} hasMore loadingMore={false} onLoadMore={() => void calls++} />);
+  await expect.poll(() => calls).toBe(1);
+  await expect.poll(() => retry(host), { timeout: 5000 }).toBeDefined();
+  expect(calls).toBe(2);
+  retry(host)!.click();
+  expect(calls).toBe(3);
+});
+
 test("while a promised page is on its way, no other is asked for", async () => {
   await page.viewport(1280, 720);
   let calls = 0;
