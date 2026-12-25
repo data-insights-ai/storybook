@@ -597,6 +597,49 @@
     color: var(--di-text-muted);
   }
 
+  /*
+   * Lines that wrap at their own width. The width is asked for, not only
+   * capped: beside a filling column a wrapping cell would be squeezed to its
+   * longest word. Where the column is set already, the line fits into it.
+   */
+  .di-cell.is-wrapping > .di-cell-secondary {
+    width: max-content;
+    max-width: var(--di-cell-secondary-width);
+    overflow-wrap: break-word;
+    white-space: normal;
+    text-wrap: pretty;
+  }
+
+  /* A badge shares the value's line while it fits; the pair asks for its width like the lines above. */
+  .di-cell-primary.has-badge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--di-gap-4) var(--di-gap-8);
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .di-table .is-fill .di-cell.is-wrapping > .di-cell-secondary,
+  .di-table.is-measured .di-cell.is-wrapping > .di-cell-secondary,
+  .di-table .is-fill .di-cell-primary.has-badge {
+    width: auto;
+  }
+
+  .di-cell-value {
+    min-width: 0;
+  }
+
+  .di-cell-badge {
+    display: inline-flex;
+    max-width: 100%;
+  }
+
+  .di-table .is-end .di-cell > :is(.has-badge, .di-cell-secondary) {
+    align-self: flex-end;
+    justify-content: flex-end;
+  }
+
   .di-cell-lead {
     display: flex;
     align-items: center;
@@ -781,6 +824,13 @@
 
     .di-table-wrap.is-stackable :is(td, :where(th[scope="row"])).is-pin-last .di-cell-primary {
       line-height: var(--di-table-stack-line);
+    }
+
+    /* In a card the words start at the text edge and wrap with the card. */
+    .di-table-wrap.is-stackable .di-cell > :is(.has-badge, .di-cell-secondary) {
+      align-self: auto;
+      justify-content: flex-start;
+      width: auto;
     }
 
     /* A pill and the words beside it share the line while they fit; neither squeezes the other into a column. */

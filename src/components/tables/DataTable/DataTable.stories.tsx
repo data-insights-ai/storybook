@@ -7,6 +7,7 @@ import { FilterBar, FilterBarItem } from "../../actions/FilterBar";
 import { Toolbar } from "../../actions/Toolbar";
 import { FilterSelect } from "../../forms/select/FilterSelect";
 import {
+  CellBadge,
   CellIcon,
   CellLead,
   CellStack,
@@ -28,6 +29,7 @@ import { LevelMeter } from "../../status/LevelMeter";
 import { Pagination } from "../../navigation/Pagination";
 import { SearchField } from "../../forms/text/SearchField";
 import { Select } from "../../forms/select/Select";
+import { Badge } from "../../status/Badge";
 import { SealValue } from "../../status/SealValue";
 import { StatusPill } from "../../status/StatusPill";
 import { TextLink } from "../../text/TextLink";
@@ -40,6 +42,7 @@ import {
   people,
   events,
   devices,
+  rules,
   stackedDevices,
   useChosen,
 } from "./DataTable.sample";
@@ -1077,6 +1080,63 @@ export const CellLines: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("100 × 25 = 2,500 seats")).toHaveClass("di-cell-secondary");
     await expect(canvas.getByText("Total €990,000.00 per year")).toHaveClass("di-cell-secondary");
+  },
+};
+
+/**
+ * A description under the name wraps at `secondaryWidth` instead of widening
+ * its column, and a `CellBadge` stands beside the name, on the next line where
+ * it does not fit.
+ */
+export const CellDescriptions: Story = {
+  args: { caption: "Rules", indexed: false, narrow: "stack" },
+  render: (args) => (
+    <DataTable {...args}>
+      <TableHead>
+        <TableColumn pinned>Rule</TableColumn>
+        <TableColumn width="fill">Coverage</TableColumn>
+        <TableColumn align="end">Last hit</TableColumn>
+      </TableHead>
+      <TableBody>
+        {rules.map((rule) => (
+          <TableRow key={rule.name}>
+            <TableCell>
+              <CellStack secondary={rule.description} secondaryWidth="20rem" prose>
+                <TextLink plain href="#">
+                  {rule.name}
+                </TextLink>
+                {rule.badge ? (
+                  <CellBadge>
+                    <Badge tone="quiet" track="prose">
+                      {rule.badge}
+                    </Badge>
+                  </CellBadge>
+                ) : null}
+              </CellStack>
+            </TableCell>
+            <TableCell label="Coverage">
+              <LevelMeter label={`Coverage of ${rule.name}`} value={rule.coverage} valueText={`${rule.coverage}%`} />
+            </TableCell>
+            <TableCell label="Last hit" align="end">
+              <CellStack primary={rule.hit} secondary={rule.by} secondaryWidth="10rem" prose />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </DataTable>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lines = canvas.getByText(rules[0].description);
+    await expect(lines.getBoundingClientRect().width).toBeLessThanOrEqual(321);
+    await expect(lines.getBoundingClientRect().height).toBeGreaterThan(parseFloat(getComputedStyle(lines).lineHeight));
+    const frame = canvasElement.querySelector(".di-table-scroll")!;
+    await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth + 1);
+    if (window.innerWidth < 600) return;
+    const name = canvas.getByRole("link", { name: rules[0].name }).getBoundingClientRect();
+    const badge = canvas.getByText("new").getBoundingClientRect();
+    await expect(badge.left).toBeGreaterThan(name.right);
+    await expect(badge.top).toBeLessThan(name.bottom);
   },
 };
 

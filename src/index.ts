@@ -67,6 +67,7 @@ export { CoverageMatrix, CoverageMatrixLegend } from "./components/charts/Covera
 export { Dialog, DialogFooter, type DialogProps } from "./components/overlays/Dialog";
 export type { CoverageMatrixColumn, CoverageMatrixMark, CoverageMatrixTone } from "./components/charts/CoverageMatrix";
 export {
+  CellBadge,
   CellIcon,
   CellLead,
   CellStack,

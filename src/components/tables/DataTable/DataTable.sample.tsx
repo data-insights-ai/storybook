@@ -337,3 +337,23 @@ export const devices = [
     source: "Directory",
   },
 ] as const;
+
+/** Rules with a description too long for one line of a table. */
+export const rules = [
+  {
+    name: "Sign-in from a new country",
+    badge: "new",
+    description: "Raised when an account signs in from a country it has not used in the last ninety days.",
+    coverage: 92,
+    hit: "4 min ago",
+    by: "Nora Feld, on a laptop enrolled this week",
+  },
+  {
+    name: "Clock drift on a gateway",
+    badge: "",
+    description: "Raised when a gateway's clock runs more than two seconds off.",
+    coverage: 40,
+    hit: "yesterday",
+    by: "edge-gw-01",
+  },
+];
