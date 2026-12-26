@@ -11,7 +11,9 @@ import { StatusPill } from "../../status/StatusPill";
 import { Tag, TagList } from "../../status/Tag";
 import {
   CellIcon,
+  CellBadge,
   CellLead,
+  CellSecondary,
   CellStack,
   DataTable,
   TableBody,
@@ -21,6 +23,8 @@ import {
   TableHead,
   TableIndex,
   TableRow,
+  TableSelectCell,
+  TableSelectColumn,
 } from "./DataTable";
 
 let root: Root | undefined;
@@ -1289,3 +1293,220 @@ test("a measured grid with no room to give settles on scrolling, not on measurin
   watcher.disconnect();
   expect(changes).toBe(0);
 });
+
+const KEYS = ["r1", "r2", "r3", "r4", "r5"];
+
+function Selecting({ onOpen = () => {}, narrow }: { onOpen?: () => void; narrow?: "stack" }) {
+  const [selected, setSelected] = useState(() => new Set<string>());
+  const isDisabled = (key: string) => key === "r3";
+  return (
+    <DataTable
+      caption="Records"
+      indexed={false}
+      narrow={narrow}
+      selection={{ keys: KEYS, selected, onChange: setSelected, isDisabled }}
+    >
+      {selected.size > 0 ? (
+        <Toolbar label="Selected">
+          <button type="button" onClick={() => setSelected(new Set())}>
+            Clear
+          </button>
+        </Toolbar>
+      ) : null}
+      <TableHead>
+        <TableSelectColumn label="Select every record" />
+        <TableColumn>Record</TableColumn>
+      </TableHead>
+      <TableBody>
+        <TableGroupRow label="Today" />
+        {KEYS.map((key) => (
+          <TableRow key={key} onSelect={onOpen}>
+            <TableSelectCell rowKey={key} label={`Select ${key}`} />
+            <TableCell>
+              <a href={`#${key}`}>{key}</a>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </DataTable>
+  );
+}
+
+const box = (name: string) => page.getByRole("checkbox", { name }).element() as HTMLInputElement;
+const chosen = () => KEYS.filter((key) => box(`Select ${key}`).checked);
+
+test("the head's box says all, some or none, and passes over a row that cannot be chosen", async () => {
+  mount(<Selecting />);
+  const every = box("Select every record");
+  await userEvent.click(box("Select r1"));
+  expect([every.checked, every.indeterminate]).toEqual([false, true]);
+  await userEvent.click(every);
+  expect(chosen()).toEqual(["r1", "r2", "r4", "r5"]);
+  expect([every.checked, every.indeterminate]).toEqual([true, false]);
+  await userEvent.click(every);
+  expect(chosen()).toEqual([]);
+});
+
+test("Shift takes the rows from the one pressed last, by the pointer and by the space bar, and marks no text", async () => {
+  mount(<Selecting />);
+  await userEvent.click(box("Select r1"));
+  await userEvent.click(box("Select r4"), { modifiers: ["Shift"] });
+  expect(chosen()).toEqual(["r1", "r2", "r4"]);
+  expect(getSelection()!.toString()).toBe("");
+  box("Select r2").focus();
+  await userEvent.keyboard("{Shift>} {/Shift}");
+  expect(chosen()).toEqual(["r1"]);
+  await userEvent.keyboard("{ArrowDown}");
+  expect(document.activeElement, "a disabled box is passed over").toBe(box("Select r4"));
+  await userEvent.keyboard("{End}");
+  expect(document.activeElement).toBe(box("Select r5"));
+  await userEvent.keyboard("{Home}");
+  expect(document.activeElement).toBe(box("Select r1"));
+});
+
+test("a press beside a box, in its cell, is the box's and never opens the row", async () => {
+  let opened = 0;
+  mount(<Selecting onOpen={() => opened++} />);
+  const cell = (key: string) => page.elementLocator(box(`Select ${key}`).closest("td")!);
+  await userEvent.click(cell("r1"), { position: { x: 2, y: 2 } });
+  expect(chosen()).toEqual(["r1"]);
+  await userEvent.click(cell("r4"), { position: { x: 2, y: 2 }, modifiers: ["Shift"] });
+  expect(chosen()).toEqual(["r1", "r2", "r4"]);
+  await userEvent.click(cell("r3"), { position: { x: 2, y: 2 } });
+  expect(chosen()).toEqual(["r1", "r2", "r4"]);
+  expect(opened).toBe(0);
+  await userEvent.click(page.getByRole("cell", { name: "r1" }).nth(1), { position: { x: 200, y: 4 } });
+  expect(opened).toBe(1);
+});
+
+test("the focus of a selection bar that is gone goes on to the head's box; a focus elsewhere stays", async () => {
+  mount(<Selecting />);
+  await userEvent.click(box("Select r1"));
+  await userEvent.click(page.getByRole("button", { name: "Clear" }));
+  expect(document.activeElement).toBe(box("Select every record"));
+  await userEvent.click(box("Select r1"));
+  await userEvent.click(box("Select r1"));
+  expect(document.activeElement).toBe(box("Select r1"));
+});
+
+test("a group's label starts on the first data column's line past the selection column", async () => {
+  const host = mount(<Selecting />);
+  await frames();
+  const words = (el: Element) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return range.getBoundingClientRect().left;
+  };
+  const name = words(host.querySelector('a[href="#r1"]')!);
+  expect(Math.abs(words(host.querySelector(".di-table-group-label")!) - name)).toBeLessThan(1);
+  expect(host.querySelector(".di-table-group .di-table-select")!.childElementCount).toBe(0);
+});
+
+const longName = "a-collector-in-the-second-data-centre-whose-name-its-owner-wrote-out-in-full.example.com";
+
+function WideSelecting({
+  layout,
+  name,
+  rem,
+  cut,
+}: {
+  layout: "auto" | "measured";
+  name: string;
+  rem: boolean;
+  cut: string;
+}) {
+  return (
+    <DataTable
+      caption="Hosts"
+      indexed={false}
+      layout={layout}
+      selection={{ keys: KEYS, selected: new Set(), onChange: () => {} }}
+    >
+      <TableHead>
+        <TableSelectColumn label={`Select every host on this page, ${longName} and the others among them`} />
+        <TableColumn width={rem ? "20rem" : name === "fill" ? "fill" : "auto"}>Host</TableColumn>
+        {wideHeads.map((head) => (
+          <TableColumn key={head} width={rem ? "12rem" : "auto"}>
+            {head}
+          </TableColumn>
+        ))}
+      </TableHead>
+      <TableBody>
+        {KEYS.map((key) => (
+          <TableRow key={key}>
+            <TableSelectCell rowKey={key} label={`Select ${key}, ${longName}`} />
+            <TableCell>{name === "fill" ? longName.replaceAll("-", " ") : longName}</TableCell>
+            {wideHeads.map((head) => (
+              <TableCell key={head}>{cut}</TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </DataTable>
+  );
+}
+
+for (const layout of ["auto", "measured"] as const)
+  for (const name of ["fill", "auto", "rem"])
+    test(`the selection column keeps its own width where the columns do not fit (${layout}, ${name})`, async () => {
+      const selectWidths = (host: HTMLElement) =>
+        [...host.querySelectorAll(".di-table-select")].map((cell) => cell.getBoundingClientRect().width);
+      const alone = Math.max(...selectWidths(mount(<Selecting />)));
+      root!.unmount();
+      document.body.replaceChildren();
+      for (const width of ["320px", "480px", "700px", "1000px", "1800px"]) {
+        const show = (cut: string) =>
+          mount(<WideSelecting layout={layout} name={name} rem={name === "rem"} cut={cut} />, width);
+        const host = show("edge");
+        await frames();
+        await frames();
+        expect.soft(Math.max(...selectWidths(host)), `${width}, short`).toBeLessThanOrEqual(Math.ceil(alone));
+        show("a value that arrives later and is a good deal longer");
+        await frames();
+        await frames();
+        expect.soft(Math.max(...selectWidths(host)), `${width}, long`).toBeLessThanOrEqual(Math.ceil(alone));
+        root!.unmount();
+        document.body.replaceChildren();
+      }
+    });
+
+for (const layout of ["auto", "measured"] as const)
+  test(`a value wraps at its own width, a name without a space and one beside a badge too (${layout})`, async () => {
+    const host = mount(
+      <DataTable caption="Hosts" indexed={false} layout={layout}>
+        <TableHead>
+          <TableColumn>Host</TableColumn>
+          <TableColumn align="end">Owner</TableColumn>
+          <TableColumn width="fill">Role</TableColumn>
+        </TableHead>
+        <TableBody>
+          <TableRow>
+            <TableCell>
+              <CellStack primary={longName} primaryWidth="12rem" secondary={["one"]}>
+                <CellBadge>new</CellBadge>
+                <CellSecondary>
+                  <span dir="auto">two</span>
+                </CellSecondary>
+              </CellStack>
+            </TableCell>
+            <TableCell align="end">
+              <CellStack primary="A team with a rather long name" primaryWidth="8rem" />
+            </TableCell>
+            <TableCell>Gateway</TableCell>
+          </TableRow>
+        </TableBody>
+      </DataTable>,
+      "1000px",
+    );
+    await frames();
+    const [name, owner] = host.querySelectorAll<HTMLElement>(".di-cell-value");
+    expect(name.getBoundingClientRect().width).toBeLessThanOrEqual(192);
+    expect(name.getBoundingClientRect().width).toBeGreaterThan(150);
+    expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth);
+    expect(owner.getBoundingClientRect().width).toBeLessThanOrEqual(128);
+    const cell = owner.closest("td")!;
+    const edge = cell.getBoundingClientRect().right - parseFloat(getComputedStyle(cell).paddingRight);
+    expect(Math.abs(owner.getBoundingClientRect().right - edge)).toBeLessThan(1);
+    const lines = [...host.querySelectorAll(".di-cell")[0].querySelectorAll(".di-cell-secondary")];
+    expect(lines.map((line) => line.textContent)).toEqual(["one", "two"]);
+  });

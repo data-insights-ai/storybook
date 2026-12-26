@@ -7,8 +7,10 @@ import { FilterBar, FilterBarItem } from "../../actions/FilterBar";
 import { Toolbar } from "../../actions/Toolbar";
 import { FilterSelect } from "../../forms/select/FilterSelect";
 import {
+  CellBadge,
   CellIcon,
   CellLead,
+  CellSecondary,
   CellStack,
   DataTable,
   TableBody,
@@ -20,17 +22,32 @@ import {
   TableHead,
   TableIndex,
   TableRow,
+  TableSelectCell,
+  TableSelectColumn,
 } from "./DataTable";
 import { Panel, PanelActions, PanelFooter, PanelLead } from "../../layout/page/Panel";
 import { LevelMeter } from "../../status/LevelMeter";
 import { Pagination } from "../../navigation/Pagination";
-import { Checkbox } from "../../forms/choice/Checkbox";
 import { SearchField } from "../../forms/text/SearchField";
 import { Select } from "../../forms/select/Select";
+import { Badge } from "../../status/Badge";
 import { SealValue } from "../../status/SealValue";
 import { StatusPill } from "../../status/StatusPill";
 import { TextLink } from "../../text/TextLink";
-import { sources, SourceRows, SortableSources, SelectableSources, people, events, devices } from "./DataTable.sample";
+import {
+  sources,
+  SourceRows,
+  SortableSources,
+  SelectableSources,
+  SelectingDevices,
+  people,
+  events,
+  devices,
+  notes,
+  rules,
+  stackedDevices,
+  useChosen,
+} from "./DataTable.sample";
 
 const meta = {
   title: "Tables/DataTable",
@@ -804,58 +821,92 @@ export const Stacked: Story = {
  */
 export const StackedWithSelection: Story = {
   args: { caption: "Devices", indexed: false, narrow: "stack" },
-  render: (args) => (
-    <div style={{ maxWidth: 360 }}>
-      <DataTable {...args}>
-        <TableHead>
-          <TableColumn>
-            <span className="di-sr">Select</span>
-          </TableColumn>
-          <TableColumn pinned>Name</TableColumn>
-          <TableColumn>Status</TableColumn>
-          <TableColumn>Owner</TableColumn>
-        </TableHead>
-        <TableBody>
-          {[
-            { name: "ws-01.example.com", licensed: false, status: "Running", owner: "Nora Feld" },
-            { name: "ws-finance-014.corp.example.com", licensed: true, status: "Running", owner: "" },
-            {
-              name: "a-device-with-a-name-longer-than-the-card-that-holds-it.corp.example.com",
-              licensed: true,
-              status: "Reading files, 39% of 306.2 MB, with the rest following within the hour",
-              owner: "",
-            },
-          ].map((d) => (
-            <TableRow key={d.name}>
-              <TableCell>
-                <Checkbox id={`stacked-${d.name}`} label={`Select ${d.name}`} hideLabel />
-              </TableCell>
-              <TableCell pinned>
-                <CellLead>
-                  <CellIcon>
-                    <Server aria-hidden />
-                  </CellIcon>
-                  <TextLink href="#">{d.name}</TextLink>
-                  {d.licensed && (
-                    <StatusPill tone="recorded" dot={false}>
-                      Licensed
-                    </StatusPill>
-                  )}
-                </CellLead>
-              </TableCell>
-              <TableCell label="Status">
-                <StatusPill tone="neutral">{d.status}</StatusPill>
-              </TableCell>
-              <TableCell label="Owner">{d.owner || null}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </DataTable>
-    </div>
-  ),
+  render: function Stacked(args) {
+    const selection = useChosen(stackedDevices.map((d) => d.name));
+    return (
+      <div style={{ maxWidth: 360 }}>
+        <DataTable {...args} selection={selection}>
+          <TableHead>
+            <TableSelectColumn label="Select every device" />
+            <TableColumn pinned>Name</TableColumn>
+            <TableColumn>Status</TableColumn>
+            <TableColumn>Owner</TableColumn>
+          </TableHead>
+          <TableBody>
+            {stackedDevices.map((d) => (
+              <TableRow key={d.name}>
+                <TableSelectCell rowKey={d.name} label={`Select ${d.name}`} />
+                <TableCell pinned>
+                  <CellLead>
+                    <CellIcon>
+                      <Server aria-hidden />
+                    </CellIcon>
+                    <TextLink href="#">{d.name}</TextLink>
+                    {d.licensed && (
+                      <StatusPill tone="recorded" dot={false}>
+                        Licensed
+                      </StatusPill>
+                    )}
+                  </CellLead>
+                </TableCell>
+                <TableCell label="Status">
+                  <StatusPill tone="neutral">{d.status}</StatusPill>
+                </TableCell>
+                <TableCell label="Owner">{d.owner || null}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </DataTable>
+      </div>
+    );
+  },
   play: async ({ canvasElement }) => {
     const frame = canvasElement.querySelector(".di-table-scroll")!;
     await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth);
+    const canvas = within(canvasElement);
+    const every = canvas.getByText("Select every device");
+    await expect(every.getBoundingClientRect().width).toBeGreaterThan(80);
+    const words = canvas.getByText("Nora Feld").getBoundingClientRect();
+    await expect(Math.abs(every.getBoundingClientRect().left - words.left)).toBeLessThan(1);
+    await userEvent.click(every);
+    await expect(canvas.getByRole("checkbox", { name: "Select ws-01.example.com" })).toBeChecked();
+  },
+};
+
+/**
+ * Rows chosen for an action. The head's box says whether all, some or none
+ * are, and takes every row; Shift with a click or the space bar takes the
+ * rows from the one pressed last. The selection bar stands in the filter
+ * bar's place while a row is chosen and says how many are; Escape or Clear
+ * ends the selection. A press beside a box, still in its cell, is the box's
+ * and never opens the row; elsewhere the row opens its pane, which the tint
+ * and the edge mark. A row that cannot be chosen says why.
+ */
+export const Selecting: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => <SelectingDevices />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = (name: string) => canvas.getByRole<HTMLInputElement>("checkbox", { name });
+    const every = box("Select every device on this page");
+    const bar = () => canvasElement.querySelector(".di-table-toolbar")!.getBoundingClientRect().height;
+    const filtering = bar();
+    const user = userEvent.setup();
+    await user.click(box("Select ws-01"));
+    await expect(every).toBePartiallyChecked();
+    await expect(Math.abs(bar() - filtering)).toBeLessThanOrEqual(1);
+    await user.keyboard("{Shift>}");
+    await user.click(box("Select ws-04").closest("td")!);
+    await user.keyboard("{/Shift}");
+    await expect(canvas.getByText("3 selected")).toBeVisible();
+    await expect(box("Select ws-02")).toBeChecked();
+    await expect(box("Select ws-03")).not.toBeChecked();
+    await expect(canvasElement.querySelector("tr.is-active")).toHaveTextContent("ws-05");
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+    await waitFor(() => expect(every).toHaveFocus());
+    await userEvent.click(box("Select ws-02"));
+    await userEvent.click(box("Select ws-04"));
+    await expect(canvas.getByText("2 selected")).toBeVisible();
   },
 };
 
@@ -922,46 +973,45 @@ export const PinnedAndLabelled: Story = {
  */
 export const ScrollingSideways: Story = {
   args: { caption: "Devices", indexed: false },
-  render: (args) => (
-    <div style={{ display: "grid", gap: 24, maxWidth: 360 }}>
-      {(["ltr", "rtl"] as const).map((dir) => (
-        <Panel key={dir} title={dir === "ltr" ? "Devices" : "Devices, right to left"} padded={false}>
-          <div dir={dir}>
-            <DataTable {...args} caption={`${args.caption}, ${dir}`}>
-              <TableHead>
-                <TableColumn>
-                  <Checkbox id={`devices-all-${dir}`} label="Select every device" hideLabel />
-                </TableColumn>
-                <TableColumn>Name</TableColumn>
-                <TableColumn>Criticality</TableColumn>
-                <TableColumn>Owner</TableColumn>
-                <TableColumn>Last seen</TableColumn>
-                <TableColumn>Source</TableColumn>
-              </TableHead>
-              <TableBody>
-                {devices.map((d) => (
-                  <TableRow key={d.name}>
-                    <TableCell>
-                      <Checkbox id={`device-${dir}-${d.name}`} label={`Select ${d.name}`} hideLabel />
-                    </TableCell>
-                    <TableCell>
-                      <TextLink href="#">{d.name}</TextLink>
-                    </TableCell>
-                    <TableCell>
-                      <StatusPill tone={d.criticality === "High" ? "danger" : "ok"}>{d.criticality}</StatusPill>
-                    </TableCell>
-                    <TableCell>{d.owner}</TableCell>
-                    <TableCell mono>{d.seen}</TableCell>
-                    <TableCell>{d.source}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </DataTable>
-          </div>
-        </Panel>
-      ))}
-    </div>
-  ),
+  render: function Sideways(args) {
+    const selection = useChosen(devices.map((d) => d.name));
+    return (
+      <div style={{ display: "grid", gap: 24, maxWidth: 360 }}>
+        {(["ltr", "rtl"] as const).map((dir) => (
+          <Panel key={dir} title={dir === "ltr" ? "Devices" : "Devices, right to left"} padded={false}>
+            <div dir={dir}>
+              <DataTable {...args} caption={`${args.caption}, ${dir}`} selection={selection}>
+                <TableHead>
+                  <TableSelectColumn label="Select every device" />
+                  <TableColumn>Name</TableColumn>
+                  <TableColumn>Criticality</TableColumn>
+                  <TableColumn>Owner</TableColumn>
+                  <TableColumn>Last seen</TableColumn>
+                  <TableColumn>Source</TableColumn>
+                </TableHead>
+                <TableBody>
+                  {devices.map((d) => (
+                    <TableRow key={d.name}>
+                      <TableSelectCell rowKey={d.name} label={`Select ${d.name}`} />
+                      <TableCell>
+                        <TextLink href="#">{d.name}</TextLink>
+                      </TableCell>
+                      <TableCell>
+                        <StatusPill tone={d.criticality === "High" ? "danger" : "ok"}>{d.criticality}</StatusPill>
+                      </TableCell>
+                      <TableCell>{d.owner}</TableCell>
+                      <TableCell mono>{d.seen}</TableCell>
+                      <TableCell>{d.source}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </DataTable>
+            </div>
+          </Panel>
+        ))}
+      </div>
+    );
+  },
   play: async ({ canvasElement }) => {
     for (const table of within(canvasElement).getAllByRole("table")) {
       const wrap = table.closest<HTMLElement>(".di-table-wrap")!;
@@ -1032,6 +1082,106 @@ export const CellLines: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("100 × 25 = 2,500 seats")).toHaveClass("di-cell-secondary");
     await expect(canvas.getByText("Total €990,000.00 per year")).toHaveClass("di-cell-secondary");
+  },
+};
+
+/**
+ * A description under the name wraps at `secondaryWidth` instead of widening
+ * its column, and a `CellBadge` stands beside the name, on the next line where
+ * it does not fit.
+ */
+export const CellDescriptions: Story = {
+  args: { caption: "Rules", indexed: false, narrow: "stack" },
+  render: (args) => (
+    <DataTable {...args}>
+      <TableHead>
+        <TableColumn pinned>Rule</TableColumn>
+        <TableColumn width="fill">Coverage</TableColumn>
+        <TableColumn align="end">Last hit</TableColumn>
+      </TableHead>
+      <TableBody>
+        {rules.map((rule) => (
+          <TableRow key={rule.name}>
+            <TableCell>
+              <CellStack secondary={rule.description} secondaryWidth="20rem" prose>
+                <TextLink plain href="#">
+                  {rule.name}
+                </TextLink>
+                {rule.badge ? (
+                  <CellBadge>
+                    <Badge tone="quiet" track="prose">
+                      {rule.badge}
+                    </Badge>
+                  </CellBadge>
+                ) : null}
+              </CellStack>
+            </TableCell>
+            <TableCell label="Coverage">
+              <LevelMeter label={`Coverage of ${rule.name}`} value={rule.coverage} valueText={`${rule.coverage}%`} />
+            </TableCell>
+            <TableCell label="Last hit" align="end">
+              <CellStack primary={rule.hit} secondary={rule.by} secondaryWidth="10rem" prose />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </DataTable>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lines = canvas.getByText(rules[0].description);
+    await expect(lines.getBoundingClientRect().width).toBeLessThanOrEqual(321);
+    await expect(lines.getBoundingClientRect().height).toBeGreaterThan(parseFloat(getComputedStyle(lines).lineHeight));
+    const frame = canvasElement.querySelector(".di-table-scroll")!;
+    await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth + 1);
+    if (window.innerWidth < 600) return;
+    const name = canvas.getByRole("link", { name: rules[0].name }).getBoundingClientRect();
+    const badge = canvas.getByText("new").getBoundingClientRect();
+    await expect(badge.left).toBeGreaterThan(name.right);
+    await expect(badge.top).toBeLessThan(name.bottom);
+  },
+};
+
+/**
+ * What people wrote, in a table with `primaryWidth` and `CellSecondary`: a
+ * long name wraps at its width, without a space in it too, and a `dir="auto"`
+ * around the text sets each line in its own direction.
+ */
+export const CellsPeopleWrote: Story = {
+  args: { caption: "Hosts", indexed: false, narrow: "stack" },
+  render: (args) => (
+    <DataTable {...args}>
+      <TableHead>
+        <TableColumn pinned>Host</TableColumn>
+        <TableColumn width="fill">Kind</TableColumn>
+      </TableHead>
+      <TableBody>
+        {notes.map((row) => (
+          <TableRow key={row.name}>
+            <TableCell>
+              <CellStack primaryWidth="16rem" secondaryWidth="16rem" prose>
+                <TextLink plain href="#">
+                  <span dir="auto">{row.name}</span>
+                </TextLink>
+                <CellSecondary>
+                  <span dir="auto">{row.note}</span>
+                </CellSecondary>
+              </CellStack>
+            </TableCell>
+            <TableCell label="Kind">{row.kind}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </DataTable>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const name = canvas.getByText(notes[0].name);
+    await expect(name.getBoundingClientRect().width).toBeLessThanOrEqual(257);
+    await expect(name.getClientRects().length).toBeGreaterThan(1);
+    await expect(getComputedStyle(canvas.getByText(notes[1].note)).direction).toBe("rtl");
+    const frame = canvasElement.querySelector(".di-table-scroll")!;
+    await expect(frame.scrollWidth).toBeLessThanOrEqual(frame.clientWidth + 1);
   },
 };
 

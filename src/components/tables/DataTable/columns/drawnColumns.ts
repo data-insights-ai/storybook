@@ -34,9 +34,28 @@ export function neededWidths(table: HTMLTableElement, fill: number): number[] {
 }
 
 function contentWidth(cell: HTMLTableCellElement) {
-  const range = document.createRange();
-  range.selectNodeContents(cell);
   const style = getComputedStyle(cell);
   const frame = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"] as const;
-  return frame.reduce((sum, side) => sum + (parseFloat(style[side]) || 0), range.getBoundingClientRect().width);
+  return frame.reduce((sum, side) => sum + (parseFloat(style[side]) || 0), drawnWidth(cell));
+}
+
+/* How far the content reaches as drawn. Text kept for a screen reader (`di-sr`) takes no room, though a range counts it in full. */
+function drawnWidth(cell: HTMLTableCellElement) {
+  const range = document.createRange();
+  if (!cell.querySelector(".di-sr")) {
+    range.selectNodeContents(cell);
+    return range.getBoundingClientRect().width;
+  }
+  const boxes = Array.from(cell.children)
+    .filter((child) => !child.classList.contains("di-sr"))
+    .map((child) => child.getBoundingClientRect());
+  const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    if (texts.currentNode.parentElement?.closest(".di-sr")) continue;
+    range.selectNodeContents(texts.currentNode);
+    boxes.push(range.getBoundingClientRect());
+  }
+  const drawn = boxes.filter((box) => box.width > 0);
+  if (drawn.length === 0) return 0;
+  return Math.max(...drawn.map((box) => box.right)) - Math.min(...drawn.map((box) => box.left));
 }

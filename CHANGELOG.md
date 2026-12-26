@@ -2,8 +2,25 @@
 
 Each release, newest first: what changed and what a product has to do to take it. Releases before 0.24.0 are described by their tags' commits.
 
-## Unreleased
+## 0.68.0
 
+- `DataTable`, `InfiniteTable`, `CursorTable`: rows are chosen for an action with `selection`, `TableSelectColumn` and `TableSelectCell` (types `TableSelection`, `RowSelection`). The head's box says all, some or none; Shift with a click or the space bar takes a range; the box's whole cell is its target, 44px on a touch screen, and never opens the row; Up and Down move from box to box; clearing from the selection bar hands the focus to the head's box. On a phone the box leads the card and the head's box shows its label. A product that placed a `Checkbox` in a `TableCell` by hand replaces it:
+
+  ```jsx
+  <DataTable caption="Devices" indexed={false} selection={{ keys: devices.map((d) => d.id), selected, onChange: setSelected }}>
+    <TableHead>
+      <TableSelectColumn label="Select every device on this page" />
+      …
+    <TableRow key={d.id}>
+      <TableSelectCell rowKey={d.id} label={`Select ${d.name}`} />
+  ```
+
+- `Figure`: `href` (with `onClick` for an app that routes itself) or `render` makes the whole figure a link, named by its label and value, with a chevron after the label; in a `FigureRow` too.
+- `FigureRow`: figures that do not fit one row take equal rows of any size, so six stand in two or three columns on a phone; five still stack, since no figure stands alone under the others.
+- `CellStack`: `primaryWidth="20rem"` wraps the value at that width and `secondaryWidth` the lines under it, also beside a filling column and in a name without a space; a `CellBadge` child stands beside the value.
+- `CellSecondary`, `PageHeaderLede`, `DialogLede`: a line that holds an element, in place of the `secondary` or `lede` string. Text a person wrote reads in its own direction: `<CellSecondary><span dir="auto">{note}</span></CellSecondary>`.
+- `DataTable`, `layout="measured"`: text a cell keeps for a screen reader, such as an icon button's name, no longer widens its column once the table scrolls sideways.
+- `DataTable`: a selection bar inside the table's frame is as tall as the filter bar it replaces, so choosing a row no longer moves the rows.
 - `./checks`: on a phone the way back of `PageSections` is the page's frame and may stand on the bare ground. A product that added `.di-page-sections-back` to `GROUND` itself takes that out.
 
 ## 0.67.0

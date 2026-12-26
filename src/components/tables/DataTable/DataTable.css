@@ -38,6 +38,12 @@
     background: var(--di-table-head-bg);
   }
 
+  /* The selection bar takes the filter bar's place at its height here too, so choosing a row moves none. */
+  .di-table-toolbar > .di-toolbar.is-list {
+    min-height: var(--di-field-height);
+    padding-block: 0;
+  }
+
   /* Inside the frame the filter bar takes the frame's inset and ground, not a sticky bar's own. */
   .di-table-toolbar > .di-filter-bar {
     min-height: 0;
@@ -463,6 +469,56 @@
   }
 
   /*
+   * The selection column: the box alone, in the ordinal's place, the cell its
+   * target. Beside the box it keeps the ring's reach; on a touch screen it is
+   * the 44px target wide, so the box's hit area is neither cut at the frame's
+   * edge nor laid over the name. That width is its least and its share of the
+   * table next to nothing: a plain width would take part when a table whose
+   * other columns all have a length hands out the room left over.
+   */
+  .di-table-wrap {
+    --di-table-select-edge: var(--di-table-edge);
+    --di-table-select-end: var(--di-focus-ring-reach);
+    /* From a stacked row's box to its words. */
+    --di-table-select-gap: var(--di-gap-12);
+  }
+
+  @media (pointer: coarse) {
+    .di-table-wrap {
+      --di-table-select-end: max(
+        var(--di-focus-ring-reach),
+        calc(var(--di-target) - var(--di-choice-mark) - var(--di-table-edge))
+      );
+    }
+  }
+
+  .di-table :is(th, td).di-table-select:first-child {
+    width: 0.1%;
+    min-width: calc(var(--di-table-select-edge) + var(--di-choice-mark) + var(--di-table-select-end));
+    padding-block: 0;
+    padding-inline: var(--di-table-select-edge) var(--di-table-select-end);
+    line-height: 0;
+  }
+
+  .di-table.is-measured .di-table-select {
+    overflow: visible;
+  }
+
+  .di-table-select:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  .di-table-select:hover .di-choice-input:not(:disabled) ~ .di-choice-box {
+    border-color: var(--di-text);
+  }
+
+  .di-table-group .di-table-select + th > .di-table-group-label {
+    inset-inline-start: calc(
+      var(--di-table-select-edge) + var(--di-choice-mark) + var(--di-table-select-end) + var(--di-gap-12)
+    );
+  }
+
+  /*
    * A framed register scrolls inside its own frame, its head held at the
    * frame's top and its footer under it, so the count stays in view.
    */
@@ -472,6 +528,8 @@
     overscroll-behavior: contain;
     /* A control the keyboard reaches stops clear of the held head. */
     scroll-padding-top: calc(var(--di-table-head-h) + var(--di-focus-ring-reach));
+    /* ... and of the footer under the frame; a scroll position is a whole pixel, so one more. */
+    scroll-padding-bottom: calc(var(--di-focus-ring-reach) + 1px);
   }
 
   /* ... and of the group row held under it. */
@@ -540,6 +598,67 @@
     font-family: var(--di-font-ui);
     font-size: var(--di-font-size-300);
     color: var(--di-text-muted);
+  }
+
+  /*
+   * A value and lines that wrap at their own width. The width is asked for, not only
+   * capped: beside a filling column a wrapping cell would be squeezed to its
+   * longest word. Where the column is set already, the line fits into it.
+   */
+  .di-cell.is-wrapping > .di-cell-secondary {
+    width: max-content;
+    max-width: var(--di-cell-secondary-width);
+    overflow-wrap: break-word;
+    white-space: normal;
+    text-wrap: pretty;
+  }
+
+  .di-cell.is-value-wrapping > .di-cell-primary {
+    white-space: normal;
+  }
+
+  .di-cell.is-value-wrapping > .di-cell-primary > .di-cell-value {
+    display: block;
+    width: max-content;
+    max-width: var(--di-cell-primary-width);
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+
+  /* A badge shares the value's line while it fits; the pair asks for its width like the lines above. */
+  .di-cell-primary.has-badge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--di-gap-4) var(--di-gap-8);
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .di-table .is-fill .di-cell.is-wrapping > .di-cell-secondary,
+  .di-table.is-measured .di-cell.is-wrapping > .di-cell-secondary,
+  .di-table .is-fill .di-cell.is-value-wrapping > .di-cell-primary > .di-cell-value,
+  .di-table.is-measured .di-cell.is-value-wrapping > .di-cell-primary > .di-cell-value,
+  .di-table .is-fill .di-cell-primary.has-badge {
+    width: auto;
+  }
+
+  .di-cell-value {
+    min-width: 0;
+  }
+
+  .di-cell-badge {
+    display: inline-flex;
+    max-width: 100%;
+  }
+
+  .di-table .is-end .di-cell > :is(.has-badge, .di-cell-secondary) {
+    align-self: flex-end;
+    justify-content: flex-end;
+  }
+
+  .di-table .is-end .di-cell.is-value-wrapping > .di-cell-primary > .di-cell-value {
+    margin-inline-start: auto;
   }
 
   .di-cell-lead {
@@ -728,6 +847,18 @@
       line-height: var(--di-table-stack-line);
     }
 
+    /* In a card the words start at the text edge and wrap with the card. */
+    .di-table-wrap.is-stackable .di-cell > :is(.has-badge, .di-cell-secondary) {
+      align-self: auto;
+      justify-content: flex-start;
+      width: auto;
+    }
+
+    .di-table-wrap.is-stackable .di-cell.is-value-wrapping > .di-cell-primary > .di-cell-value {
+      width: auto;
+      margin-inline-start: 0;
+    }
+
     /* A pill and the words beside it share the line while they fit; neither squeezes the other into a column. */
     .di-table-wrap.is-stackable .di-cell-lead {
       flex-wrap: wrap;
@@ -758,7 +889,7 @@
      * one text edge after it.
      */
     .di-table-wrap.is-stackable tbody tr:has(> :is(td, :where(th[scope="row"])):first-child input[type="checkbox"]) {
-      padding-inline-start: calc(var(--di-table-edge) + var(--di-choice-mark) + var(--di-gap-12));
+      padding-inline-start: calc(var(--di-table-select-edge) + var(--di-choice-mark) + var(--di-table-select-gap));
     }
 
     /* Placed at the edge itself: an index cell's own inset would push the box onto the text edge. */
@@ -766,7 +897,7 @@
       padding-inline: 0 !important;
       position: absolute;
       inset-block-start: var(--di-table-stack-pad);
-      inset-inline-start: var(--di-table-edge);
+      inset-inline-start: var(--di-table-select-edge);
       display: flex;
       align-items: center;
       height: var(--di-table-stack-line);
@@ -882,6 +1013,32 @@
       padding-top: 0 !important;
     }
 
+    /* The head's box stands over the rows' boxes and says what it chooses, on the rows' text edge. */
+    .di-table-wrap.is-stackable thead tr:has(> .di-table-select) {
+      padding-inline-start: var(--di-table-select-edge);
+    }
+
+    .di-table-wrap.is-stackable .di-table thead th.di-table-select:first-child {
+      width: auto;
+      padding: 0;
+      line-height: inherit;
+      white-space: normal;
+    }
+
+    .di-table-wrap.is-stackable thead .di-table-select .di-choice {
+      gap: var(--di-table-select-gap);
+    }
+
+    .di-table-wrap.is-stackable thead .di-table-select .di-choice-text {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      overflow: visible;
+      clip: auto;
+      white-space: normal;
+    }
+
     /* A head that is read, not shown (below) takes no room over a group row that stays in view. */
     .di-table-wrap.is-stackable.has-sortbar .di-table:not(:has(thead input)),
     .di-table-wrap.is-stackable .di-table:not(:has(thead :is(.di-table-sort-btn, input))) {
@@ -918,9 +1075,14 @@
     }
   }
 
-  /* The head that stays as the row of its controls is a finger's target tall. */
+  /* The head that stays as the row of its controls is a finger's target tall, and a box keeps its target clear of the frame's edge and the name. */
   @media (pointer: coarse) {
     @container di-table (max-width: 600px) {
+      .di-table-wrap.is-stackable .di-table {
+        --di-table-select-edge: max(var(--di-table-edge), calc((var(--di-target) - var(--di-choice-mark)) / 2));
+        --di-table-select-gap: max(var(--di-gap-12), calc((var(--di-target) - var(--di-choice-mark)) / 2));
+      }
+
       .di-table-wrap.is-stackable thead tr {
         min-height: var(--di-target);
       }

@@ -64,11 +64,13 @@ export { LinkRow } from "./components/actions/LinkRow";
 export { SecretReveal } from "./components/actions/SecretReveal";
 export { CreateFlow } from "./components/forms/CreateFlow";
 export { CoverageMatrix, CoverageMatrixLegend } from "./components/charts/CoverageMatrix";
-export { Dialog, DialogFooter, type DialogProps } from "./components/overlays/Dialog";
+export { Dialog, DialogFooter, DialogLede, type DialogProps } from "./components/overlays/Dialog";
 export type { CoverageMatrixColumn, CoverageMatrixMark, CoverageMatrixTone } from "./components/charts/CoverageMatrix";
 export {
+  CellBadge,
   CellIcon,
   CellLead,
+  CellSecondary,
   CellStack,
   DataTable,
   TableBody,
@@ -80,7 +82,10 @@ export {
   TableRow,
   TableEmpty,
   TableGroupRow,
+  TableSelectCell,
+  TableSelectColumn,
 } from "./components/tables/DataTable";
+export type { RowSelection, TableSelection } from "./components/tables/DataTable";
 export { DetailSection, DetailSectionActions, DetailSectionForm } from "./components/layout/page/DetailSection";
 export { DiffMark } from "./components/text/blocks/DiffMark";
 export { Entry, EntryDetail, EntryEnd, EntryList } from "./components/layout/arrange/EntryList";
@@ -146,6 +151,7 @@ export {
   PageHeaderAside,
   PageHeaderCrumbs,
   PageHeaderFacts,
+  PageHeaderLede,
   PageHeaderMeta,
   PageHeaderStatus,
   PageHeaderTitle,

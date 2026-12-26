@@ -1,9 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useCallback, useRef, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { TableCell, TableColumn, TableEmpty, TableHead, TableRow } from "../DataTable";
+import {
+  TableCell,
+  TableColumn,
+  TableEmpty,
+  TableHead,
+  TableRow,
+  TableSelectCell,
+  TableSelectColumn,
+} from "../DataTable";
 import { Button } from "../../actions/Button";
+import { Toolbar, ToolbarAction, ToolbarEnd, ToolbarSelection, ToolbarStatus } from "../../actions/Toolbar";
 import { InfiniteTable } from "./InfiniteTable";
+import { RotateCw } from "lucide-react";
 import { StatusPill } from "../../status/StatusPill";
 import { Panel } from "../../layout/page/Panel";
 
@@ -623,5 +633,77 @@ export const NothingMatches: StoryObj = {
     // The columns are measured on the rows, not on the empty message they replaced.
     await waitFor(() => expect(table).toHaveClass("is-measured"));
     await expectNothingCut(table);
+  },
+};
+
+const chosenRuns = Array.from({ length: 60 }, (_, i) => entry(60 - i));
+
+/**
+ * Rows chosen in a long register: the head's box takes every row loaded, Shift
+ * every row from the one pressed last, also across rows no longer drawn. The
+ * selection bar over the head counts them.
+ */
+export const Selecting: StoryObj = {
+  render: function Render() {
+    const [selected, setSelected] = useState(() => new Set<string>());
+    return (
+      <Panel title="Collector runs" padded={false}>
+        <InfiniteTable
+          caption="Collector runs"
+          count={chosenRuns.length}
+          rowKey={(i) => chosenRuns[i].id}
+          hasMore={false}
+          loadingMore={false}
+          onLoadMore={() => {}}
+          newEntriesLabel={(n) => `${n} new entries`}
+          footerLabel={(shown) => `All ${shown.toLocaleString("en")} entries`}
+          loadingLabel="Loading more"
+          retryLabel="Try again"
+          narrow="stack"
+          maxRows={8}
+          selection={{ selected, onChange: setSelected }}
+          renderRow={(i, { key, ...place }) => (
+            <TableRow key={key} {...place}>
+              <TableSelectCell rowKey={key} label={`Select run ${chosenRuns[i].id.slice(1)}`} />
+              <TableCell>{chosenRuns[i].what}</TableCell>
+              <TableCell label="When" mono>
+                {chosenRuns[i].at}
+              </TableCell>
+              <TableCell label="Result" align="end">
+                <StatusPill tone={chosenRuns[i].ok ? "ok" : "danger"}>
+                  {chosenRuns[i].ok ? "Done" : "Failed"}
+                </StatusPill>
+              </TableCell>
+            </TableRow>
+          )}
+        >
+          <Toolbar label="Actions on the selected runs">
+            <ToolbarStatus>{selected.size} selected</ToolbarStatus>
+            {selected.size > 0 ? <ToolbarSelection clearLabel="Clear" onClear={() => setSelected(new Set())} /> : null}
+            <ToolbarEnd>
+              <ToolbarAction icon={<RotateCw aria-hidden />} label="Run again" disabled={selected.size === 0} />
+            </ToolbarEnd>
+          </Toolbar>
+          <TableHead>
+            <TableSelectColumn label="Select every run loaded" />
+            <TableColumn width="fill" pinned>
+              What happened
+            </TableColumn>
+            <TableColumn>When</TableColumn>
+            <TableColumn align="end">Result</TableColumn>
+          </TableHead>
+        </InfiniteTable>
+      </Panel>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const user = userEvent.setup();
+    await user.click(await canvas.findByRole("checkbox", { name: "Select run 59" }));
+    await user.keyboard("{Shift>}");
+    await user.click(canvas.getByRole("checkbox", { name: "Select run 56" }));
+    await user.keyboard("{/Shift}");
+    await expect(canvas.getByText("4 selected")).toBeVisible();
+    await expect(canvas.getByRole("checkbox", { name: "Select every run loaded" })).toBePartiallyChecked();
   },
 };

@@ -8,6 +8,7 @@ import {
   PageHeaderAside,
   PageHeaderCrumbs,
   PageHeaderFacts,
+  PageHeaderLede,
   PageHeaderMeta,
   PageHeaderStatus,
   PageHeaderTitle,
@@ -329,6 +330,28 @@ export const Detail: Story = {
     await expect(canvas.getByRole("heading", { level: 1, name: "Head office" })).toBeVisible();
     await expect(canvas.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
     await expect(canvas.queryByText("Production")).toBeNull();
+  },
+};
+
+/** A lede a person wrote: `PageHeaderLede` holds it in a `dir="auto"`, so it reads in its own direction. */
+export const LedeAPersonWrote: Story = {
+  args: { eyebrow: undefined, lede: undefined },
+  render: (args) => (
+    <PageHeader {...args}>
+      <PageHeaderTitle>Head office</PageHeaderTitle>
+      <PageHeaderLede>
+        <span dir="auto">بوابة المكتب الرئيسي، تتم مراجعتها كل يوم اثنين.</span>
+      </PageHeaderLede>
+      <PageHeaderAside>
+        <Button variant="secondary">Edit description</Button>
+      </PageHeaderAside>
+    </PageHeader>
+  ),
+  play: async ({ canvasElement }) => {
+    const words = within(canvasElement).getByText(/بوابة/);
+    await expect(getComputedStyle(words).direction).toBe("rtl");
+    const title = within(canvasElement).getByRole("heading", { level: 1 }).getBoundingClientRect();
+    await expect(words.getBoundingClientRect().top).toBeGreaterThanOrEqual(title.bottom);
   },
 };
 

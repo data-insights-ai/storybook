@@ -20,7 +20,15 @@ import {
 import { Button } from "../../actions/Button";
 import { FilterBar } from "../../actions/FilterBar";
 import { Toolbar } from "../../actions/Toolbar";
-import { DataTable, TableBody, TableEmpty, TableFooter, TableGroupRow, TableSpacer } from "../DataTable";
+import {
+  DataTable,
+  TableBody,
+  TableEmpty,
+  TableFooter,
+  TableGroupRow,
+  TableSpacer,
+  type TableSelection,
+} from "../DataTable";
 import { NewEntries } from "../NewEntries";
 import { Loading } from "../../feedback/Loading";
 import { useHeldHead } from "./heldHead";
@@ -105,6 +113,7 @@ export function InfiniteTable({
   layout = "measured",
   maxRows,
   groupOf,
+  selection,
   children,
 }: {
   caption: string;
@@ -155,6 +164,11 @@ export function InfiniteTable({
    */
   groupOf?: (index: number) => string;
   /**
+   * The rows chosen for an action, by `rowKey`, as in `DataTable`. The head's box and a range take the rows loaded,
+   * without the entries held back; a chosen row stays chosen while it is not drawn.
+   */
+  selection?: TableSelection;
+  /**
    * `FilterBar` (or the selection bar, a `Toolbar`), `TableHead` and an optional `TableEmpty`: the body when no row is loaded and none is left to load,
    * which says why, with its one way out; the footer goes with it.
    */
@@ -169,6 +183,7 @@ export function InfiniteTable({
   const held = useHeld(keys, order === "newest-first", host, frame, memoryKey);
   const shown = count - held.count;
   const entries = useMemo(() => entriesOf(held.count, count, keys, groupOf), [held.count, count, keys, groupOf]);
+  const read = useMemo(() => (held.count === 0 ? keys : keys.slice(held.count)), [keys, held.count]);
   const [focused, setFocused] = useState<string>();
   const focusedAt = useMemo(
     () => (focused === undefined ? -1 : entries.findIndex((entry) => entry.key === focused)),
@@ -257,6 +272,7 @@ export function InfiniteTable({
         narrow={narrow}
         layout={layout}
         maxRows={maxRows}
+        selection={selection && { ...selection, keys: read }}
       >
         {toolbar}
         {head}

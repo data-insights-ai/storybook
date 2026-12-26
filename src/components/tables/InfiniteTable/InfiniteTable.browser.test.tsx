@@ -4,7 +4,15 @@ import { createRoot, type Root } from "react-dom/client";
 import { flushSync } from "react-dom";
 import { useRef, useState } from "react";
 import "../../../styles/styles.css";
-import { TableCell, TableColumn, TableEmpty, TableHead, TableRow } from "../DataTable";
+import {
+  TableCell,
+  TableColumn,
+  TableEmpty,
+  TableHead,
+  TableRow,
+  TableSelectCell,
+  TableSelectColumn,
+} from "../DataTable";
 import { InfiniteTable } from "./InfiniteTable";
 
 let root: Root | undefined;
@@ -584,4 +592,63 @@ test("the heights remembered for a list are its own", async () => {
   root!.unmount();
   host = render(tall("tall", 100));
   expect(Math.abs(height(host) - before)).toBeLessThanOrEqual(before * 0.02);
+});
+
+test("every row loaded is chosen but the entries held back, and a row stays chosen while it is not drawn", async () => {
+  await page.viewport(1280, 720);
+  let chosen = new Set<string>();
+  function Selecting({ ids }: { ids: string[] }) {
+    const [selected, setSelected] = useState(chosen);
+    const onChange = (next: Set<string>) => {
+      chosen = next;
+      setSelected(next);
+    };
+    return (
+      <InfiniteTable
+        caption="Runs"
+        count={ids.length}
+        rowKey={(i) => ids[i]}
+        renderRow={(i, place) => (
+          <TableRow key={place.key} rowIndex={place.rowIndex} ref={place.ref}>
+            <TableSelectCell rowKey={ids[i]} label={`Select ${ids[i]}`} />
+            <TableCell>{ids[i]}</TableCell>
+          </TableRow>
+        )}
+        hasMore={false}
+        loadingMore={false}
+        onLoadMore={() => {}}
+        order="newest-first"
+        newEntriesLabel={(n) => `${n} new entries`}
+        footerLabel={(n) => `${n} loaded`}
+        loadingLabel="Loading"
+        retryLabel="Try again"
+        maxRows={8}
+        selection={{ selected, onChange }}
+      >
+        <TableHead>
+          <TableSelectColumn label="Select every run" />
+          <TableColumn width="fill">Run</TableColumn>
+        </TableHead>
+      </InfiniteTable>
+    );
+  }
+  const ids = names("a", 0, 100);
+  const { host, show } = page300(<Selecting ids={ids} />);
+  await settle();
+  const scroller = host.querySelector<HTMLElement>(".di-table-scroll")!;
+  scroller.scrollTop = 1500;
+  await settle();
+  show(<Selecting ids={["n-0", ...ids]} />);
+  await settle();
+  const every = host.querySelector<HTMLInputElement>("thead input")!;
+  await userEvent.click(every);
+  expect(chosen.size).toBe(100);
+  expect(chosen.has("n-0")).toBe(false);
+  expect([every.checked, every.indeterminate]).toEqual([true, false]);
+  arrived(host)!.click();
+  await expect.poll(() => scroller.scrollTop, { timeout: 5000 }).toBe(0);
+  await settle();
+  expect([every.checked, every.indeterminate]).toEqual([false, true]);
+  const boxes = [...host.querySelectorAll<HTMLInputElement>("tbody input")];
+  expect(boxes.slice(0, 2).map((box) => box.checked)).toEqual([false, true]);
 });

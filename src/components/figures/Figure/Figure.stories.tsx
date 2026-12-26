@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import { Grid } from "../../layout/arrange/Grid";
 import { Panel, PanelStatus } from "../../layout/page/Panel";
 import { SeverityMark } from "../../status/SeverityMark";
@@ -143,6 +143,45 @@ export const Sizes: Story = {
       </div>
     </Panel>
   ),
+};
+
+/**
+ * Figures that open what they count: the whole figure is the link, named by its
+ * label and value, with a chevron after the label. `href` with `onClick` lets
+ * an app route the press itself; `render` takes a router's link.
+ */
+export const Linked: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <Grid min="200px" gap={16}>
+      <Panel>
+        <Figure label="Unsealed" value="1,284" unit="entries" tone="danger" href="#unsealed">
+          <FigureNote tone="danger">up 940 since 08:00Z</FigureNote>
+        </Figure>
+      </Panel>
+      <Panel>
+        <Figure label="Sources" value="24" href="#sources" onClick={(event) => event.preventDefault()}>
+          no earlier reading
+        </Figure>
+      </Panel>
+      <Panel>
+        {/* eslint-disable-next-line jsx-a11y/anchor-has-content -- stands for a router's link; the figure fills it */}
+        <Figure label="Coverage" value="86.4%" render={<a href="#coverage" />}>
+          <FigureNote tone="warn">down 2.1 points</FigureNote>
+        </Figure>
+      </Panel>
+    </Grid>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const unsealed = canvas.getByRole("link", { name: "Unsealed 1,284 entries" });
+    await expect(canvas.getByRole("link", { name: "Coverage 86.4%" })).toHaveAttribute("href", "#coverage");
+    const note = canvas.getByText("up 940 since 08:00Z").getBoundingClientRect();
+    await expect(document.elementFromPoint(note.left + 4, note.top + note.height / 2)).toBe(unsealed);
+    const before = location.hash;
+    await userEvent.click(canvas.getByRole("link", { name: "Sources 24" }));
+    await expect(location.hash).toBe(before);
+  },
 };
 
 /** A long German label wraps above its value; the value never breaks. */

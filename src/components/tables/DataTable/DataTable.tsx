@@ -3,6 +3,7 @@ import {
   createContext,
   isValidElement,
   useContext,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
@@ -15,12 +16,16 @@ import {
 import { cx } from "../../../internal/cx";
 import { FilterBar } from "../../actions/FilterBar";
 import { Toolbar } from "../../actions/Toolbar";
+import { Checkbox } from "../../forms/choice/Checkbox";
 import { SortBar } from "./columns/SortBar";
 import { cutColumns, neededWidths, type Given } from "./columns/drawnColumns";
 import { byColumn } from "./columns/byColumn";
 import { wholeColumns } from "./columns/wholeColumns";
 import { widened, type Columns } from "./columns/widened";
-import { useFrame } from "./frame";
+import { useFrame } from "./columns/frame";
+import { chosenOf, withRows, type RowSelection } from "./selection/selection";
+import { useSelecting, type Selecting } from "./selection/useSelecting";
+import { takeSlot } from "../../../internal/slots";
 import { useAnnounced } from "../../../internal/useAnnounced";
 import "./DataTable.css";
 
@@ -37,7 +42,7 @@ import "./DataTable.css";
  * **Anatomy:** `FilterBar` (optional) · `TableHead` with one
  * `TableColumn` per column · `TableBody` with `TableRow`s of
  * `TableIndex` and `TableCell`s (`CellLead`, `CellIcon`, `CellStack`
- * inside), a `TableGroupRow` heading each run of rows that share a value,
+ * inside, `TableSelectCell` before them where rows are chosen), a `TableGroupRow` heading each run of rows that share a value,
  * or `TableEmpty` when nothing matches · `TableFooter`
  * (count, pages).
  *
@@ -53,6 +58,17 @@ import "./DataTable.css";
  * **Accessibility:** a native `table` with a visually hidden `caption`;
  * sortable heads are buttons with `aria-sort`; Up and Down move between
  * the rows' links.
+ *
+ * **Selecting rows:** `selection` holds the chosen keys, a
+ * `TableSelectColumn` opens the head (all, some or none chosen) and a
+ * `TableSelectCell` each row, in the ordinal's place. Shift with a click or
+ * the space bar takes every row from the one pressed last; Up and Down move
+ * from box to box. A press in the box's cell never opens the row. While rows
+ * are chosen the selection bar (`Toolbar` with `ToolbarStatus` and
+ * `ToolbarSelection`) takes the `FilterBar`'s place and announces the count;
+ * the checked box alone marks a chosen row, since the row's tint says which
+ * one the open pane shows. On a phone a stacked row keeps its box at the
+ * start of its first line, and the head's box shows its label.
  *
  * The table is a frame. Header, rows and cells are children, so the
  * caller owns the copy and anything that sits in a cell. There is no
@@ -89,6 +105,7 @@ export function DataTable({
   layout = "auto",
   rowCount,
   maxRows,
+  selection,
   className,
   children,
 }: {
@@ -124,6 +141,11 @@ export function DataTable({
    * register that is the page itself lets the page scroll instead.
    */
   maxRows?: number;
+  /**
+   * The rows chosen for an action, by key: `keys` are the rows shown, in their order. The head then holds a
+   * `TableSelectColumn` and each row a `TableSelectCell`, both first.
+   */
+  selection?: RowSelection;
   className?: string;
   /** A `FilterBar` (or the selection bar, a `Toolbar`, in its place), the grid's `TableHead` and `TableBody`, and `TableFooter`. */
   children: ReactNode;
@@ -147,13 +169,14 @@ export function DataTable({
 
   const fill = fillColumn(grid);
   const rowHeader = rowHeaderColumn(grid);
-  const indexColumn = hasIndexColumn(grid);
+  const lead = leadColumn(grid);
   const empty = holdsEmpty(grid);
   const sortLabel = narrow === "stack" ? headSortLabel(grid) : "";
   const framed = maxRows !== undefined;
   const stack = narrow === "stack";
   const scroll = useRef<HTMLDivElement>(null);
   const columns = columnSet(grid);
+  const selecting = useSelecting(scroll, selection);
   const { overflowing, moreStart, moreEnd, through, offsets, pinEnd } = useFrame(scroll, stack, columns);
   const widths = useMeasuredColumns(scroll, layout === "measured", {
     empty,
@@ -209,13 +232,15 @@ export function DataTable({
             <SortBarContext.Provider value={sortLabel !== ""}>
               <StackContext.Provider value={stack}>
                 <MeasuredContext.Provider value={widths !== undefined}>
-                  <IndexColumnContext.Provider value={indexColumn}>
+                  <LeadColumnContext.Provider value={lead}>
                     <FillColumnContext.Provider value={fill}>
                       <RowHeaderColumnContext.Provider value={rowHeader}>
-                        <PinContext.Provider value={{ through, offsets }}>{grid}</PinContext.Provider>
+                        <PinContext.Provider value={{ through, offsets }}>
+                          <SelectionContext.Provider value={selecting}>{grid}</SelectionContext.Provider>
+                        </PinContext.Provider>
                       </RowHeaderColumnContext.Provider>
                     </FillColumnContext.Provider>
-                  </IndexColumnContext.Provider>
+                  </LeadColumnContext.Provider>
                 </MeasuredContext.Provider>
               </StackContext.Provider>
             </SortBarContext.Provider>
@@ -233,17 +258,20 @@ export function DataTable({
  * keeping the column: focus goes to the control in the same place in the
  * next row (its identifier link, its button), so a register reads with the
  * arrows and Enter opens the row. A key a control answered itself (Down opens
- * a menu button's menu), fields and open menus keep their keys, and where
+ * a menu button's menu), fields and open menus keep their keys, a selection
+ * box leads to the next row's that can be pressed, and where
  * only part of the rows is drawn Home and End scroll the list.
  */
 function moveBetweenRows(event: KeyboardEvent<HTMLDivElement>, partial: boolean) {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   if (!(partial ? ["ArrowDown", "ArrowUp"] : ["ArrowDown", "ArrowUp", "Home", "End"]).includes(event.key)) return;
   const target = event.target as HTMLElement;
-  if (target.closest("input, textarea, select, [contenteditable], [role=menu], [role=listbox]")) return;
+  const box = target.matches(selectBox);
+  if (!box && target.closest("input, textarea, select, [contenteditable], [role=menu], [role=listbox]")) return;
   const row = target.closest("tbody tr");
   if (!row) return;
-  const rows = Array.from(event.currentTarget.querySelectorAll("tbody tr")).filter((r) => controls(r).length > 0);
+  const stops = (r: Element) => (box ? Array.from(r.querySelectorAll<HTMLElement>(selectBox)) : controls(r));
+  const rows = Array.from(event.currentTarget.querySelectorAll("tbody tr")).filter((r) => stops(r).length > 0);
   const at = rows.indexOf(row);
   const next =
     event.key === "Home"
@@ -253,12 +281,14 @@ function moveBetweenRows(event: KeyboardEvent<HTMLDivElement>, partial: boolean)
         : rows[at + (event.key === "ArrowDown" ? 1 : -1)];
   if (!next || next === row) return;
   event.preventDefault();
-  const column = Math.max(0, controls(row).indexOf(target));
-  const into = controls(next);
+  const column = Math.max(0, stops(row).indexOf(target));
+  const into = stops(next);
   const focus = into[Math.min(column, into.length - 1)];
   focus.focus();
   focus.scrollIntoView?.({ block: "nearest" });
 }
+
+const selectBox = ".di-table-select input:not(:disabled)";
 
 function controls(row: Element) {
   return Array.from(row.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), summary, [tabindex="0"]'));
@@ -273,8 +303,10 @@ const FillColumnContext = createContext(-1);
 /* The column whose body cells name their row, from its `TableColumn rowHeader`; -1 for none. */
 const RowHeaderColumnContext = createContext(-1);
 const ColumnContext = createContext(-1);
-/* Whether the head opens with the index column, so a row that spans the grid can start on the first data column. */
-const IndexColumnContext = createContext(false);
+/* The narrow column the head opens with, so a row that spans the grid can start on the first data column. */
+const LeadColumnContext = createContext<LeadColumn | undefined>(undefined);
+type LeadColumn = "index" | "select";
+const SelectionContext = createContext<Selecting | undefined>(undefined);
 /* The last column that stays at the inline start while the grid scrolls, and where each column up to it sticks. */
 const PinContext = createContext<{ through: number; offsets?: number[] }>({ through: -1 });
 
@@ -308,9 +340,18 @@ function headSortLabel(grid: ReactNode[]) {
   return headOf(grid)?.sortLabel ?? "";
 }
 
-function hasIndexColumn(grid: ReactNode[]) {
+function leadColumn(grid: ReactNode[]): LeadColumn | undefined {
   const first = headColumns(grid)[0];
-  return isValidElement<{ index?: boolean }>(first) && first.props.index === true;
+  if (!isValidElement<{ index?: boolean }>(first)) return undefined;
+  if (first.type === TableSelectColumn) return "select";
+  return first.props.index === true ? "index" : undefined;
+}
+
+/* The empty cell under the lead column in a row that spans the grid. */
+function LeadCell() {
+  const lead = useContext(LeadColumnContext);
+  const cell = useRole("cell");
+  return lead ? <td role={cell} className={`di-table-${lead}`} /> : null;
 }
 
 function holdsEmpty(grid: ReactNode[]) {
@@ -536,6 +577,87 @@ export function TableColumn({
 }
 
 /**
+ * The head of the selection column, first in a `TableHead`: one box that says
+ * whether all, some or none of the table's rows are chosen, and chooses all of
+ * them or none. It reaches the rows loaded, never those a filter also matches
+ * further on; `ToolbarSelection` offers those. `label` says what it takes
+ * ("Select every device on this page"); it is read, and shown where the rows
+ * are stacked. The table takes the `selection`.
+ */
+export function TableSelectColumn({ label }: { label: string }) {
+  const id = useId();
+  const role = useRole("columnheader");
+  const pin = usePin(false);
+  const selection = useSelection();
+  const { keys, isDisabled, onChange } = selection;
+  const chosen = chosenOf(selection);
+  return (
+    <th scope="col" role={role} className={cx("di-table-select", pin.className)} style={pin.style} {...pressBox}>
+      <Checkbox
+        id={id}
+        label={label}
+        hideLabel
+        checked={chosen === "all"}
+        indeterminate={chosen === "some"}
+        disabled={keys.every((key) => isDisabled?.(key))}
+        onChange={(event) => onChange(withRows(selection, keys, event.target.checked))}
+      />
+    </th>
+  );
+}
+
+/**
+ * The selection box of a row, first in its `TableRow`. `rowKey` is the row's
+ * key in the `selection`, `label` names the row it chooses ("Select ws-01").
+ * The whole cell is its target, 44px on a touch screen, and never opens the
+ * row. A row that `isDisabled` has a box that says so; `title` gives the
+ * reason, on hover and to a screen reader.
+ */
+export function TableSelectCell({ rowKey, label, title }: { rowKey: string; label: string; title?: string }) {
+  const id = useId();
+  const role = useRole("cell");
+  const pin = usePin(false);
+  const { selected, isDisabled, press } = useSelection();
+  return (
+    <td role={role} className={cx("di-table-select", pin.className)} style={pin.style} {...pressBox}>
+      <Checkbox
+        id={id}
+        label={label}
+        hideLabel
+        title={title}
+        checked={selected.has(rowKey)}
+        disabled={isDisabled?.(rowKey) ?? false}
+        onChange={(event) => press(rowKey, event.target.checked, (event.nativeEvent as globalThis.MouseEvent).shiftKey)}
+      />
+    </td>
+  );
+}
+
+function useSelection() {
+  const selection = useContext(SelectionContext);
+  if (!selection) throw new Error("TableSelectColumn and TableSelectCell need the table's selection");
+  return selection;
+}
+
+const boxOf = (event: MouseEvent<HTMLElement>) =>
+  event.currentTarget.querySelector<HTMLInputElement>("input:not(:disabled)");
+
+/* The cell is the box's target: a near miss presses it, with the Shift it was made with. */
+const pressBox = {
+  onMouseDown(event: MouseEvent<HTMLElement>) {
+    if (!event.shiftKey) return;
+    // Shift would mark the text from the last click to here.
+    event.preventDefault();
+    boxOf(event)?.focus({ preventScroll: true });
+  },
+  onClick(event: MouseEvent<HTMLElement>) {
+    if ((event.target as Element).closest("input, label")) return;
+    const { shiftKey } = event;
+    boxOf(event)?.dispatchEvent(new globalThis.MouseEvent("click", { bubbles: true, cancelable: true, shiftKey }));
+  },
+};
+
+/**
  * The rows of a `DataTable`, each a `TableRow`.
  */
 export function TableBody({ children }: { children: ReactNode }) {
@@ -550,8 +672,8 @@ export function TableBody({ children }: { children: ReactNode }) {
  * not a control a keyboard can reach, so the row still carries one — a
  * `TextLink plain` on its identifier — that selects it too; the row only
  * widens where a pointer can press. Up and Down move between the rows'
- * controls, so Enter opens the next row without tabbing through every cell. A click on any control inside the row is left
- * to that control, one in a dialog or menu of the row to that, and a drag that marks text only marks it.
+ * controls, so Enter opens the next row without tabbing through every cell. A click on any control inside the row, or
+ * anywhere in its `TableSelectCell`, is left to that control, one in a dialog or menu of the row to that, and a drag that marks text only marks it.
  */
 export function TableRow({
   children,
@@ -598,7 +720,7 @@ export function TableRow({
 }
 
 const ownPress =
-  "a, button, input, select, textarea, label, summary, dialog, [role=menu], [role=listbox], [role=dialog]";
+  "a, button, input, select, textarea, label, summary, dialog, [role=menu], [role=listbox], [role=dialog], .di-table-select";
 
 /* React hands the row the clicks of a dialog opened from it too, wherever that dialog stands in the page. */
 function pressesRow(event: MouseEvent<HTMLTableRowElement>) {
@@ -631,8 +753,8 @@ export function TableSpacer({ height, ref }: { height: number; ref?: Ref<HTMLTab
 /**
  * Heads a run of rows that share a value: seen in the last 24 hours, the
  * last 7 days, earlier. One row across every column in the head's band
- * and label, starting on the first data column's line, past the index
- * column. Group by the order the rows are in, so each group is one run;
+ * and label, starting on the first data column's line, past the index or
+ * selection column. Group by the order the rows are in, so each group is one run;
  * a group with no rows gets no group row. The label stays at the inline
  * start while the grid scrolls sideways.
  */
@@ -646,8 +768,6 @@ export function TableGroupRow({
   rowIndex?: number;
   ref?: Ref<HTMLTableRowElement>;
 }) {
-  const indexColumn = useContext(IndexColumnContext);
-  const cell = useRole("cell");
   return (
     <tr
       ref={ref}
@@ -656,7 +776,7 @@ export function TableGroupRow({
       aria-rowindex={rowIndex === undefined ? undefined : rowIndex + 2}
       className="di-table-group"
     >
-      {indexColumn ? <td role={cell} className="di-table-index" /> : null}
+      <LeadCell />
       <th scope="rowgroup" role={useRole("rowheader")} colSpan={allColumns}>
         <span className="di-table-group-label">{label}</span>
       </th>
@@ -678,7 +798,7 @@ export function TableIndex({ children }: { children: ReactNode }) {
  * why it is empty (`message`) and, as `children`, the one way out — a
  * `Button variant="ghost"` that clears the filters. The head stays, so the
  * reader sees which list is empty, and the message starts on the first
- * data column's line, past the index column; the footer goes, since a count
+ * data column's line, past the index or selection column; the footer goes, since a count
  * of nothing repeats the message. Where the list has never held anything,
  * show an `EmptyState` instead of the table. In an `InfiniteTable` it is a child
  * beside the `TableHead`, shown once no row is loaded and none is left.
@@ -690,11 +810,10 @@ export function TableIndex({ children }: { children: ReactNode }) {
  */
 export function TableEmpty({ message, children }: { message: string; children?: ReactNode }) {
   const announced = useAnnounced();
-  const indexColumn = useContext(IndexColumnContext);
   const cell = useRole("cell");
   return (
     <tr role={useRole("row")} className="di-table-empty">
-      {indexColumn ? <td role={cell} className="di-table-index" /> : null}
+      <LeadCell />
       <td role={cell} colSpan={allColumns}>
         <span className="di-table-empty-body">
           {message === "" ? null : (
@@ -781,32 +900,72 @@ function revealCut(event: { currentTarget: HTMLTableCellElement }) {
  * A value with what qualifies it underneath. `secondary` is one line, or
  * several short ones that each keep their own line — a unit price, then
  * what a quantity buys, then its total — so a narrow frame stacks them
- * instead of cutting one long line.
+ * instead of cutting one long line. A longer line, a description, takes
+ * `secondaryWidth` and a long value `primaryWidth`: they wrap at that width,
+ * so they neither widen their column nor are cut. A line that holds an
+ * element, such as text a person wrote in a `<span dir="auto">`, is a
+ * `CellSecondary` child in place of `secondary`. A `CellBadge` stands beside
+ * the value.
  */
 export function CellStack({
   primary = "",
   secondary = "",
   prose = false,
+  primaryWidth,
+  secondaryWidth,
   children,
 }: {
   primary?: string;
   secondary?: string | readonly string[];
   /** The lines underneath are prose (an email, a description), not machine values. */
   prose?: boolean;
-  /** The value as an element instead of `primary`: a `TextLink` when the row opens a record. */
+  /** The widest the value runs before it wraps, a name without a space too; without it the value keeps its line where the column does. */
+  primaryWidth?: `${number}rem`;
+  /** The widest the lines underneath run before they wrap; without it they keep their line where the column does. */
+  secondaryWidth?: `${number}rem`;
+  /** The value as an element instead of `primary` (a `TextLink` when the row opens a record), `CellSecondary` lines, and a `CellBadge`. */
   children?: ReactNode;
 }) {
+  const [badge, unbadged] = takeSlot(children, CellBadge);
+  const [slotted, value] = takeSlot(unbadged, CellSecondary);
+  const shown = value.length > 0 ? value : primary;
   const lines = (typeof secondary === "string" ? [secondary] : secondary).filter((line) => line !== "");
   return (
-    <span className="di-cell">
-      <span className="di-cell-primary">{children ?? primary}</span>
-      {lines.map((line, i) => (
-        <span key={i} className={prose ? "di-cell-secondary is-prose" : "di-cell-secondary"}>
-          {line}
-        </span>
-      ))}
+    <span
+      className={cx("di-cell", primaryWidth && "is-value-wrapping", secondaryWidth && "is-wrapping")}
+      style={{ "--di-cell-primary-width": primaryWidth, "--di-cell-secondary-width": secondaryWidth } as CSSProperties}
+    >
+      <span className={cx("di-cell-primary", badge.length > 0 && "has-badge")}>
+        {badge.length > 0 || primaryWidth ? <span className="di-cell-value">{shown}</span> : shown}
+        {badge}
+      </span>
+      <ProseContext.Provider value={prose}>
+        {lines.map((line, i) => (
+          <CellSecondary key={i}>{line}</CellSecondary>
+        ))}
+        {slotted}
+      </ProseContext.Provider>
     </span>
   );
+}
+
+const ProseContext = createContext(false);
+
+/**
+ * One line under the value of a `CellStack`, for a line that holds an
+ * element: `<CellSecondary><span dir="auto">{note}</span></CellSecondary>`.
+ */
+export function CellSecondary({ children }: { children: ReactNode }) {
+  return <span className={cx("di-cell-secondary", useContext(ProseContext) && "is-prose")}>{children}</span>;
+}
+
+/**
+ * Beside the value of a `CellStack`: one `Badge` or `StatusPill` that
+ * qualifies it ("new", "Licensed"). It shares the value's line while it fits
+ * and otherwise takes the next one.
+ */
+export function CellBadge({ children }: { children: ReactNode }) {
+  return <span className="di-cell-badge">{children}</span>;
 }
 
 /**
